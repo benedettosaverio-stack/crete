@@ -1,6 +1,6 @@
 // Affichage et gestes.
 const I={run:'<path d="M14 5a1.6 1.6 0 1 0 .01 0M5 12l4-3 4 1 2 3h4M13 10l-3 5 4 3v4M10 15l-2 3H4"/>',bike:'<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.500 7.500M9 9l3 7.500 3-7.500M14 6h2.500"/>',swim:'<path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18M4 13l6-5 4 5M17.500 9.500a1.700 1.700 0 1 0 .01 0"/>',force:'<path d="M4 9v6M7 6v12M17 6v12M20 9v6M7 12h10"/>',autre:'<path d="M13 3 5 14h6l-1 7 9-12h-6z"/>',comp:'<path d="M6 21V4h12l-3 4 3 4H6"/>',repos:'<path d="M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z"/>',
-jour:'<path d="m3 19 6-11 4 6 2-3 6 8z"/>',calendrier:'<path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"/>',forme:'<path d="M4 18 9 11l4 4 7-10"/>',prepa:'<path d="M5 20v-5M10 20V9M15 20V5M20 20v-8"/>',coach:'<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',sync:'<path d="M20 11A8 8 0 0 0 6 6.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>',reglages:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/>'};
+jour:'<path d="M3 20v-5h6v-5h6V5h6v15z"/>',calendrier:'<path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"/>',forme:'<path d="M4 18 9 11l4 4 7-10"/>',prepa:'<path d="M5 20v-5M10 20V9M15 20V5M20 20v-8"/>',coach:'<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',sync:'<path d="M20 11A8 8 0 0 0 6 6.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>',reglages:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/>'};
 const ico=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`,$=i=>document.getElementById(i),VUES={jour:'Aujourd\'hui',calendrier:'Calendrier',forme:'Forme',prepa:'Prépa',coach:'Coach'};
 let vue='jour',mois=auj(),ed=null,ouv=null,selS=0,saisie='',mot=null,genN=4,genD='',edG=null,det={};
 const mem={g:k=>{try{return JSON.parse(localStorage.getItem('crete-'+k))}catch{return null}},s:(k,v)=>{try{localStorage.setItem('crete-'+k,JSON.stringify(v))}catch{}}};
@@ -17,16 +17,18 @@ const cActe=a=>`<button class="se" data-a="acte" data-x="${esc(a.id)}">${sport(a
 
 /* --- aujourd'hui --- */
 function ciel(){const c=charge(),n=c.at(-1),b=Math.round(n.b),z=b>5?'frais':b<-20?'fatigue':'stable';$('ciel').dataset.ciel=z;
- $('titre').textContent=!acts().length&&!Object.keys(W).length?'Ta première crête commence ici':z==='frais'?'Frais, prêt à charger':z==='fatigue'?'Grosse fatigue, lève le pied':b<-8?'En pleine charge, ça construit':'Équilibré, continue comme ça';
+ $('titre').textContent=!acts().length&&!Object.keys(W).length?'Ta première marche commence ici':z==='frais'?'Frais, prêt à charger':z==='fatigue'?'Grosse fatigue, lève le pied':b<-8?'En pleine charge, ça construit':'Équilibré, continue comme ça';
  const g=prochain();$('sous').textContent=dt(auj()).replace(/^./,x=>x.toUpperCase())+(g?' · '+g.n+' dans '+ecart(auj(),g.d)+' jours':'');
  $('trio').innerHTML=[['Condition',n.c],['Fatigue',n.f],['Fraîcheur',n.b]].map(([l,v])=>`<div><div class="big">${l==='Fraîcheur'&&Math.round(v)>0?'+':''}${Math.round(v)}</div><span>${l}</span></div>`).join('')}
-function crete(){const s=$('crete'),L=s.clientWidth,H=210;if(!L)return;const T=auj(),x0=plus(T,-84),fin=plus(T,42),c=charge(fin).filter(p=>p.d>=x0),N=126,X=d=>ecart(x0,d)/N*L,V=c.flatMap(p=>[p.c,p.f*.55+p.c*.55]),mx=Math.max(12,...V),mn=Math.min(...c.map(p=>p.c),mx-12)*.8,Y=v=>H-46-(v-mn)/(mx-mn)*(H-92);
- if(!c.length)return;const pt=(f)=>c.map(p=>X(p.d).toFixed(1)+','+f(p).toFixed(1)).join(' L'),a=X(c[0].d);const zone=(f)=>`M${a},${H} L${pt(f)} L${L},${f(c.at(-1)).toFixed(1)} L${L},${H}Z`;
- const loin=(k,am,ph)=>{let o=`M0,${H}`;for(let i=0;i<=28;i++){const x=i/28*L,y=k-Math.abs(Math.sin(i*1.7+ph)*am)-Math.abs(Math.sin(i*.6+ph)*am*.8);o+=` L${x.toFixed(0)},${y.toFixed(0)}`}return o+` L${L},${H}Z`};
- const t=c.find(p=>p.d===T),tx=X(T),ty=Y(t.c),g=cfg.goals.filter(g=>g.d>T&&g.d<=fin)[0];
- s.innerHTML=`<circle cx="${L*.8}" cy="${born(80-t.b*1.6,34,130)}" r="30" fill="var(--sun)"/><path d="${loin(H-62,34,1)}" fill="var(--far)" opacity=".7"/><path d="${zone(p=>Y(p.f*.55+p.c*.55))}" fill="var(--mid)" opacity=".85"/><path d="${zone(p=>Y(p.c))}" fill="var(--near)"/>
- <line x1="${tx}" x2="${tx}" y1="${ty-30}" y2="${ty}" stroke="currentColor" stroke-width="2"/><path d="M${tx},${ty-31}l18,6l-18,6z" fill="var(--btn)"/>
- ${g?`<circle cx="${X(g.d)}" cy="${Y(c.find(p=>p.d===g.d).c)}" r="5" fill="var(--sun)"/>`:''}<g fill="light-dark(#fff,#f7ecef)" font-size="13" font-weight="600"><text x="${Math.max(16,L*.03)}" y="${H-8}">12 semaines</text><text x="${tx}" y="${H-8}" text-anchor="middle">aujourd'hui</text><text x="${L-Math.max(16,L*.03)}" y="${H-8}" text-anchor="end">+ 6 sem.</text></g>`}
+// Une colonne par semaine : 12 passées, la semaine en cours, 6 à venir.
+function crete(){const s=$('crete'),L=s.clientWidth,H=220;if(!L)return;const T=auj(),lu=lundi(T),C=new Map(charge(plus(lu,48)).map(p=>[p.d,p.c])),S_=[];
+ for(let k=-12;k<=6;k++){const d=k?plus(lu,7*k+6):T;S_.push({k,l:plus(lu,7*k),c:C.get(d)})}
+ const V=S_.map(x=>x.c).filter(x=>x!==undefined),hi=Math.max(12,...V)*1.02,lo=Math.min(hi-10,...V)*.75,mg=Math.max(16,(L-1120)/2+16),pas=(L-2*mg)/19,l=pas*.8,p=Math.min(16,pas*.42),sol=H-34,max=sol-52,u=max/7;
+ const h=c=>c>0?Math.max(5,(c-lo)/(hi-lo)*max):3,X=k=>mg+(k+12)*pas,g=cfg.goals.find(g=>g.d>T&&g.d<plus(lu,49));
+ const dra=(k,c)=>{const x=X(k)+l/2+p/2,y=sol-h(c)-p*.37;return`<path d="M${x},${y}v-32" stroke="currentColor" stroke-width="2.500"/><path d="M${x+1},${y-32}l17,6-17,6z" fill="var(--pink)"/>`};
+ const t=S_[12],b=g&&S_.find(x=>x.l===lundi(g.d));
+ s.innerHTML=S_.map(x=>x.c===undefined?'':`<g ${x.k>0?'opacity=".38"':''}>${colonne(X(x.k),sol,l,h(x.c),p,u,max)}</g>`).join('')+(t.c!==undefined?dra(0,t.c):'')+(b?.c!==undefined&&b!==t?dra(b.k,b.c):'')+
+ `<path d="M0,${sol}H${L}" stroke="currentColor" stroke-width="2" opacity=".25"/><g fill="currentColor" font-size="13" font-weight="600"><text x="${mg}" y="${H-12}">12 semaines</text><text x="${X(0)+l/2}" y="${H-12}" text-anchor="middle">aujourd'hui</text><text x="${L-mg}" y="${H-12}" text-anchor="end">+ 6 sem.</text></g>`}
 function vJour(){const T=auj(),j=jour(T),lu=lundi(T),b=bilan(lu),s=saison().find(x=>x.d===lu),libres=j.a.filter(a=>!a.pris);let dem='';
  if(!j.w.some(w=>!fait(w)&&w.s!=='repos'))for(let i=1;i<8;i++){const x=jour(plus(T,i)).w.filter(w=>w.s!=='repos');if(x.length){dem=`<div class="tt" style="margin-top:26px"><h3>Prochaine séance, ${dt(x[0].d,{weekday:'long',day:'numeric'})}</h3></div>`+x.map(carte).join('');break}}
  if(mot===null){const m=mem.g('mot');mot=m?.d===T?m.t:''}
@@ -57,10 +59,10 @@ function pmc(){const s=$('pmc');if(!s)return;const L=s.clientWidth,H=280,T=auj()
  const pas=hi>90?40:20,g=[];for(let v=Math.ceil(lo/pas)*pas;v<=hi;v+=pas)g.push(v);
  const mo=c.filter(p=>p.d.endsWith('-01')).map(p=>`<text x="${X(p.d)}" y="${H-6}" text-anchor="middle">${dt(p.d,{month:'short'})}</text>`).join('');
  s.innerHTML=`<g font-size="13" fill="var(--mut)">${g.map(v=>`<line x1="${mg}" x2="${L}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v?'':'stroke-width="2"'}/><text x="${mg-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}${mo}</g><path d="${li('b')}L${X(c.at(-1).d)},${Y(0)}L${X(a)},${Y(0)}Z" fill="var(--sky1)" opacity=".55"/><path d="${li('f')}" fill="none" stroke="var(--z4)" stroke-width="1.800"/><path d="${li('c')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><line x1="${X(T)}" x2="${X(T)}" y1="8" y2="${H-26}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="3 4"/><line id="cur" y1="8" y2="${H-26}" stroke="var(--ink)" x1="-9" x2="-9"/>`;PM={c,a,N,mg,L,X};lire(c.find(p=>p.d===T))}
-function lire(p){const l=$('lec');if(!l||!p)return;l.innerHTML=`${dt(p.d,{day:'numeric',month:'short'})} : <b>condition ${Math.round(p.c)}</b>, <b style="color:var(--moy)">fatigue ${Math.round(p.f)}</b>, fraîcheur ${Math.round(p.b)}`;$('cur')?.setAttribute('x1',PM.X(p.d));$('cur')?.setAttribute('x2',PM.X(p.d))}
+function lire(p){const l=$('lec');if(!l||!p)return;l.innerHTML=`${dt(p.d,{day:'numeric',month:'short'})} : <b>condition ${Math.round(p.c)}</b>, <b style="color:var(--pink)">fatigue ${Math.round(p.f)}</b>, fraîcheur ${Math.round(p.b)}`;$('cur')?.setAttribute('x1',PM.X(p.d));$('cur')?.setAttribute('x2',PM.X(p.d))}
 
 /* --- prépa --- */
-const CP={Transition:'--z1','Préparation':'--z2',Base:'--bike','Spécifique':'--z4','Affûtage':'--z3',Course:'--run'};
+const CP={Transition:'--z1','Préparation':'--swim',Base:'--z2','Spécifique':'--z4','Affûtage':'--z5',Course:'--comp'};
 function vPrepa(){if(prep)return vRelire();const Z=saison(),T=auj(),G=[...cfg.goals].sort((a,b)=>a.d<b.d?-1:1),fu=G.filter(g=>g.d>=T),pa=G.filter(g=>g.d<T);selS=Math.min(selS,Math.max(0,Z.length-1));const s=Z[selS],mx=Math.max(1,...Z.map(x=>x.h)),ph=[...new Set(Z.map(x=>x.ph))];
  const vides=Z.filter(x=>!Object.values(W).some(w=>w.d>=x.d&&w.d<=plus(x.d,6)&&w.d>=T));if(!Z.some(x=>x.d===genD))genD=(vides[0]||Z[0])?.d||'';
  const d=(k,t,r,h)=>`<details id="d-${k}" ${det[k]?'open':''}><summary>${t}<span>${r}</span></summary><div>${h}</div></details>`,g=cfg.gen;

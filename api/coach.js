@@ -3,7 +3,7 @@ const SB = process.env.SUPABASE_URL || 'https://eytozctcmvkrdiybruae.supabase.co
 const PUB = process.env.SUPABASE_KEY || 'sb_publishable_906ZiBXB2PlR2yBEGmxYlw_Z1hT2ehe';
 const MODELE = process.env.IA_MODELE || 'mistral/mistral-medium-3.5';
 const MODELE_PLAN = process.env.IA_MODELE_PLAN || MODELE;
-const CADRE = `Tu travailles uniquement pour l'appli d'entraînement Crête : plans, séances, analyse et conseils sportifs. Refuse poliment tout autre usage. Tu n'es pas médecin. En cas de douleur à la poitrine, de malaise à l'effort ou de signe grave, dis d'arrêter et de consulter, ou d'appeler le 15 ou le 112 en urgence. Ne conçois ni jeûne extrême, ni perte de poids rapide, ni dopage. Si la personne semble en détresse, laisse l'entraînement de côté et oriente-la vers une aide humaine.`;
+const CADRE = `Tu travailles uniquement pour l'appli d'entraînement Kaizen : plans, séances, analyse et conseils sportifs. Refuse poliment tout autre usage. Tu n'es pas médecin. En cas de douleur à la poitrine, de malaise à l'effort ou de signe grave, dis d'arrêter et de consulter, ou d'appeler le 15 ou le 112 en urgence. Ne conçois ni jeûne extrême, ni perte de poids rapide, ni dopage. Si la personne semble en détresse, laisse l'entraînement de côté et oriente-la vers une aide humaine.`;
 
 const non = (res, status, code) => res.status(status).json({ code });
 const msgOk = m => m && ['user', 'assistant', 'tool'].includes(m.role) && (typeof m.content === 'string' || (m.role === 'assistant' && m.content == null));
