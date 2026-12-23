@@ -32,6 +32,7 @@ test('créer un compte et obtenir un plan pour un sport libre', async () => {
     sp: choisir('sp|run'),
     niv: choisir('niv|intermédiaire'),
     now: () => p.fill('#o-now', '3'),
+    cour: choisir('cour|3'),
     chr: choisir('src|non'),
     jr: async () => {
       for (const j of [1, 3, 6]) await p.selectOption('#o-j' + j, '90');
@@ -42,6 +43,18 @@ test('créer un compte et obtenir un plan pour un sport libre', async () => {
     'profil et séances enregistrés',
   );
   assert.match(a.demandesIA[0].messages[0].content, /Football/);
+  // La prépa va jusqu'à l'objectif, sans dépasser 3 courses par semaine
+  const w = [...a.base].filter(([k]) => k.startsWith('w/')).map(([, x]) => x);
+  const fin = Math.max(...w.map((x) => Date.parse(x.d)));
+  assert.ok(Date.parse(dansUnAn()) - fin <= 7 * 864e5, "dernière séance dans la semaine de l'objectif");
+  const parSemaine = {};
+  for (const x of w.filter((x) => x.s === 'run')) {
+    const l = new Date(Date.parse(x.d) - ((new Date(x.d).getUTCDay() + 6) % 7) * 864e5)
+      .toISOString()
+      .slice(0, 10);
+    parSemaine[l] = (parSemaine[l] || 0) + 1;
+  }
+  assert.ok(Math.max(...Object.values(parSemaine)) <= 3);
 });
 
 test('une routine apparaît dans le calendrier et survit au rechargement', async () => {

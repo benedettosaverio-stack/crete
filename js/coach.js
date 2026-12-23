@@ -156,9 +156,9 @@ CONTRAINTES ET SANTÉ : ${config.gen.notes || 'aucune signalée'}`;
 
 let prepa = null; // prépa en cours d'écriture ou en relecture
 async function ecrirePrepa(debut, nb) {
-  const sem = saison()
-    .filter((s) => s.d >= debut)
-    .slice(0, nb);
+  // Sans durée précisée, on écrit tout jusqu'à l'objectif (26 semaines au plus)
+  const suite = saison().filter((s) => s.d >= debut),
+    sem = nb ? suite.slice(0, nb) : suite.filter((s) => s.d <= suite[0].but.d).slice(0, 26);
   if (!sem.length) {
     bulle("Ajoute d'abord un objectif de priorité A");
     return;
@@ -216,7 +216,18 @@ async function ecrirePrepa(debut, nb) {
         prepa.n = i + lot.length;
         continue;
       }
-      const q = `${REGLES}\n\n${resumeProfil()}\n\n4 DERNIÈRES SEMAINES :\n${resumeCarnet(ajouterJours(T, -28), T)}\n\n${prepa.l.length ? 'SEMAINES DÉJÀ ÉCRITES :\n' + prepa.l.map((w) => w.d + ' ' + nomSport(w) + ' « ' + w.t + ' » ' + Math.round(minutesSeance(w)) + ' min').join('\n') + '\n\n' : ''}ÉCRIS LES SÉANCES de ces semaines :\n${lot.map((s) => `Semaine du ${s.d} au ${ajouterJours(s.d, 6)} : phase ${s.ph}, semaine de type ${s.t}, volume cible ${dureeLisible(s.h * 60)} muscu et routines comprises, objectif visé ${s.but.n} (${nomObjectif(s.but)}) dans ${ecartJours(s.d, s.but.d)} jours${s.g && s.g !== s.but.n ? ', course de la semaine : ' + s.g : ''}`).join('\n')}
+      const q = `${REGLES}\n\n${resumeProfil()}\n\n4 DERNIÈRES SEMAINES :\n${resumeCarnet(ajouterJours(T, -28), T)}\n\n${
+        prepa.l.length
+          ? 'SEMAINES DÉJÀ ÉCRITES :\n' +
+            prepa.l
+              .filter((w) => w.d >= ajouterJours(lot[0].d, -35))
+              .map(
+                (w) => w.d + ' ' + nomSport(w) + ' « ' + w.t + ' » ' + Math.round(minutesSeance(w)) + ' min',
+              )
+              .join('\n') +
+            '\n\n'
+          : ''
+      }ÉCRIS LES SÉANCES de ces semaines :\n${lot.map((s) => `Semaine du ${s.d} au ${ajouterJours(s.d, 6)} : phase ${s.ph}, semaine de type ${s.t}, volume cible ${dureeLisible(s.h * 60)} muscu et routines comprises, objectif visé ${s.but.n} (${nomObjectif(s.but)}) dans ${ecartJours(s.d, s.but.d)} jours${s.g && s.g !== s.but.n ? ', course de la semaine : ' + s.g : ''}`).join('\n')}
 ${lot[0].d <= T ? `Ne prévois rien avant le ${T}${journee(T).a.length ? " inclus (déjà entraîné aujourd'hui)" : ''} : réduis le volume en conséquence.\n` : ''}SEULES DATES AUTORISÉES (toute autre date est interdite, n'écris pas les jours de repos) :
 ${libres.join('\n')}
 ${
@@ -235,25 +246,36 @@ ${
         .join('\n') +
       '\n'
     : ''
-}Règles : recopie la date exacte depuis cette liste ; respecte les sports et la durée max ; la sortie longue va sur le jour marqué ; deux séances le même jour seulement si le total tient ; place le jour J en "comp" s'il tombe dans ces semaines ; adapte à ce qui a vraiment été fait et aux contraintes. Le volume cible est un plafond, pas une obligation.
+}${config.gen.courses ? `COURSE À PIED : ${config.gen.courses} séances par semaine au maximum, pas plus, même s'il reste des jours libres.\n` : ''}Règles : recopie la date exacte depuis cette liste ; respecte les sports et la durée max ; la sortie longue va sur le jour marqué ; deux séances le même jour seulement si le total tient ; place le jour J en "comp" s'il tombe dans ces semaines ; adapte à ce qui a vraiment été fait et aux contraintes. Le volume cible est un plafond, pas une obligation : ne remplis pas tous les jours libres. Au moins un jour de repos complet par semaine.
 
 ${FORMAT}
 Réponds uniquement avec ce JSON : {"mot":"2 phrases sur la logique de ces semaines","seances":[...]}`;
-      const r = await c.json(q, { modelTier: 'complex', signal: ctl.signal });
+      // Une prépa entière fait beaucoup d'appels : un accroc isolé est retenté une fois
+      let r;
+      try {
+        r = await c.json(q, { modelTier: 'complex', signal: ctl.signal });
+        if (!r?.seances?.length) throw { code: 'vide' };
+      } catch (e) {
+        if (ctl.signal.aborted || ['connexion', 'quota', 'credit'].includes(e?.code)) throw e;
+        await new Promise((ok) => setTimeout(ok, 1500));
+        r = await c.json(q, { modelTier: 'complex', signal: ctl.signal });
+      }
       const a = lot[0].d < T ? T : lot[0].d,
         b = ajouterJours(lot.at(-1).d, 6);
-      const l = (r?.seances || [])
-        .filter(
-          (x) =>
-            x &&
-            estDate(x.d) &&
-            x.d >= a &&
-            x.d <= b &&
-            x.s !== 'repos' &&
-            libres.some((l) => l.startsWith(x.d)),
-        )
-        .map(normaliserSeance)
-        .filter((w) => w.m > 0);
+      const l = limiterSemaines(
+        (r?.seances || [])
+          .filter(
+            (x) =>
+              x &&
+              estDate(x.d) &&
+              x.d >= a &&
+              x.d <= b &&
+              x.s !== 'repos' &&
+              libres.some((l) => l.startsWith(x.d)),
+          )
+          .map(normaliserSeance)
+          .filter((w) => w.m > 0),
+      );
       if (!l.length) throw { code: 'vide' };
       prepa.l.push(...l);
       prepa.l.sort((x, y) => (x.d < y.d ? -1 : 1));
@@ -272,6 +294,28 @@ Réponds uniquement avec ce JSON : {"mot":"2 phrases sur la logique de ces semai
     }
   }
   afficher();
+}
+// L'IA a tendance à remplir les jours libres : au-delà du nombre voulu, on retire les séances
+// les moins utiles. On garde d'abord la plus longue, puis l'intensité.
+function limiterSemaines(l) {
+  const sup = new Set(),
+    dure = (w) => w.e.some((e) => e.p >= 85);
+  for (const lu of new Set(l.map((w) => lundi(w.d))))
+    for (const [s, max] of [
+      ['run', config.gen.courses],
+      ['force', config.gen.force],
+    ]) {
+      if (!max && s === 'run') continue;
+      const deja = [0, 1, 2, 3, 4, 5, 6]
+          .flatMap((j) => journee(ajouterJours(lu, j)).w)
+          .filter((w) => w.rt && w.s === s).length,
+        L = l
+          .filter((w) => w.s === s && lundi(w.d) === lu)
+          .sort((a, b) => minutesSeance(b) - minutesSeance(a)),
+        ordre = [L[0], ...L.slice(1).sort((a, b) => dure(b) - dure(a))].filter(Boolean);
+      ordre.slice(Math.max(0, max - deja)).forEach((w) => sup.add(w));
+    }
+  return l.filter((w) => !sup.has(w));
 }
 // Contrôle indépendant de l'IA : ce qui dépasse les critères est signalé avant validation
 function controlerPlan(l) {

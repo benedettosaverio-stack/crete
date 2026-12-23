@@ -24,6 +24,7 @@ const REPONSES_VIDES = {
   jr: [0, 0, 0, 0, 0, 0, 0],
   long: 6,
   force: '0',
+  cour: '',
   mbut: '',
   msplit: 'auto',
   mjam: '',
@@ -342,6 +343,20 @@ const QUESTIONS = [
           : '',
   },
   {
+    id: 'cour',
+    si: () => reponses.sp.includes('run'),
+    t: 'Combien de courses par semaine ?',
+    p: "Ton coach ne dépassera pas ce nombre, même si tu as d'autres jours libres.",
+    h: () =>
+      boutonsChoix('cour', [
+        ['2', '2 par semaine', 'Léger pour les jambes'],
+        ['3', '3 par semaine', 'Le bon compromis'],
+        ['4', '4 par semaine', 'Pour progresser'],
+        ['5', '5 ou plus', 'Coureur habitué'],
+      ]),
+    ok: () => (+reponses.cour ? '' : 'Choisis un nombre de courses.'),
+  },
+  {
     id: 'force',
     si: () => reponses.sp.includes('force'),
     t: 'Combien de séances de muscu ?',
@@ -543,7 +558,7 @@ function vueConstruction() {
     )
     .join(
       '',
-    )}<p class="mut sm" style="margin-top:12px">La suite s'écrit par blocs dans Plan, à partir de ce que tu auras vraiment fait.</p></div><div class="obf"><button class="go gros" data-a="obfin">Commencer</button></div></div>`;
+    )}<p class="mut sm" style="margin-top:12px">Tu pourras réécrire la suite dans Plan à tout moment, à partir de ce que tu auras vraiment fait.</p></div><div class="obf"><button class="go gros" data-a="obfin">Commencer</button></div></div>`;
 }
 
 function profilDepuis() {
@@ -614,6 +629,7 @@ function profilDepuis() {
       max: pic,
       cyc: n === 0 ? 2 : 3,
       force: reponses.sp.includes('force') ? +reponses.force : 0,
+      courses: reponses.sp.includes('run') ? +reponses.cour % 5 : 0,
       niveau: reponses.niv,
       long: +reponses.long,
       ton: reponses.ton,
@@ -707,8 +723,7 @@ const garderReponses = () => {
   if (!refaitQuestionnaire) memoireLocale.s('parcours', reponses);
 };
 function lancerPlan() {
-  const n = Math.min(4, saison().length);
-  ecrirePrepa(lundi(aujourdhui()), n);
+  ecrirePrepa(lundi(aujourdhui()), 0);
   scrollTo(0, 0);
 }
 function terminerCreation(L) {
@@ -803,6 +818,7 @@ Object.assign(ACTIONS, {
       long: G.long ?? 6,
       ton: G.ton || 'equilibre',
       force: String(G.force),
+      cour: G.courses ? String(G.courses) : '',
       sn: g?.sn || '',
       aut: G.aut || [],
       mbut: reglagesMuscu().but,

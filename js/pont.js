@@ -58,6 +58,30 @@ const CRETE = { sb, session: null };
     return () => ecoute.delete(g);
   };
   const db = {
+    // Plusieurs changements d'un coup : les ajouts partent en une seule requête, tout ou rien
+    lot: async (ops) => {
+      const L = [...new Map(ops.map(([p, v]) => [rel(p), v]))],
+        maj = new Date().toISOString(),
+        plus = L.filter(([, v]) => v),
+        moins = L.filter(([, v]) => !v).map(([k]) => k);
+      if (plus.length) {
+        const { error } = await sb
+          .from('carnet')
+          .upsert(plus.map(([k, v]) => ({ user_id: moi, chemin: k, data: v, maj })));
+        if (error) throw { code: code(error) };
+      }
+      for (let i = 0; i < moins.length; i += 80) {
+        const { error } = await sb
+          .from('carnet')
+          .delete()
+          .eq('user_id', moi)
+          .in('chemin', moins.slice(i, i + 80));
+        if (error) throw { code: code(error) };
+      }
+      plus.forEach(([k, v]) => cache.set(k, structuredClone(v)));
+      moins.forEach((k) => cache.delete(k));
+      dire();
+    },
     doc: (p) => {
       const k = rel(p);
       return {

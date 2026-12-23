@@ -383,7 +383,7 @@ document.addEventListener('change', (e) => {
       majConfig((c) => {
         c.gen[d.k] = ['notes', 'mat', 'niveau'].includes(d.k)
           ? v
-          : d.k === 'force'
+          : d.k === 'force' || d.k === 'courses'
             ? borner(v, 0, 7)
             : d.k === 'cyc'
               ? +v

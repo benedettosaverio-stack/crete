@@ -569,17 +569,15 @@ let fileEcriture = Promise.resolve(),
 function ecrire(ops) {
   attente++;
   const p = fileEcriture.then(async () => {
-    for (const [k, v] of ops) {
-      if (!db) throw { code: 'absent' };
-      const go = () => (v ? db.doc(cheminDoc(k)).set(v) : db.doc(cheminDoc(k)).delete());
-      try {
-        await go();
-      } catch (e) {
-        if (e.code === 'unavailable' || e.code === 'resource_exhausted') {
-          await new Promise((r) => setTimeout(r, 1500));
-          await go();
-        } else throw e;
-      }
+    if (!db) throw { code: 'absent' };
+    if (!ops.length) return;
+    const go = () => db.lot(ops.map(([k, v]) => [cheminDoc(k), v]));
+    try {
+      await go();
+    } catch (e) {
+      if (e.code !== 'unavailable') throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+      await go();
     }
   });
   fileEcriture = p

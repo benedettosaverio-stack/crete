@@ -91,8 +91,14 @@ export async function ouvrirAppli() {
         200,
         [...base].map(([chemin, data]) => ({ chemin, data })),
       );
-    if (q.method() === 'POST') return (base.set(q.postDataJSON().chemin, q.postDataJSON().data), rep(201));
-    if (q.method() === 'DELETE') return (base.delete(/chemin=eq\.([^&]+)/.exec(u)[1]), rep(200));
+    if (q.method() === 'POST') {
+      for (const x of [q.postDataJSON()].flat()) base.set(x.chemin, x.data);
+      return rep(201);
+    }
+    if (q.method() === 'DELETE') {
+      for (const k of /chemin=in\.\(([^)]+)\)/.exec(u)[1].split(',')) base.delete(k.replaceAll('"', ''));
+      return rep(200);
+    }
     return rep(404);
   });
 
