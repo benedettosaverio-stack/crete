@@ -268,6 +268,7 @@ const ACTIONS = {
       seances[id] = { ...seances[id] };
       delete seances[id].h;
       delete seances[id].sn;
+      delete seances[id].ef;
     }
     dialogue.close();
     appliquerSeances([[id, { ...(seances[id] || {}), ...n, id }]], 'Séance enregistrée');

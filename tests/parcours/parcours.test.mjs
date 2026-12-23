@@ -129,7 +129,25 @@ test('la muscu se remplit pour la durée choisie', async () => {
     const v = await p.evaluate('edition.w.m');
     assert.ok(Math.abs(v - m) <= 10, `${m} min demandées, ${v} obtenues`);
   }
-  await p.click('[data-a=fermer]');
+  // Le footing s'ajoute, et reste quand on change de type ou de durée
+  await p.click('[data-a=edef][data-x="10"]');
+  await p.click('[data-a=edduree][data-x="45"]');
+  await p.click('[data-a=edtype][data-x=pull]');
+  assert.equal(await p.evaluate('minutesSeance(edition.w) - edition.w.m'), 20);
+  await p.click('[data-a=garder]');
+  await attendre(
+    () => [...a.base.values()].some((w) => w.mt === 'pull' && w.ef === 10),
+    'footing enregistré',
+  );
+  const id = [...a.base.values()].find((w) => w.mt === 'pull' && w.ef === 10).id;
+  await p.evaluate(`ouvrirFiche('${id}')`);
+  assert.equal(await p.locator('dialog .ep', { hasText: 'Footing facile' }).count(), 2);
+  await p.click('[data-a=lgo]');
+  await p.click('[data-a=lef][data-x="0"]');
+  assert.equal(await p.locator('.lef.f').count(), 1);
+  await attendre(() => a.base.get('w/' + id).efv?.[0] === 1, 'footing coché');
+  if (process.env.VUES) await p.screenshot({ path: '/tmp/ef1.png' });
+  await p.evaluate(`fermerSeance(); appliquerSeances([['${id}', null]])`);
 });
 
 test("rien ne dépasse de l'écran, du petit iPhone au grand", async () => {

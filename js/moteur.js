@@ -104,11 +104,17 @@ const normaliserEtape = (e) => ({
   rp: borner(e.rp, 0, 120),
 });
 const minutesEtape = (e) => e.r * (e.m + e.rm);
-const minutesSeance = (w) => (w.e?.length ? w.e.reduce((a, e) => a + minutesEtape(e), 0) : +w.m || 0);
+// Muscu : `m` est le temps des exercices, `ef` les minutes de footing facile avant ET après
+const EF_MUSCU = 74,
+  minutesFooting = (w) => (w.s === 'force' ? 2 * (+w.ef || 0) : 0);
+const minutesSeance = (w) =>
+  w.e?.length ? w.e.reduce((a, e) => a + minutesEtape(e), 0) : (+w.m || 0) + minutesFooting(w);
+const chargeMuscu = (total, footing) =>
+  Math.max(0, total - footing) * 0.55 + (Math.min(total, footing) / 60) * (EF_MUSCU / 100) ** 2 * 100;
 function chargePrevue(w) {
   if (w.s === 'repos') return 0;
   const m = minutesSeance(w);
-  if (w.s === 'force') return m * 0.55;
+  if (w.s === 'force') return chargeMuscu(m, minutesFooting(w));
   if (!w.e?.length || !w.e.some((e) => e.p)) return m * coefSport(w);
   return (w.e.reduce((a, e) => a + e.r * (e.m * (e.p / 100) ** 2 + e.rm * (e.rp / 100) ** 2), 0) / 60) * 100;
 }
@@ -148,6 +154,7 @@ function cibleEtape(s, p) {
   return 'Zone ' + z + ' · ' + plageFC(s, z);
 }
 function kmEstimes(w) {
+  if (minutesFooting(w)) return (minutesFooting(w) * EF_MUSCU * 0.6) / config.p.pace;
   if (!w.e?.length || !BORNES_ZONES[w.s] || w.s === 'bike') return 0;
   const v = w.s === 'run' ? 1 / config.p.pace : 0.1 / config.p.css;
   return w.e.reduce((a, e) => a + e.r * (e.m * e.p + e.rm * e.rp) * 0.6 * v, 0);
@@ -205,7 +212,7 @@ const realise = (w) =>
     : w.fait
       ? {
           m: +w.fait.m || minutesSeance(w),
-          t: w.fait.t ?? chargePrevue({ ...w, e: null, m: +w.fait.m || minutesSeance(w) }),
+          t: w.fait.t ?? chargePrevue({ ...w, e: null, ef: 0, m: +w.fait.m || minutesSeance(w) }),
         }
       : null;
 function etatSeance(w) {
@@ -553,6 +560,7 @@ function normaliserSeance(x) {
   w.m = w.e.length ? Math.round(minutesSeance(w)) : Math.round(borner(x.m, 0, 1200));
   if (s === 'force') {
     if (x.mt && SEANCES_TYPES[x.mt]) w.mt = x.mt;
+    if (+x.ef > 0) w.ef = Math.round(borner(x.ef, 5, 30));
     const l = normaliserExercices(x.x);
     if (l.length) {
       w.x = l;

@@ -79,7 +79,7 @@ const blocJours = (r, w) =>
 function blocDuree(w) {
   if (w.s === 'repos') return '';
   if (w.s === 'force')
-    return `<h3>Durée</h3>${puces([45, 60, 75, 90].map((m) => ['edduree', m, dureeLisible(m), Math.abs((w.m || 0) - m) <= 5]))}<p class="mut sm">La séance se remplit pour tenir dans ce temps.</p>`;
+    return `<h3>Durée</h3>${puces([45, 60, 75, 90].map((m) => ['edduree', m, dureeLisible(m), Math.abs((w.m || 0) - m) <= 5]))}<p class="mut sm">Les exercices se remplissent pour tenir dans ce temps.</p><h3>Footing avant et après${w.ef ? `<span>${dureeLisible(minutesSeance(w))} en tout</span>` : ''}</h3>${puces(Object.entries(FOOTINGS_MUSCU).map(([m, t]) => ['edef', m, t, (+w.ef || 0) === +m]))}`;
   if (w.e.length) return '';
   return `<h3>Durée</h3><div class="dur"><button data-a="edpas" data-x="-5" aria-label="5 minutes de moins">−</button><label><input id="em" type="text" inputmode="numeric" data-c="ew" data-k="m" value="${w.m}" aria-label="Durée en minutes" maxlength="4" style="width:${largeurDuree(w.m)}"><span>min</span></label><button data-a="edpas" data-x="5" aria-label="5 minutes de plus">+</button></div>${puces([30, 45, 60, 90, 120].map((m) => ['edduree', m, dureeLisible(m), +w.m === m]))}`;
 }
@@ -166,7 +166,7 @@ function changerSport(v) {
   w.s = s;
   w.e = [];
   w.m = s === 'repos' ? 0 : arrondi5(avant) || 45;
-  for (const k of ['sn', 'x', 'mt']) delete w[k];
+  for (const k of ['sn', 'x', 'mt', 'ef']) delete w[k];
   if (s === 'autre') w.sn = sn || '';
   edition.ouvEx = null;
   if (s === 'force') remplirSeance(rotationMuscu()[indiceSuivant(rotationMuscu())]);
@@ -176,7 +176,7 @@ function remplirSeance(mt, min) {
   const w = edition.w,
     place = min || +reglagesMuscu().duree || 60;
   const n = construireMuscu(mt, estDate(w.d) ? w.d : aujourdhui(), place, null, place);
-  edition.w = { ...w, ...n, d: w.d, t: titreAuto(w.t) ? n.t : w.t };
+  edition.w = { ...w, ...n, d: w.d, t: titreAuto(w.t) ? n.t : w.t, ef: w.mt ? w.ef : n.ef };
   edition.ouvEx = null;
 }
 Object.assign(ACTIONS, {
@@ -200,6 +200,10 @@ Object.assign(ACTIONS, {
   },
   edtype: (mt) => {
     remplirSeance(mt, arrondi5(edition.w.m) || 60);
+    dessinerEditeur();
+  },
+  edef: (m) => {
+    edition.w.ef = +m;
     dessinerEditeur();
   },
   edlibre: () => {

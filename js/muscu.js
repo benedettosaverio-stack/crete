@@ -119,12 +119,14 @@ const BUTS_MUSCU = { force: 'Prendre en force', muscle: 'Prendre du muscle', ent
   EQUIPEMENTS = { salle: 'bhmc', halt: 'hc', corps: 'c' },
   CHOIX_JAMBES = { oui: 'Oui, normalement', leger: 'Oui, mais léger', non: 'Non, la course suffit' };
 const DUREES_MUSCU = { 45: '45 min', 60: '1 h', 75: '1 h 15', 90: '1 h 30' };
+const FOOTINGS_MUSCU = { 0: 'Aucun', 5: '5 min', 10: '10 min', 15: '15 min' };
 const MUSCU_DEFAUT = {
     but: 'entretien',
     split: 'auto',
     mat: 'salle',
     jam: 'oui',
     duree: 60,
+    ef: 0,
     mx: { bench: '', squat: '', dead: '', press: '' },
   },
   reglagesMuscu = () => ({ ...MUSCU_DEFAUT, ...config.mu, mx: { ...MUSCU_DEFAUT.mx, ...config.mu?.mx } });
@@ -303,7 +305,10 @@ const COMPLEMENTS = {
 // `impose` : durée choisie par la personne, elle passe avant le réglage habituel
 function construireMuscu(mt, d, place, lendemain, impose) {
   const M = reglagesMuscu(),
-    min = impose || Math.min(place || 999, +M.duree || 60),
+    ef = +M.ef || 0,
+    // Le footing prend sa part du créneau, sans descendre sous 45 min d'exercices
+    libre = place ? Math.max(Math.min(place, 45), place - 2 * ef) : 999,
+    min = impose || Math.min(libre, +M.duree || 60),
     T = SEANCES_TYPES[mt] || SEANCES_TYPES.fullA,
     s = saison().find((z) => z.d === lundi(d)),
     leg = s && /Récup|Affûtage|Course|Jour J/.test(s.t),
@@ -377,6 +382,7 @@ function construireMuscu(mt, d, place, lendemain, impose) {
     x,
     e: [],
     m: dureeMuscu(x),
+    ...(ef ? { ef } : {}),
     o: [
       mot,
       leg ? 'Semaine légère : moins de séries et de charge, la récup fait le travail.' : '',
@@ -631,13 +637,20 @@ const exercicesPour = (mv, moi) => {
       .join('');
 const fourchette = (x) => (x.lo === x.hi ? x.hi : x.lo + ' à ' + x.hi) + (EXERCICES[x.e].u ? ' s' : ' reps'),
   unite = (E) => (E.mt === 'c' ? 'kg lest' : E.mt === 'h' ? 'kg / haltère' : 'kg');
+const carteFooting = (L, k) => {
+  const w = seances[L.id],
+    ok = w.efv?.[k];
+  return w.ef
+    ? `<section class="lx lef ${ok ? 'f' : ''}"><button class="lt" data-a="lef" data-x="${k}" aria-pressed="${!!ok}"><span class="ln">${ok ? '✓' : icone('run')}</span><span><b>Footing facile, ${w.ef} min</b><span>${ok ? 'Fait' : echapper(cibleEtape('run', EF_MUSCU)) + '. Touche quand c’est fait.'}</span></span></button></section>`
+    : '';
+};
 function dessinerSeance() {
   const L = live,
     fa = L.x.reduce((a, x) => a + x.v.filter((s) => s.ok).length, 0),
     to = L.x.reduce((a, x) => a + x.v.length, 0),
     y = ecranSeance().scrollTop;
   ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">‹</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa} / ${to} séries</span></div><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
- <div class="in lb"><div data-tri="seance">${L.x
+ <div class="in lb">${carteFooting(L, 0)}<div data-tri="seance">${L.x
    .map((x, i) => {
      const E = EXERCICES[x.e],
        ok = x.v.every((s) => s.ok),
@@ -657,7 +670,7 @@ function dessinerSeance() {
      }</section>`;
    })
    .join('')}</div>
- <label class="lsel gr">+ Ajouter un exercice<select id="ladd" data-c="ladd" aria-label="Ajouter un exercice"><option value="">Choisir…</option>${optionsExercices()}</select></label></div>
+ <label class="lsel gr">+ Ajouter un exercice<select id="ladd" data-c="ladd" aria-label="Ajouter un exercice"><option value="">Choisir…</option>${optionsExercices()}</select></label>${carteFooting(L, 1)}</div>
  <div class="lr" id="l-r" ${L.repos ? '' : 'hidden'}><i id="l-rb"></i><button data-a="lrep" data-x="-15">−15</button><div><span>Repos</span><b id="l-rt"></b></div><button data-a="lrep" data-x="15">+15</button><button data-a="lrep" data-x="0">Passer</button></div>`;
   ecranSeance().scrollTop = y;
   rafraichirHorloge();
@@ -717,8 +730,14 @@ function terminerSeance() {
       0,
     ),
     m = borner(Math.round((Date.now() - live.deb) / 60000), 5, 240),
-    w = { ...seances[id], x: f.filter((x) => x.f.length), fait: { m, t: Math.round(m * 0.55) } };
+    footing = (+seances[id].ef || 0) * (seances[id].efv || []).filter(Boolean).length,
+    w = {
+      ...seances[id],
+      x: f.filter((x) => x.f.length),
+      fait: { m, t: Math.round(chargeMuscu(m, footing)) },
+    };
   delete w.deb;
+  delete w.efv;
   seances[id] = w;
   recalculer();
   ecrire([['w/' + id, w]]).catch(() => {});
@@ -737,14 +756,19 @@ const chargeLisible = (x, id) => {
     c = chargeConseillee(x, id);
   return c.k ? kilos(c.k) + ' ' + unite(E) : E.mt === 'c' ? (E.u ? '' : 'poids du corps') : 'à trouver';
 };
+const ligneFooting = (w, quand) =>
+  w.ef
+    ? `<div class="ep"><i style="background:var(--z2)"></i><div><b>Footing facile ${quand}</b><br><span class="mut sm">${echapper(cibleEtape('run', EF_MUSCU))}</span></div><em>${w.ef} min</em></div>`
+    : '';
 function listeExercices(w) {
-  return w.x
+  const l = w.x
     .map((x) => {
       const E = EXERCICES[x.e],
         f = (x.f || []).filter(Boolean);
       return `<div class="ep"><i style="background:var(--force)"></i><div><b>${E.n}</b><br><span class="mut sm">${f.length ? f.map((s) => (E.u ? s.r + ' s' : (s.k ? kilos(s.k) + ' × ' : '') + s.r)).join(' · ') : w.fait ? 'non fait' : echapper(chargeConseillee(x, w.id).p)}</span></div><em>${f.length && w.fait ? f.length + ' séries' : x.n + ' × ' + (x.lo === x.hi ? x.hi : x.lo + '-' + x.hi) + (E.u ? ' s' : '') + `<br><span class="mut">${chargeLisible(x, w.id)}</span>`}</em></div>`;
     })
     .join('');
+  return ligneFooting(w, 'au début') + l + ligneFooting(w, 'à la fin');
 }
 let exerciceChoisi = '';
 function vueForce() {
@@ -800,7 +824,7 @@ function reglagesMuscuHtml() {
       `<select id="mu-${k}" data-c="mu" data-k="${k}">${Object.entries(L)
         .map(([v, l]) => `<option value="${v}" ${String(M[k]) === v ? 'selected' : ''}>${l}</option>`)
         .join('')}</select>`;
-  return `<div class="gri"><label>Séances par semaine<input id="gforce" data-c="gen" data-k="force" type="number" inputmode="numeric" min="0" max="6" value="${config.gen.force}"></label><label>But${o('but', BUTS_MUSCU)}</label><label>Répartition${o('split', SPLIT)}</label><label>Matériel${o('mat', MATERIELS_MUSCU)}</label><label>Durée d'une séance${o('duree', DUREES_MUSCU)}</label><label>Muscler les jambes${o('jam', CHOIX_JAMBES)}</label></div><h3 style="margin:20px 0 4px">Tes maxis</h3><p class="mut sm" style="margin-bottom:10px">Sur une répétition, en kg. Ils servent aux premières charges, ensuite tes séances prennent le relais.</p><div class="vs mx">${[
+  return `<div class="gri"><label>Séances par semaine<input id="gforce" data-c="gen" data-k="force" type="number" inputmode="numeric" min="0" max="6" value="${config.gen.force}"></label><label>But${o('but', BUTS_MUSCU)}</label><label>Répartition${o('split', SPLIT)}</label><label>Matériel${o('mat', MATERIELS_MUSCU)}</label><label>Durée d'une séance${o('duree', DUREES_MUSCU)}</label><label>Footing avant et après${o('ef', FOOTINGS_MUSCU)}</label><label>Muscler les jambes${o('jam', CHOIX_JAMBES)}</label></div><h3 style="margin:20px 0 4px">Tes maxis</h3><p class="mut sm" style="margin-bottom:10px">Sur une répétition, en kg. Ils servent aux premières charges, ensuite tes séances prennent le relais.</p><div class="vs mx">${[
     ['bench', 'Développé couché'],
     ['squat', 'Squat'],
     ['dead', 'Soulevé de terre'],
@@ -836,6 +860,13 @@ Object.assign(ACTIONS, {
   },
   lfin: () => terminerSeance(),
   lferme: () => fermerSeance(),
+  lef: (k) => {
+    const v = [...(seances[live.id].efv || [0, 0])];
+    v[k] = v[k] ? 0 : 1;
+    seances[live.id] = { ...seances[live.id], efv: v };
+    ecrire([['w/' + live.id, seances[live.id]]]).catch(() => {});
+    dessinerSeance();
+  },
   lrpe: (x, b) => {
     seances[live.id] = { ...seances[live.id], rpe: +x };
     ecrire([['w/' + live.id, seances[live.id]]]).catch(() => {});
@@ -996,7 +1027,7 @@ document.addEventListener('change', (e) => {
       break;
     case 'mu':
       majConfig((c) => {
-        c.mu = { ...reglagesMuscu(), [d.k]: d.k === 'duree' ? +v : v };
+        c.mu = { ...reglagesMuscu(), [d.k]: d.k === 'duree' || d.k === 'ef' ? +v : v };
       });
       break;
     case 'mx': {

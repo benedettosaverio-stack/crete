@@ -88,3 +88,20 @@ test('matériel : au poids du corps, aucun exercice de salle', () => {
   e(`config.mu = { ...MUSCU_DEFAUT, mat: 'corps' }; 0`);
   assert.ok(e(`construireMuscu('fullA', '2027-01-07', 60).x.every((x) => EXERCICES[x.e].mt === 'c')`));
 });
+
+test('footing avant et après la muscu : compté dans la durée, les km et la charge', () => {
+  const e = charger();
+  const [sans, avec] = [0, 10].map((ef) =>
+    e(
+      `(() => { const w = normaliserSeance({ d: '2027-01-07', s: 'force', mt: 'push', m: 45, ef: ${ef}, x: [${CIBLE}] }); return { w, m: minutesSeance(w), c: chargePrevue(w), k: kmEstimes(w) }; })()`,
+    ),
+  );
+  assert.equal(sans.m, 45);
+  assert.equal(sans.k, 0);
+  assert.equal(avec.w.m, 45);
+  assert.equal(avec.m, 65);
+  assert.ok(avec.k > 1.5 && avec.k < 4);
+  assert.ok(avec.c - sans.c > 15 && avec.c - sans.c < 22);
+  // Relire puis réenregistrer ne change rien
+  assert.deepEqual(e(`normaliserSeance(${JSON.stringify(avec.w)})`), avec.w);
+});

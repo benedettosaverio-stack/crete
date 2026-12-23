@@ -139,6 +139,9 @@ MUSCU : ${config.gen.force} séance(s) par semaine${
     config.gen.force
       ? ', but : ' +
         BUTS_MUSCU[reglagesMuscu().but].toLowerCase() +
+        (reglagesMuscu().ef
+          ? `, avec ${reglagesMuscu().ef} min de footing facile avant et après chaque muscu`
+          : '') +
         ', répartition : ' +
         rotationMuscu()
           .map((k) => SEANCES_TYPES[k][0])
