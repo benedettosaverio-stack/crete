@@ -1,33 +1,39 @@
 // Écran Aujourd'hui et en-tête en marches.
 function entete() {
-  const c = courbeCharge(),
-    n = c.at(-1),
-    b = Math.round(n.b),
-    z = b > 5 ? 'frais' : b < -20 ? 'fatigue' : 'stable';
+  const I = indicateurs(),
+    T = aujourdhui(),
+    b = I.formeFiable ? Math.round(courbeCharge().at(-1).b) : 0,
+    e = I.effort?.niveau,
+    z = b > 5 ? 'frais' : b < -20 || e === 'trop' ? 'fatigue' : 'stable',
+    duJour = journee(T).w.filter((w) => w.s !== 'repos'),
+    aFaire = duJour.filter((w) => !realise(w)).length;
   $('ciel').dataset.ciel = z;
+  // Un état de forme seulement si les données le permettent, sinon ce qu'il y a à faire
   $('titre').textContent =
     !toutesActivites().length && !Object.keys(seances).length
       ? 'Ta première marche commence ici'
-      : z === 'frais'
-        ? 'Frais, prêt à charger'
-        : z === 'fatigue'
-          ? 'Grosse fatigue, lève le pied'
-          : b < -8
-            ? 'En pleine charge, ça construit'
-            : 'Équilibré, continue comme ça';
-  const g = prochainObjectif();
+      : z === 'fatigue'
+        ? 'Grosse charge, lève le pied'
+        : z === 'frais' && aFaire
+          ? "Tu es frais, c'est le moment"
+          : aFaire
+            ? aFaire > 1
+              ? aFaire + " séances t'attendent aujourd'hui"
+              : "Une séance t'attend aujourd'hui"
+            : I.faites.some((x) => x.d === T)
+              ? "C'est fait pour aujourd'hui, bravo"
+              : 'Rien au programme, récupère';
+  const g = prochainObjectif(),
+    s = I.semaine;
   $('sous').textContent =
-    dateLisible(aujourdhui()).replace(/^./, (x) => x.toUpperCase()) +
-    (g ? ' · ' + g.n + ' dans ' + ecartJours(aujourdhui(), g.d) + ' jours' : '');
+    dateLisible(T).replace(/^./, (x) => x.toUpperCase()) +
+    (g ? ' · ' + g.n + ' dans ' + ecartJours(T, g.d) + ' jours' : '');
   $('trio').innerHTML = [
-    ['Condition', n.c],
-    ['Fatigue', n.f],
-    ['Fraîcheur', n.b],
+    [s.prevu ? s.fait + '/' + s.prevu : s.fait, 'séances cette semaine'],
+    [dureeLisible(s.fm), 'de sport'],
+    [I.suite, 'semaine' + (I.suite > 1 ? 's' : '') + " d'affilée"],
   ]
-    .map(
-      ([l, v]) =>
-        `<div><div class="big">${l === 'Fraîcheur' && Math.round(v) > 0 ? '+' : ''}${Math.round(v)}</div><span>${l}</span></div>`,
-    )
+    .map(([v, l]) => `<div><div class="big">${v}</div><span>${l}</span></div>`)
     .join('');
 }
 // Une colonne par semaine : 12 passées, la semaine en cours, 6 à venir.
@@ -39,10 +45,12 @@ function dessinerMarches() {
   const T = aujourdhui(),
     lu = lundi(T),
     C = new Map(courbeCharge(ajouterJours(lu, 48)).map((p) => [p.d, p.c])),
-    S_ = [];
+    S_ = [],
+    fin = dernierePrevue();
   for (let k = -12; k <= 6; k++) {
     const d = k ? ajouterJours(lu, 7 * k + 6) : T;
-    S_.push({ k, l: ajouterJours(lu, 7 * k), c: C.get(d) });
+    const l = ajouterJours(lu, 7 * k);
+    S_.push({ k, l, c: k > 0 && l > fin ? undefined : C.get(d) });
   }
   const V = S_.map((x) => x.c).filter((x) => x !== undefined),
     hi = Math.max(12, ...V) * 1.02,

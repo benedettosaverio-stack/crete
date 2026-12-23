@@ -22,29 +22,6 @@ async function lirePhoto() {
     if (vue === 'reglages') afficher();
   } catch {}
 }
-function seancesFaites() {
-  const l = [];
-  for (const [d, j] of Object.entries(parJour())) {
-    for (const w of j.w)
-      if (w.s !== 'repos') {
-        const f = realise(w);
-        if (f) l.push({ d, m: f.m, s: w });
-      }
-    for (const a of j.a) if (!a.pris) l.push({ d, m: a.m, s: a });
-  }
-  return l;
-}
-function semainesAffilee(l) {
-  const S_ = new Set(l.map((x) => lundi(x.d)));
-  let d = lundi(aujourdhui()),
-    n = 0;
-  if (!S_.has(d)) d = ajouterJours(d, -7);
-  while (S_.has(d)) {
-    n++;
-    d = ajouterJours(d, -7);
-  }
-  return n;
-}
 const PAGES_PROFIL = {
   moi: ['Modifier mon profil', 'profil'],
   seuils: ['Seuils et zones', 'coeur'],

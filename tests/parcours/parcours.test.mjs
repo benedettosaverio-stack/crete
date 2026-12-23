@@ -115,6 +115,13 @@ test('marquer une séance faite lance la fête, qui disparaît ensuite', async (
   await p.click('#dlg [data-a=fermer]');
 });
 
+test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
+  await p.click('nav [data-x=forme]');
+  assert.match(await p.innerText('#vue'), /Cette semaine/);
+  assert.match(await p.innerText('#vue'), /Bientôt ici/);
+  assert.equal(await p.locator('#pmc, .eff').count(), 0);
+});
+
 test('avec « Réduire les animations », rien ne bouge', async () => {
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.click('nav [data-x=jour]');

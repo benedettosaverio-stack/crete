@@ -303,6 +303,7 @@ document.addEventListener(
   'toggle',
   (e) => {
     if (e.target.id?.startsWith('d-')) detailsOuverts[e.target.id.slice(2)] = e.target.open;
+    if (e.target.id === 'd-courbe' && e.target.open) dessinerCourbe();
   },
   true,
 );

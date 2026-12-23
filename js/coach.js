@@ -109,11 +109,12 @@ function resumeCarnet(a, b) {
 function resumeProfil() {
   const P = config.p,
     c = courbeCharge().at(-1),
+    I = indicateurs(),
     T = aujourdhui();
   return `AUJOURD'HUI : ${dateLisible(T)} ${T}
 ATHLÈTE : ${P.nom || 'sans nom'}, niveau ${config.gen.niveau}${P.poids ? ', ' + P.poids + ' kg' : ''}. Seuil course ${allure(P.pace)}/km à ${P.ltR} bpm, FTP ${P.ftp} W, seuil vélo ${P.ltB} bpm, CSS natation ${allure(P.css)}/100 m, FC max ${P.max}, repos ${P.rep}.${config.defaut ? ' (valeurs par défaut non confirmées)' : ''}
 ZONES FC course : Z2 ${plageFC('run', 2)}, Z3 ${plageFC('run', 3)}, Z4 ${plageFC('run', 4)}. Vélo : Z2 ${plageFC('bike', 2)}, Z4 ${plageFC('bike', 4)}.
-CHARGE : condition ${Math.round(c.c)}, fatigue ${Math.round(c.f)}, fraîcheur ${Math.round(c.b)}.
+CHARGE : ${I.formeFiable ? `condition ${Math.round(c.c)}, fatigue ${Math.round(c.f)}, fraîcheur ${Math.round(c.b)}` : "historique trop court pour juger la forme, n'en tire aucune conclusion"}${I.effort ? `, 7 derniers jours à ${Math.round(I.effort.ratio * 100)} % de sa semaine habituelle` : ''}. Séances tenues sur 28 jours : ${I.tenues} sur ${I.prevues}.
 OBJECTIFS : ${config.goals.map((g) => `${g.n} (${nomObjectif(g)}, ${g.d}, priorité ${g.pr}${g.o ? ', but : ' + g.o : ''}${g.d < T ? ', PASSÉ' : ''})`).join(' ; ') || 'aucun'}
 DISPONIBILITÉS (max par jour) : ${config.dispo.map((x, i) => JOURS_LONGS[i] + ' ' + (x.m ? x.m + ' min (' + x.s.map((s) => (s === 'autre' ? nomsAutresSports() : SPORTS_BASE[s])).join(', ') + ')' : 'repos')).join(' ; ')}
 ROUTINES FIXES (déjà au calendrier, l'athlète y tient) : ${

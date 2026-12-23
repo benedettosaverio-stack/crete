@@ -263,7 +263,8 @@ function courbeCharge(fin = aujourdhui()) {
     out = [];
   const v = (d) => {
     const b = bilanPeriode(d, 1);
-    return d < T ? b.ft : d === T ? Math.max(b.ft, b.pt) : b.pt;
+    // Aujourd'hui, seul le réalisé compte ; le prévu ne sert qu'à la projection
+    return d < T || (d === T && fin <= T) ? b.ft : Math.max(b.ft, b.pt);
   };
   let s = 0,
     n = Math.min(28, Math.max(7, ecartJours(d0, T)));
@@ -278,6 +279,80 @@ function courbeCharge(fin = aujourdhui()) {
     out.push({ d, t, c, f, b: fr });
   }
   return out;
+}
+
+/* --- indicateurs : seulement ce que les données permettent d'affirmer --- */
+function seancesFaites() {
+  const l = [];
+  for (const [d, j] of Object.entries(parJour())) {
+    for (const w of j.w)
+      if (w.s !== 'repos') {
+        const f = realise(w);
+        if (f) l.push({ d, m: f.m, s: w });
+      }
+    for (const a of j.a) if (!a.pris) l.push({ d, m: a.m, s: a });
+  }
+  return l;
+}
+function semainesAffilee(l) {
+  const S_ = new Set(l.map((x) => lundi(x.d)));
+  let d = lundi(aujourdhui()),
+    n = 0;
+  if (!S_.has(d)) d = ajouterJours(d, -7);
+  while (S_.has(d)) {
+    n++;
+    d = ajouterJours(d, -7);
+  }
+  return n;
+}
+
+// Au-delà de la dernière séance écrite, projeter reviendrait à supposer un arrêt complet
+const dernierePrevue = () =>
+  Object.values(seances).reduce((m, w) => (w.s !== 'repos' && w.d > m ? w.d : m), aujourdhui());
+const NIVEAUX_EFFORT = [
+  [0.7, 'leger'],
+  [1.3, 'juste'],
+  [1.5, 'soutenu'],
+  [Infinity, 'trop'],
+];
+function indicateurs() {
+  const T = aujourdhui(),
+    lu = lundi(T),
+    faites = seancesFaites().sort((a, b) => (a.d < b.d ? -1 : 1)),
+    debut = faites[0]?.d,
+    recul = debut ? ecartJours(debut, T) : 0,
+    b = bilanPeriode(lu);
+  const semaine = { fait: faites.filter((x) => x.d >= lu).length, prevu: 0, fm: b.fm, pm: b.pm };
+  for (let i = 0; i < 7; i++) {
+    const j = journee(ajouterJours(lu, i));
+    semaine.prevu += j.w.filter((w) => w.s !== 'repos').length + j.a.filter((a) => !a.pris).length;
+  }
+  // Séances prévues tenues sur 28 jours ; celle d'aujourd'hui n'est pas encore manquée
+  let tenues = 0,
+    prevues = 0;
+  for (let i = 0; i < 28; i++)
+    for (const w of journee(ajouterJours(T, -i)).w) {
+      if (w.s === 'repos' || (i === 0 && !realise(w))) continue;
+      prevues++;
+      if (realise(w)) tenues++;
+    }
+  // Effort des 7 derniers jours, comparé à une semaine habituelle (jusqu'à 4 semaines avant)
+  const n = Math.min(4, Math.floor((recul - 6) / 7)),
+    e7 = bilanPeriode(ajouterJours(T, -6)).ft,
+    hab = n >= 2 ? bilanPeriode(ajouterJours(T, -6 - 7 * n), 7 * n).ft / n : 0,
+    ratio = hab > 0 ? e7 / hab : null;
+  return {
+    faites,
+    debut,
+    semaine,
+    suite: semainesAffilee(faites),
+    tenues,
+    prevues,
+    effort: ratio === null ? null : { ratio, niveau: NIVEAUX_EFFORT.find(([x]) => ratio <= x)[1] },
+    joursAvantEffort: Math.max(1, 20 - recul),
+    // La courbe de forme a besoin de 6 semaines pour vouloir dire quelque chose
+    formeFiable: recul >= 42 && faites.length >= 12,
+  };
 }
 
 /* --- saison : semaines périodisées à rebours depuis chaque objectif A --- */
