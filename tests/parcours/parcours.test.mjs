@@ -89,6 +89,81 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
   await p.click('[data-a=lferme]');
 });
 
+test('réordonner les exercices : appui long au doigt, puis glisser', async () => {
+  const cdp = await p.context().newCDPSession(p);
+  const doigt = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const ordre = () => p.evaluate('edition.w.x.map((x) => x.e).join()');
+  const centre = async (i) => {
+    const b = await p.locator('[data-tri=exercices] .xt b').nth(i).boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  await p.evaluate(
+    `(() => { const d = aujourdhui(); ouvrirEditeur({ ...construireMuscu('push', d, 50), d }, null); })()`,
+  );
+  await p.locator('[data-tri=exercices]').scrollIntoViewIfNeeded();
+  await pause(400);
+  const avant = (await ordre()).split(',');
+  // Un glissement immédiat fait défiler, sans rien déplacer
+  let [x, y] = await centre(0);
+  await doigt('touchStart', x, y);
+  for (let k = 1; k < 6; k++) await doigt('touchMove', x, y - 12 * k);
+  await doigt('touchEnd');
+  assert.equal(await ordre(), avant.join());
+  await pause(500);
+  // Appui long : la liste se replie, le premier descend de deux places
+  await p.locator('[data-tri=exercices] .xt').first().scrollIntoViewIfNeeded();
+  [x, y] = await centre(0);
+  await doigt('touchStart', x, y);
+  await pause(420);
+  assert.equal(await p.locator('.tri-actif .prise').count(), 1);
+  const pas = await p.evaluate('prise.pas');
+  for (let k = 1; k <= 8; k++) await doigt('touchMove', x, y + (pas * 2.1 * k) / 8);
+
+  await doigt('touchEnd');
+  assert.equal(await ordre(), [avant[1], avant[2], avant[0], ...avant.slice(3)].join());
+  // Souris, par la poignée : on le remonte tout en haut
+  const b = await p.locator('.poig').nth(2).boundingBox();
+  await p.mouse.move(b.x + 10, b.y + 10);
+  await p.mouse.down();
+  await p.mouse.move(b.x + 10, b.y - 400, { steps: 8 });
+  await p.mouse.up();
+  assert.equal(await ordre(), avant.join());
+  // Clavier
+  await p.locator('.poig').nth(0).focus();
+  await p.keyboard.press('ArrowDown');
+  assert.equal((await ordre()).split(',')[1], avant[0]);
+  const garde = await ordre();
+  await p.click('[data-a=garder]');
+  await attendre(
+    () => [...a.base.values()].some((w) => w.x?.map?.((x) => x.e).join() === garde),
+    'ordre enregistré',
+  );
+});
+
+test('réordonner pendant la séance : les séries validées suivent leur exercice', async () => {
+  await p.evaluate(
+    `(() => { const d = aujourdhui(), id = 'tri1'; appliquerSeances([[id, { ...construireMuscu('pull', d, 50), d }]]); demarrerSeance(id); })()`,
+  );
+  await p.fill('#l0-0k', '50');
+  await p.press('#l0-0k', 'Tab');
+  await p.click('[data-a=lok] >> nth=0');
+  const nom = await p.evaluate('live.x[0].e');
+  const b = await p.locator('#live .lt').nth(0).boundingBox();
+  await p.mouse.move(b.x + 120, b.y + 30);
+  await p.mouse.down();
+  await p.waitForSelector('#live .prise');
+  await p.mouse.move(b.x + 120, b.y + 30 + (await p.evaluate('prise.pas')) * 1.1, { steps: 6 });
+  await p.mouse.up();
+  assert.deepEqual(await p.evaluate('[live.x[1].e, live.x[1].v[0].ok, live.x[live.ouv].e]'), [nom, 1, nom]);
+  await attendre(
+    () => a.base.get('w/tri1')?.x[1].e === nom && a.base.get('w/tri1').x[1].f?.[0]?.k === 50,
+    'ordre et série enregistrés',
+  );
+  await p.click('[data-a=lquit]');
+});
+
 test('le coach propose, rien ne change sans validation', async () => {
   await p.click('nav [data-x=coach]');
   await p.fill('#msg', 'Ajoute la boxe le mardi');

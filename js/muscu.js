@@ -636,13 +636,13 @@ function dessinerSeance() {
     to = L.x.reduce((a, x) => a + x.v.length, 0),
     y = ecranSeance().scrollTop;
   ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">‹</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa} / ${to} séries</span></div><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
- <div class="in lb">${L.x
+ <div class="in lb"><div data-tri="seance">${L.x
    .map((x, i) => {
      const E = EXERCICES[x.e],
        ok = x.v.every((s) => s.ok),
        o = L.ouv === i,
        ec = x.kc && E.mt === 'b' && x.rs >= 90 ? echauffement(x.kc) : [];
-     return `<section class="lx ${o ? 'o' : ''} ${ok ? 'f' : ''}"><button class="lt" data-a="louv" data-x="${i}" aria-expanded="${o}"><span class="ln">${ok ? '✓' : i + 1}</span><span><b>${E.n}</b><span>${x.v.length} × ${fourchette(x)}${x.kc ? ', ' + kilos(x.kc) + ' ' + unite(E) : ''}</span></span></button>${
+     return `<section data-rang="${i}" class="lx ${o ? 'o' : ''} ${ok ? 'f' : ''}"><button class="lt" data-a="louv" data-x="${i}" aria-expanded="${o}"><span class="ln">${ok ? '✓' : i + 1}</span><span><b>${E.n}</b><span>${x.v.length} × ${fourchette(x)}${x.kc ? ', ' + kilos(x.kc) + ' ' + unite(E) : ''}</span></span></button>${
        o
          ? `<div class="lc"><p class="note">${echapper(x.p)}${E.u ? '' : '. Garde ' + x.rir + ' rep' + (x.rir > 1 ? 's' : '') + ' en réserve'}.</p>${ec.length ? `<p class="sm mut" style="margin-top:10px">Échauffement : ${ec.map(([k, r]) => kilos(k) + ' kg × ' + r).join(', ')}</p>` : ''}
  ${x.v.map((s, j) => `<div class="ls ${s.ok ? 'ok' : ''}"><span class="n">${j + 1}</span>${E.u ? '<span></span>' : champPas(i, j, 'k', s.k, E.pas, unite(E))}${champPas(i, j, 'r', s.r, E.u ? 5 : 1, E.u ? 's' : 'reps')}<button class="v" data-a="lok" data-x="${i}|${j}" aria-label="Valider la série ${j + 1}" aria-pressed="${!!s.ok}">✓</button></div>`).join('')}
@@ -655,7 +655,7 @@ function dessinerSeance() {
          : ''
      }</section>`;
    })
-   .join('')}
+   .join('')}</div>
  <label class="lsel gr">+ Ajouter un exercice<select id="ladd" data-c="ladd" aria-label="Ajouter un exercice"><option value="">Choisir…</option>${optionsExercices()}</select></label></div>
  <div class="lr" id="l-r" ${L.repos ? '' : 'hidden'}><i id="l-rb"></i><button data-a="lrep" data-x="-15">−15</button><div><span>Repos</span><b id="l-rt"></b></div><button data-a="lrep" data-x="15">+15</button><button data-a="lrep" data-x="0">Passer</button></div>`;
   ecranSeance().scrollTop = y;
@@ -1044,10 +1044,14 @@ const editeurExercices = (w) =>
     SEANCES_TYPES,
   )
     .map(([k, s]) => `<option value="${k}" ${w.mt === k ? 'selected' : ''}>${s[0]}</option>`)
-    .join('')}</select></label>${(w.x || [])
+    .join(
+      '',
+    )}</select></label>${w.x?.length > 1 ? '<p class="mut sm" style="margin-top:14px">Reste appuyé sur un exercice, puis glisse-le pour changer l\'ordre.</p>' : ''}<div data-tri="exercices">${(
+    w.x || []
+  )
     .map(
       (x, i) =>
-        `<div class="xe"><b>${EXERCICES[x.e].n}</b><button data-a="xsup" data-x="${i}" aria-label="Retirer ${EXERCICES[x.e].n}">×</button>${[
+        `<div class="xe" data-rang="${i}"><div class="xt"><button class="poig" aria-label="Déplacer ${EXERCICES[x.e].n}, flèches haut et bas"><i></i></button><b>${i + 1}. ${EXERCICES[x.e].n}</b><button data-a="xsup" data-x="${i}" aria-label="Retirer ${EXERCICES[x.e].n}">×</button></div>${[
           ['n', 'Séries'],
           ['lo', 'Mini'],
           ['hi', EXERCICES[x.e].u ? 'Maxi (s)' : 'Maxi (reps)'],
@@ -1061,4 +1065,4 @@ const editeurExercices = (w) =>
     )
     .join(
       '',
-    )}<label style="margin-top:14px">Ajouter un exercice<select id="xadd" data-c="xadd"><option value="">Choisir…</option>${optionsExercices()}</select></label></div>`;
+    )}</div><label style="margin-top:14px">Ajouter un exercice<select id="xadd" data-c="xadd"><option value="">Choisir…</option>${optionsExercices()}</select></label></div>`;

@@ -57,6 +57,7 @@ export async function ouvrirAppli() {
   const nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await nav.newContext({
     viewport: { width: 390, height: 844 },
+    hasTouch: true,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
   });

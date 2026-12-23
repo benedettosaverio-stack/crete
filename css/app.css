@@ -1737,9 +1737,62 @@ label[hidden] {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
-.xe b {
-  grid-column: 1/4;
-  align-self: center;
+.xt {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.xt b {
+  flex: 1;
+}
+.xt [data-a] {
+  width: 46px;
+}
+.xe .poig {
+  width: 34px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  touch-action: none;
+  cursor: grab;
+  display: grid;
+  place-items: center;
+}
+.poig i {
+  width: 18px;
+  height: 12px;
+  border: solid var(--mut);
+  border-width: 2.5px 0;
+  background: linear-gradient(var(--mut), var(--mut)) center / 100% 2.5px no-repeat;
+}
+.lt {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* pendant qu'on glisse : la liste se replie sur les noms */
+.tri-actif {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+.tri-actif :is(label, .lc) {
+  display: none;
+}
+.tri-actif > * {
+  transition: transform 0.18s;
+}
+.tri-actif > .prise {
+  position: relative;
+  z-index: 3;
+  transition: none;
+  background: light-dark(#ece4ff, #3a2468);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px #23123f55;
 }
 .xe button {
   padding: 0;
