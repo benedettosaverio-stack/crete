@@ -2327,7 +2327,7 @@ body[data-v='coach'] main {
   gap: 20px;
   max-width: 760px;
 }
-.rc {
+.dit {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
   gap: 10px;

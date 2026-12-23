@@ -26,7 +26,7 @@ function vueCoach() {
           const fin = i === discussion.length - 1 ? 'id="bu-fin"' : '';
           return m.r === 'user'
             ? `<div class="bu moi" ${fin}>${echapper(m.t)}</div>`
-            : `<div class="rc">${signature}<div><div class="bu" ${fin}>${texteCoach(m.t) || ATTENTE_COACH}</div>${m.p ? propositionHtml(m.p, i) : ''}</div></div>`;
+            : `<div class="dit">${signature}<div><div class="bu" ${fin}>${texteCoach(m.t) || ATTENTE_COACH}</div>${m.p ? propositionHtml(m.p, i) : ''}</div></div>`;
         })
         .join('')}</div>`
     : `<div class="acc">${signature}<p>Je connais tes seuils, tes objectifs et ton calendrier. Demande-moi un changement : rien ne bouge sans ton accord.</p></div><div class="idees">${idees.map(([ic, x]) => `<button data-a="dire" data-x="${echapper(x)}">${icone(ic)}<span>${echapper(x)}</span></button>`).join('')}</div>`;
