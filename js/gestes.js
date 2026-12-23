@@ -53,6 +53,7 @@ function afficher() {
   scrollTo(0, y);
   if (dialogue.open && ouverte && !dialogue.contains(document.activeElement?.closest('textarea,input')))
     ouvrirFiche(ouverte);
+  animerEcran();
 }
 function allerA(v) {
   vue = v;
@@ -121,11 +122,13 @@ const ACTIONS = {
     dialogue.close();
     appliquerSeances([[id, w]], 'Copiée au ' + dateLisible(w.d));
   },
-  fait: () =>
+  fait: () => {
     modifierSeance(ouverte, (w) => {
       delete w.deb;
       w.fait = { m: Math.round(minutesSeance(w)), t: Math.round(chargePrevue(w)) };
-    }),
+    });
+    feter(16);
+  },
   pasfait: () =>
     modifierSeance(ouverte, (w) => {
       delete w.fait;
@@ -207,6 +210,7 @@ const ACTIONS = {
   accepter: () => {
     accepterPrepa();
     allerA('calendrier');
+    feter(26);
   },
   dire: (x) => envoyerAuCoach(x),
   taire: () => arretCoach?.abort(),

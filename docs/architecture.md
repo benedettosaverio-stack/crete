@@ -5,6 +5,7 @@ Les scripts de `js/` sont chargés dans l'ordre d'`index.html` et partagent leur
 - **Calcul** : `moteur.js` (dates, charge, saison, sauvegarde), `muscu.js`, `routines.js`.
 - **IA** : `coach.js` (consignes, écriture des plans, discussion). Toute réponse passe par `normaliserSeance`, et la personne valide avant tout changement.
 - **Affichage** : `base-affichage.js`, puis un fichier `vue-*.js` par onglet, `profil.js`, `parcours.js` (questionnaire).
+- **Mouvement** : `mouvement.js` (entrées d'écran, fête), `lancement.js` (logo au démarrage).
 - **Gestes** : `gestes.js`. Un bouton `data-a="nom"` appelle `ACTIONS.nom(data-x)`. Un champ `data-c="nom"` est traité dans l'écouteur `change`.
 - **Liens extérieurs** : `pont.js` (Supabase et IA), `compte.js` (connexion), `bugs.js` (journal des erreurs), `import.js` (.tcx, .gpx).
 

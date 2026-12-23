@@ -105,6 +105,28 @@ test('aucune page ne déborde, même sur un petit téléphone', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
+test('marquer une séance faite lance la fête, qui disparaît ensuite', async () => {
+  await p.evaluate(
+    `(() => { const d = aujourdhui(), id = nouvelId(); appliquerSeances([[id, { d, s: 'run', t: 'Footing', m: 30, e: [], o: '' }]]); ouvrirFiche(id); })()`,
+  );
+  await p.click('[data-a=fait]');
+  assert.equal(await p.locator('.fete').count(), 1);
+  await attendre(async () => !(await p.locator('.fete').count()), 'blocs retirés');
+  await p.click('#dlg [data-a=fermer]');
+});
+
+test('avec « Réduire les animations », rien ne bouge', async () => {
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.click('nav [data-x=jour]');
+  assert.equal(
+    await p.evaluate(
+      'feter(10), document.querySelectorAll(".fete").length + document.getAnimations().length',
+    ),
+    0,
+  );
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+});
+
 test('un plantage est signalé, sans donnée personnelle', async () => {
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(a.bugs, []);

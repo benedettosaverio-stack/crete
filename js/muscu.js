@@ -677,6 +677,7 @@ function terminerSeance() {
  ${R.map((r) => `<div class="rec">${`<svg viewBox="0 0 60 44" aria-hidden="true">${colonne(4, 42, 13, 12, 6, 12, 36)}${colonne(20, 42, 13, 22, 6, 12, 36)}${colonne(36, 42, 13, 34, 6, 12, 36)}</svg>`}<div><b>${r.n}</b><span>${kilos(r.k)} kg × ${r.r}, soit un maxi estimé à ${kilos(Math.round(r.b * 2) / 2)} kg (avant : ${kilos(Math.round(r.a * 2) / 2)})</span></div></div>`).join('')}
  <h2 style="margin:26px 0 10px">C'était dur ?</h2><p class="sm mut" style="margin-bottom:8px">De 1 facile à 10 maximal</p><div class="rpe">${[...Array(10)].map((_, i) => `<button data-a="lrpe" data-x="${i + 1}">${i + 1}</button>`).join('')}</div><div class="act" style="margin-top:24px"><button class="go gros" data-a="lferme">Terminé</button></div></div>`;
   ecranSeance().scrollTop = 0;
+  animerFin(R.length);
 }
 
 /* --- affichages dans l'appli --- */
@@ -829,6 +830,12 @@ Object.assign(ACTIONS, {
       }
     }
     dessinerSeance();
+    if (s.ok)
+      animerSerie(
+        i,
+        j,
+        X.v.every((z) => z.ok),
+      );
     if (s.ok && live.ouv !== i) ecranSeance().querySelector('.lx.o')?.scrollIntoView({ block: 'center' });
   },
   lrep: (x) => {
