@@ -53,6 +53,7 @@ function afficher() {
   scrollTo(0, y);
   if (dialogue.open && ouverte && !dialogue.contains(document.activeElement?.closest('textarea,input')))
     ouvrirFiche(ouverte);
+  ajusterTextes();
   animerEcran();
 }
 function allerA(v) {
@@ -189,13 +190,6 @@ const ACTIONS = {
         c.goals.push(g);
       }),
     );
-  },
-  dsp: (x) => {
-    const [i, s] = x.split('|');
-    majConfig((c) => {
-      const l = c.dispo[i].s;
-      c.dispo[i].s = l.includes(s) ? l.filter((y) => y !== s) : [...l, s];
-    });
   },
   generer: () => {
     prepa = null;
@@ -337,11 +331,6 @@ document.addEventListener('change', (e) => {
     case 'ew':
       if (d.k === 's') changerSport(v);
       break;
-    case 'dispo':
-      majConfig((c) => {
-        c.dispo[d.i].m = Math.round(borner(v, 0, 600));
-      });
-      break;
     case 'gen':
       majConfig((c) => {
         c.gen[d.k] = ['notes', 'mat', 'niveau'].includes(d.k)
@@ -374,7 +363,7 @@ document.addEventListener('change', (e) => {
           return;
         }
       } else if (d.k === 'an' || d.k === 'taille' || d.k === 'poids') {
-        n = v === '' ? '' : +v;
+        n = v === '' ? '' : +v.replace(',', '.');
         const [a, b] = { an: [1925, new Date().getFullYear() - 15], taille: [100, 230], poids: [30, 250] }[
           d.k
         ];

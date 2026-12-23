@@ -478,18 +478,7 @@ const QUESTIONS = [
     h: () =>
       boutonsChoix(
         'mat',
-        [
-          'Piste',
-          'Tapis de course',
-          'Salle de sport',
-          'Haltères à la maison',
-          'Home trainer',
-          'Vélo de route',
-          'Capteur de puissance',
-          'Piscine',
-          'Eau libre',
-          'Ceinture cardio',
-        ].map((x) => [x, x]),
+        MATERIEL.map((x) => [x, x]),
         1,
       ),
   },

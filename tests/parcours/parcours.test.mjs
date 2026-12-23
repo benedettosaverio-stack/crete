@@ -268,7 +268,7 @@ test('réordonner pendant la séance : les séries validées suivent leur exerci
 test('le coach propose, rien ne change sans validation', async () => {
   await p.click('nav [data-x=coach]');
   await p.fill('#msg', 'Ajoute la boxe le mardi');
-  await p.click('#saisie .go');
+  await p.click('#saisie .env');
   await p.waitForSelector('[data-a=oui]');
   assert.equal(a.base.get('cfg').rout.length, 1);
   await p.click('[data-a=oui]');
@@ -351,6 +351,53 @@ test('prépa course et muscu : muscu entière, courses personnalisées, puis san
   assert.ok((await p.evaluate('prepa.l.length')) >= l.length - 1);
   await p.click('[data-a=jeter]');
   await p.unroute('**/api/coach');
+});
+
+test('réglages au doigt : disponibilités, muscu, matériel', async () => {
+  const cfg = () => a.base.get('cfg');
+  await p.evaluate("ACTIONS.pg('dispo')");
+  await p.click('[data-a=djour][data-x="0"]');
+  const m = await p.evaluate('config.dispo[0].m');
+  await p.click('[data-a=dmin][data-x="15"]');
+  await attendre(() => cfg().dispo[0].m === m + 15, 'minutes du lundi');
+  await p.evaluate("ACTIONS.pg('muscu')");
+  await p.click('[data-a=mupuce][data-x="ef|10"]');
+  await p.selectOption('#mu-split', 'ppl');
+  await p.fill('#mx-bench', '92,5');
+  await p.press('#mx-bench', 'Tab');
+  await attendre(() => cfg().mu?.mx?.bench === 92.5 && cfg().mu.ef === 10, 'réglages de muscu');
+  assert.equal(cfg().mu.split, 'ppl');
+  await p.evaluate("ACTIONS.pg('sante')");
+  await p.click('[data-a=mateq][data-x="Piscine"]');
+  await p.fill('#gmat', 'Rameur');
+  await p.press('#gmat', 'Tab');
+  await attendre(() => /Piscine.*Rameur/.test(cfg().gen.mat), 'matériel');
+  for (const l of [320, 375]) {
+    await p.setViewportSize({ width: l, height: 720 });
+    for (const x of ['moi', 'seuils', 'dispo', 'muscu', 'sante']) {
+      await p.evaluate(`ACTIONS.pg('${x}')`);
+      const trop = await p.evaluate(() =>
+        [...document.querySelectorAll('main *')]
+          .filter((e) => !e.closest('.chips'))
+          .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          .map((e) => e.outerHTML.slice(0, 80)),
+      );
+      assert.deepEqual(trop, [], `${x} en ${l} px`);
+      // Rien ne sort non plus de sa carte
+      assert.equal(
+        await p.evaluate(() =>
+          [...document.querySelectorAll('.grp > *')].some((e) => e.scrollWidth > e.clientWidth + 1),
+        ),
+        false,
+        `${x} en ${l} px, carte`,
+      );
+    }
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+});
+
+test('le coach : gras affiché, balises neutralisées', async () => {
+  assert.equal(await p.evaluate("texteCoach('**Pull** <img src=x>')"), '<b>Pull</b> &lt;img src=x&gt;');
 });
 
 test('un plantage est signalé, sans donnée personnelle', async () => {

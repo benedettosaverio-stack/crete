@@ -273,8 +273,10 @@ const marquerDuree = () => {
 document.addEventListener('change', (e) => {
   const t = e.target,
     rg = t.closest('.rg');
-  if (!edition || !rg) return;
-  const b = rg.querySelector('b');
+  const b = rg?.querySelector('b');
+  // Dans les réglages, seule la valeur affichée change ici
+  if (b && t.tagName === 'SELECT') b.textContent = t.selectedOptions[0].textContent;
+  if (!edition || !b || t.tagName === 'SELECT') return;
   if (t.type === 'time') {
     edition.w.h = t.value;
     b.textContent = t.value || 'Ajouter';
@@ -287,7 +289,7 @@ document.addEventListener('change', (e) => {
       $('edj').innerHTML = pucesJours(edition.w);
       montrerJourChoisi();
     }
-  } else b.textContent = t.selectedOptions[0].textContent;
+  }
 });
 // À la souris, un clic n'importe où sur la ligne ouvre le sélecteur
 document.addEventListener('click', (e) => {

@@ -724,19 +724,6 @@ main {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
-.dj {
-  display: grid;
-  grid-template-columns: 88px 84px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.dj .pus {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
 .tog {
   min-height: 40px;
   padding: 4px 11px;
@@ -770,59 +757,6 @@ summary span {
 }
 details > div {
   padding-bottom: 18px;
-}
-#fil {
-  display: grid;
-  gap: 16px;
-  max-width: 760px;
-}
-.bu {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.bu.moi {
-  justify-self: end;
-  background: var(--soft);
-  border-radius: 18px 18px 4px 18px;
-  padding: 10px 15px;
-  max-width: 88%;
-}
-.prop {
-  border: 2px solid var(--ink);
-  border-radius: 16px;
-  padding: 14px 16px;
-}
-.prop li {
-  margin: 5px 0;
-}
-.prop ul {
-  padding-left: 18px;
-  margin: 8px 0;
-}
-#saisie {
-  display: flex;
-  gap: 8px;
-  max-width: 760px;
-  margin-top: 18px;
-  position: sticky;
-  bottom: calc(66px + var(--bas));
-  background: var(--bg);
-  padding: 10px 0;
-  align-items: end;
-}
-#saisie button {
-  flex: none;
-}
-#saisie textarea {
-  min-height: 48px;
-  height: 48px;
-}
-.sug {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  max-width: 760px;
 }
 dialog {
   border: 0;
@@ -975,7 +909,7 @@ nav .on svg {
   --tb: light-dark(#d9cdea, #120722);
   --tf: light-dark(#fff, #2f1d4d);
 }
-:is(.act, .tt, .obf, .sug, .ch, .pus, #saisie, .dl > .x, .obh) > button:not(.nu),
+:is(.act, .tt, .obf, .sug, .ch, .pus, .dl > .x, .obh) > button:not(.nu),
 button.x,
 .fich {
   position: relative;
@@ -990,13 +924,13 @@ button.x,
     transform 0.08s,
     box-shadow 0.08s;
 }
-:is(.act, .tt, .obf, .sug, .ch, .pus, #saisie, .dl > .x, .obh) > button:not(.nu):active,
+:is(.act, .tt, .obf, .sug, .ch, .pus, .dl > .x, .obh) > button:not(.nu):active,
 button.x:active,
 .fich:active {
   transform: translateY(4px);
   box-shadow: 0 0 0 var(--tb);
 }
-:is(.act, .obf, #saisie, .dl, .tt) > button.go:not(.nu),
+:is(.act, .obf, .dl, .tt) > button.go:not(.nu),
 .fich {
   background: linear-gradient(100deg, #5b2be0, #a126d4);
   color: #fff;
@@ -1907,7 +1841,7 @@ dialog:has(.edt) {
 }
 /* vrai champ invisible, posé sur toute la surface */
 .tuiles select,
-.rg label :is(input, select),
+.rg label :is(input, select):not(.vis),
 .ajou select {
   position: absolute;
   inset: 0;
@@ -2113,6 +2047,7 @@ dialog:has(.edt) {
   line-height: 1.25;
 }
 .st div {
+  flex: none;
   display: grid;
   grid-template-columns: 44px 82px 44px;
   align-items: center;
@@ -2198,6 +2133,339 @@ dialog:has(.edt) {
 }
 #ap {
   margin-top: 14px;
+}
+/* réglages : mêmes briques que l'éditeur */
+main {
+  --marge: max(16px, 3vw);
+}
+main :is(.chips) {
+  margin-inline: calc(-1 * var(--marge));
+  padding-inline: var(--marge);
+}
+body[data-v='reglages'] main h3 {
+  font-size: 17px;
+  margin: 30px 0 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+body[data-v='reglages'] main .gp h3 {
+  margin: 0;
+  justify-content: flex-start;
+}
+main h3 > span {
+  font:
+    500 14px Jakarta,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--mut);
+}
+main p.sm {
+  margin-top: 12px;
+}
+main .grp {
+  max-width: 640px;
+}
+main .grp > .st {
+  padding: 0 10px 0 16px;
+  min-height: 60px;
+}
+main .grp .st button {
+  background: light-dark(#fff, #3a2760);
+}
+main .grp > * + :is(.st, .rg) {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.rg b {
+  text-align: right;
+}
+.sai {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  flex: 1;
+}
+.sai i {
+  font-style: normal;
+  color: var(--mut);
+}
+.sai .vis {
+  border: 0;
+  background: none;
+  margin: 0;
+  padding: 0;
+  min-height: 48px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--acc);
+  outline: 0;
+}
+.sai .vis::placeholder {
+  color: var(--acc);
+  opacity: 1;
+  font-weight: 500;
+}
+.grp.seul {
+  margin-top: 12px;
+}
+.libre {
+  display: block;
+  max-width: 640px;
+  min-height: 112px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--soft);
+  padding: 14px 16px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+}
+.sem {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 640px;
+  margin: 18px 0 12px;
+}
+.sem button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 162px;
+  padding: 0 0 8px;
+  background: none;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.sem small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sem i {
+  width: 72%;
+  border-radius: 7px;
+  background: linear-gradient(#c22fd0, #5b2be0) bottom / 100% 96px;
+  opacity: 0.55;
+  transition: height 0.25s;
+}
+.sem .on {
+  background: var(--soft);
+}
+.sem .on i {
+  opacity: 1;
+}
+.jd {
+  padding-bottom: 12px;
+}
+.jd .jt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 16px 16px 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+body[data-v='reglages'] main .jd h3 {
+  margin: 0;
+  color: var(--ink);
+}
+main .jd > .st {
+  box-shadow: none !important;
+}
+.jd .tuiles {
+  padding: 4px 12px 0;
+}
+.jd .tuiles > * {
+  background: light-dark(#fff, #3a2760);
+}
+.jd .tuiles .on {
+  background: var(--c);
+}
+.jd .et {
+  padding: 0 16px;
+}
+.mat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 640px;
+}
+.mat button {
+  border-radius: 22px;
+  padding: 6px 15px;
+  font-size: 15px;
+}
+.mat .on {
+  background: var(--btn);
+  color: #fff;
+}
+/* discussion avec le coach */
+body[data-v='coach'] main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 154px - var(--haut) - var(--bas));
+}
+.ecr {
+  width: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.ecr .i,
+.env .i {
+  width: 22px;
+  height: 22px;
+}
+#fil {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+.rc {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+}
+.kb {
+  width: 30px;
+  height: 30px;
+}
+.bu {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  justify-self: start;
+  background: var(--soft);
+  border-radius: 6px 20px 20px 20px;
+  padding: 12px 16px;
+}
+.bu.moi {
+  justify-self: end;
+  max-width: 84%;
+  color: #fff;
+  background: linear-gradient(120deg, #5b2be0, #8a2bd6);
+  border-radius: 20px 20px 6px 20px;
+}
+.pts {
+  display: inline-flex;
+  gap: 5px;
+  padding: 7px 0;
+}
+.pts i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mut);
+  animation: pts 1.1s infinite;
+}
+.pts i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.pts i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes pts {
+  50% {
+    opacity: 0.25;
+    transform: translateY(-3px);
+  }
+}
+.prop {
+  margin-top: 8px;
+  border-radius: 20px;
+  padding: 14px 16px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.prop:is(.oui, .non) {
+  box-shadow: none;
+}
+.prop.oui > b {
+  color: var(--ok);
+}
+.prop ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.prop li {
+  margin: 4px 0;
+}
+.acc {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  max-width: 640px;
+}
+.acc .kb {
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+.idees {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+  max-width: 640px;
+}
+.idees button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  border-radius: 16px;
+  text-align: left;
+  font-size: 16px;
+}
+.idees .i {
+  width: 24px;
+  height: 24px;
+  color: var(--acc);
+}
+#saisie {
+  position: sticky;
+  bottom: calc(66px + var(--bas));
+  margin-top: auto;
+  max-width: 760px;
+  width: 100%;
+  padding: 26px 0 10px;
+  background: linear-gradient(transparent, var(--bg) 22px);
+}
+#saisie > div {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 28px;
+  background: light-dark(#f1eafb, #2a1a48);
+}
+#saisie > div:focus-within {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+#saisie textarea {
+  border: 0;
+  background: none;
+  outline: 0;
+  min-height: 46px;
+  height: 46px;
+  max-height: 160px;
+  padding: 11px 6px 11px 15px;
+  resize: none;
+}
+.env {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(120deg, #5b2be0, #a126d4);
 }
 /* création de compte */
 body[data-v='ob'] {

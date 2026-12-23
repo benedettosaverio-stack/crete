@@ -818,27 +818,6 @@ function vueForce() {
      '',
    )}<p class="mut sm" style="margin-top:6px">Repère pour prendre du muscle : 10 à 20 séries par semaine. Pour entretenir, 4 à 6 suffisent souvent.</p></section>`;
 }
-function reglagesMuscuHtml() {
-  const M = reglagesMuscu(),
-    o = (k, L) =>
-      `<select id="mu-${k}" data-c="mu" data-k="${k}">${Object.entries(L)
-        .map(([v, l]) => `<option value="${v}" ${String(M[k]) === v ? 'selected' : ''}>${l}</option>`)
-        .join('')}</select>`;
-  return `<div class="gri"><label>Séances par semaine<input id="gforce" data-c="gen" data-k="force" type="number" inputmode="numeric" min="0" max="6" value="${config.gen.force}"></label><label>But${o('but', BUTS_MUSCU)}</label><label>Répartition${o('split', SPLIT)}</label><label>Matériel${o('mat', MATERIELS_MUSCU)}</label><label>Durée d'une séance${o('duree', DUREES_MUSCU)}</label><label>Footing avant et après${o('ef', FOOTINGS_MUSCU)}</label><label>Muscler les jambes${o('jam', CHOIX_JAMBES)}</label></div><h3 style="margin:20px 0 4px">Tes maxis</h3><p class="mut sm" style="margin-bottom:10px">Sur une répétition, en kg. Ils servent aux premières charges, ensuite tes séances prennent le relais.</p><div class="vs mx">${[
-    ['bench', 'Développé couché'],
-    ['squat', 'Squat'],
-    ['dead', 'Soulevé de terre'],
-    ['press', 'Développé militaire'],
-  ]
-    .map(
-      ([k, l]) =>
-        `<label class="va">${l}<span><input id="mx-${k}" data-c="mx" data-k="${k}" type="number" inputmode="decimal" step="any" placeholder="…" value="${echapper(M.mx[k])}"><i>kg</i></span></label>`,
-    )
-    .join(
-      '',
-    )}</div>${Object.values(seances).some((w) => w.s === 'force' && !w.rt && !w.x && !w.fait && w.d >= aujourdhui()) ? '<div class="act"><button class="go" data-a="muprevu">Passer mes séances prévues en guidé</button></div>' : ''}`;
-}
-
 Object.assign(ACTIONS, {
   lgo: (x) => {
     contexteAudio ??= new (window.AudioContext || window.webkitAudioContext)();
@@ -1031,7 +1010,7 @@ document.addEventListener('change', (e) => {
       });
       break;
     case 'mx': {
-      const n = v === '' ? '' : +v;
+      const n = v === '' ? '' : +v.replace(',', '.');
       if (n !== '' && !(n >= 10 && n <= 500)) {
         bulle('Un maxi se situe entre 10 et 500 kg');
         t.value = reglagesMuscu().mx[d.k];

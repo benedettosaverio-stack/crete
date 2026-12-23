@@ -344,7 +344,7 @@ async function personnaliser(base, sem, ctl) {
         }
         // Quota, crédit ou session : inutile d'insister ; sinon on tente les semaines suivantes
         if (['quota', 'credit', 'connexion', 'reseau'].includes(e?.code)) panne = e.code;
-        else signalerBug('IA : ' + (e?.code || e?.message), e?.stack);
+        else if (e?.code !== 'charge') signalerBug('IA : ' + (e?.code || e?.message), e?.stack);
       }
     prepa.l.push(...l);
     prepa.n = i + lot.length;
@@ -646,7 +646,7 @@ async function envoyerAuCoach(txt) {
       onText: (x) => {
         m.t = x.text;
         const e = document.getElementById('bu-fin');
-        if (e) e.textContent = m.t;
+        if (e) e.innerHTML = texteCoach(m.t);
       },
     });
     m.t = r.text;
