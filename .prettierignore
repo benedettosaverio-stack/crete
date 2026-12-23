@@ -1,0 +1,7 @@
+node_modules/
+polices/
+*.png
+index.html
+confidentialite.html
+test-results/
+dist/

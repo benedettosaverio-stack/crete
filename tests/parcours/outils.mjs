@@ -1,0 +1,178 @@
+// Sert `dist` avec les en-têtes de production, et remplace Supabase et l'IA par des doublures.
+import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json',
+};
+const entetes = JSON.parse(readFileSync('vercel.json')).headers.find((h) => h.source === '/(.*)').headers;
+
+export async function ouvrirAppli() {
+  const serveur = http.createServer((q, r) => {
+    const chemin = normalize(new URL(q.url, 'http://x').pathname);
+    try {
+      const f = readFileSync(join('dist', chemin === '/' ? 'index.html' : chemin));
+      for (const { key, value } of entetes) r.setHeader(key, value);
+      r.setHeader('Content-Type', TYPES[extname(chemin)] || 'text/html');
+      r.end(f);
+    } catch {
+      r.writeHead(404).end();
+    }
+  });
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+
+  const base = new Map(),
+    demandesIA = [],
+    bugs = [],
+    erreurs = [];
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const fin = Math.floor(Date.now() / 1000) + 3600,
+    id = '11111111-1111-1111-1111-111111111111';
+  const user = {
+    id,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: 'lea@example.com',
+    app_metadata: {},
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const session = {
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp: fin, role: 'authenticated' })}.x`,
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: fin,
+    refresh_token: 'r',
+    user,
+  };
+
+  const nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const ctx = await nav.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
+  });
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': '*',
+    'content-type': 'application/json',
+  };
+  if (process.env.SUPABASE_JS)
+    await ctx.route('**/npm/@supabase/**', (r) =>
+      r.fulfill({
+        path: process.env.SUPABASE_JS,
+        contentType: 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+      }),
+    );
+
+  await ctx.route('**/*.supabase.co/**', (r) => {
+    const q = r.request(),
+      u = decodeURIComponent(q.url()),
+      rep = (status, body) =>
+        r.fulfill({ status, headers: cors, body: body === undefined ? '' : JSON.stringify(body) });
+    if (q.method() === 'OPTIONS') return rep(200);
+    if (u.includes('/signup')) return rep(200, session);
+    if (u.includes('/auth/v1/')) return rep(200, {});
+    if (u.includes('/rpc/signaler_bug')) return (bugs.push(q.postDataJSON()), rep(200, null));
+    if (u.includes('/rpc/lire_bugs')) return rep(200, null);
+    if (u.includes('/rpc/supprimer_mon_compte')) return (base.clear(), rep(200, null));
+    if (q.method() === 'GET')
+      return rep(
+        200,
+        [...base].map(([chemin, data]) => ({ chemin, data })),
+      );
+    if (q.method() === 'POST') return (base.set(q.postDataJSON().chemin, q.postDataJSON().data), rep(201));
+    if (q.method() === 'DELETE') return (base.delete(/chemin=eq\.([^&]+)/.exec(u)[1]), rep(200));
+    return rep(404);
+  });
+
+  // L'IA répond un footing sur chaque date autorisée, ou propose une routine dans la discussion
+  await ctx.route('**/api/coach', (r) => {
+    const d = r.request().postDataJSON(),
+      der = d.messages.at(-1);
+    demandesIA.push(d);
+    const flux = (...l) =>
+      l
+        .map((delta) => 'data: ' + JSON.stringify({ choices: [{ delta, finish_reason: null }] }) + '\n\n')
+        .join('') + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+    let body;
+    if (d.tools && der.role === 'user')
+      body = flux({
+        tool_calls: [
+          {
+            index: 0,
+            id: 'c',
+            function: {
+              name: 'proposer_changements',
+              arguments: JSON.stringify({
+                changements: [
+                  {
+                    action: 'routine',
+                    jours: ['mardi'],
+                    heure: '19:30',
+                    seance: { s: 'autre', sn: 'Boxe', t: 'Boxe club', m: 90 },
+                  },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+    else if (der.role === 'tool') body = flux({ content: 'Voilà.' });
+    else {
+      const dates = [...der.content.matchAll(/^(\d{4}-\d\d-\d\d) \S+ : \d+ min max/gm)].map((m) => m[1]);
+      body = flux({
+        content: JSON.stringify({
+          mot: 'Progressif.',
+          seances: dates.map((x) => ({
+            d: x,
+            s: 'run',
+            t: 'Footing',
+            m: 40,
+            o: '',
+            e: [{ n: 'Facile', r: 1, m: 40, p: 74 }],
+          })),
+        }),
+      });
+    }
+    return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
+  });
+
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => /Content Security Policy/.test(m.text()) && erreurs.push(m.text()));
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
+  return { page, base, demandesIA, bugs, erreurs, fermer: async () => (await nav.close(), serveur.close()) };
+}
+
+/** Crée un compte puis répond au questionnaire. `reponses` associe un nom de question à une action. */
+export async function creerCompte(page, reponses) {
+  await page.click('[data-x=creer]');
+  await page.fill('#a-mail', 'lea@example.com');
+  await page.fill('#a-mdp', 'motdepasse9');
+  await page.check('#a-ok');
+  await page.click('.obf button');
+  await page.waitForSelector('#o-nom');
+  for (let i = 0; i < 25 && (await page.locator('#fob').count()); i++) {
+    const q = await page.evaluate('questionsVisibles()[reponses.i - 1].id');
+    await reponses[q]?.();
+    await page.click('#fob .go.gros');
+    if (await page.locator('#oberr').count()) {
+      const e = await page.locator('#oberr').innerText();
+      if (e) throw Error(`question ${q} : ${e}`);
+    }
+  }
+  await page.click('[data-a=obfin]');
+  await page.waitForSelector('nav button');
+}

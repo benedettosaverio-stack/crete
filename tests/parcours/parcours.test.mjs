@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { creerCompte, ouvrirAppli } from './outils.mjs';
+
+let a, p;
+const choisir = (x) => () => p.click(`[data-x^="${x}|"]`);
+const dansUnAn = () => new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
+const attendre = async (f, quoi) => {
+  for (let i = 0; i < 60; i++) {
+    if (await f()) return;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  assert.fail('attendu : ' + quoi);
+};
+before(async () => {
+  a = await ouvrirAppli();
+  p = a.page;
+});
+after(async () => a.fermer());
+
+test('créer un compte et obtenir un plan pour un sport libre', async () => {
+  await creerCompte(p, {
+    nom: async () => (await p.fill('#o-nom', 'Léa'), p.fill('#o-an', '1995')),
+    k: async () => (await p.click('[data-x^="k|autre|"]'), p.fill('#o-sn', 'Football')),
+    date: async () => (await p.fill('#o-d', dansUnAn()), p.press('#o-d', 'Tab')),
+    sp: choisir('sp|run'),
+    niv: choisir('niv|intermédiaire'),
+    now: () => p.fill('#o-now', '3'),
+    chr: choisir('src|non'),
+    jr: async () => {
+      for (const j of [1, 3, 6]) await p.selectOption('#o-j' + j, '90');
+    },
+  });
+  await attendre(
+    () => a.base.has('cfg') && [...a.base.keys()].some((k) => k.startsWith('w/')),
+    'profil et séances enregistrés',
+  );
+  assert.match(a.demandesIA[0].messages[0].content, /Football/);
+});
+
+test('une routine apparaît dans le calendrier et survit au rechargement', async () => {
+  await p.click('nav [data-x=prepa]');
+  await p.click('[data-a=plan][data-x=routines]');
+  await p.click('[data-a=rneuve]');
+  await p.selectOption('#es', 'autre:Yoga');
+  await p.fill('#em', '30');
+  for (const j of [0, 2]) await p.click(`[data-a=rj][data-x="${j}"]`);
+  await p.click('[data-a=garder]');
+  await attendre(() => a.base.get('cfg').rout?.length === 1, 'routine enregistrée');
+  await p.reload();
+  await p.click('nav [data-x=calendrier]');
+  await p.click('[data-a=mois][data-x="1"]');
+  assert.ok((await p.locator('.pu', { hasText: 'Yoga' }).count()) >= 8);
+});
+
+test('séance de muscu guidée : une série validée survit à une fermeture brutale', async () => {
+  await p.evaluate(
+    `(() => { const d = aujourdhui(), id = nouvelId(); return appliquerSeances([[id, { ...construireMuscu('push', d, 50), d, id }]]), ouvrirFiche(id); })()`,
+  );
+  await p.click('[data-a=lgo]');
+  await p.fill('#l0-0k', '60');
+  await p.press('#l0-0k', 'Tab');
+  await p.click('[data-a=lok] >> nth=0');
+  await attendre(() => [...a.base.values()].some((w) => w.x?.[0]?.f?.[0]?.k === 60), 'série enregistrée');
+  await p.reload();
+  await p.click('nav [data-x=jour]');
+  await p.click('[data-a=lgo]');
+  assert.equal(await p.locator('.ls.ok').count(), 1);
+  await p.click('[data-a=lfin]');
+  await p.click('[data-a=lferme]');
+});
+
+test('le coach propose, rien ne change sans validation', async () => {
+  await p.click('nav [data-x=coach]');
+  await p.fill('#msg', 'Ajoute la boxe le mardi');
+  await p.click('#saisie .go');
+  await p.waitForSelector('[data-a=oui]');
+  assert.equal(a.base.get('cfg').rout.length, 1);
+  await p.click('[data-a=oui]');
+  await attendre(() => a.base.get('cfg').rout.length === 2, 'routine acceptée');
+});
+
+test('photo de profil recadrée puis relue', async () => {
+  await p.click('#breg');
+  await p.click('[data-a=pg][data-x=moi]');
+  await p.setInputFiles('#fph', 'icone-512.png');
+  await p.click('[data-a=phok]');
+  await attendre(() => a.base.get('x/photo')?.i.startsWith('data:image/jpeg'), 'photo enregistrée');
+  await p.reload();
+  await p.waitForSelector('#breg img');
+});
+
+test('aucune page ne déborde, même sur un petit téléphone', async () => {
+  await p.setViewportSize({ width: 320, height: 640 });
+  for (const v of ['jour', 'calendrier', 'prepa', 'forme', 'coach']) {
+    await p.click(`nav [data-x=${v}]`);
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0, v);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+});
+
+test('un plantage est signalé, sans donnée personnelle', async () => {
+  assert.deepEqual(a.erreurs, []);
+  assert.deepEqual(a.bugs, []);
+  await p.evaluate(`setTimeout(() => { throw new Error('panne volontaire') }, 0)`);
+  await attendre(() => a.bugs.length === 1, 'bug envoyé');
+  assert.match(a.bugs[0].p_message, /panne volontaire/);
+  assert.doesNotMatch(JSON.stringify(a.bugs), /lea@example|Léa/);
+});
+
+test('télécharger ses données puis supprimer son compte', async () => {
+  await p.click('#breg');
+  await p.click('[data-a=pg][data-x=compte]');
+  const [f] = await Promise.all([p.waitForEvent('download'), p.click('[data-a=exporter]')]);
+  assert.match(f.suggestedFilename(), /^kaizen-mes-donnees/);
+  await p.click('[data-a=effacer]');
+  await p.click('[data-a=effacer2]');
+  await p.waitForSelector('[data-x=creer]');
+  assert.equal(a.base.size, 0);
+});

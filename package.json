@@ -1,1 +1,13 @@
-{"type":"module","private":true}
+{
+  "name": "kaizen",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/unitaires/*.test.mjs",
+    "construire": "node outils/construire.mjs",
+    "build": "npm test && npm run construire",
+    "test:parcours": "npm run construire && node --test tests/parcours/*.test.mjs",
+    "format": "npx prettier@3 --write js api css tests outils"
+  }
+}
