@@ -25,10 +25,10 @@ export function charger(maintenant = '2027-01-06T10:00:00') {
     Date: DateFixe,
   });
   vm.runInContext(
-    'const ACTIONS = {}, ICONES = {}; let vue = "jour"; const afficher = () => {}, bulle = () => {}, bandeauInfo = () => {};',
+    'const ACTIONS = {}, ICONES = {}; let vue = "jour"; const afficher = () => {}, bulle = () => {}, bandeauInfo = () => {}, signalerBug = () => {};',
     ctx,
   );
-  for (const f of ['moteur', 'coach', 'muscu', 'routines'])
+  for (const f of ['moteur', 'coach', 'muscu', 'routines', 'ossature'])
     vm.runInContext(readFileSync(new URL(`../../js/${f}.js`, import.meta.url), 'utf8'), ctx, {
       filename: f + '.js',
     });

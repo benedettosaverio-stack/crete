@@ -147,6 +147,36 @@ test('avec « Réduire les animations », rien ne bouge', async () => {
   await p.emulateMedia({ reducedMotion: 'no-preference' });
 });
 
+test('prépa course et muscu : muscu entière, courses personnalisées, puis sans IA', async () => {
+  await p.evaluate(`majConfig((c) => {
+    c.goals = [{ id: 'g', n: 'Semi', d: ajouterJours(aujourdhui(), 60), k: 'semi', pr: 'A' }];
+    c.dispo = [0, 60, 60, 60, 0, 120, 120].map((m) => ({ m, s: m ? ['run', 'force'] : [] }));
+    Object.assign(c.gen, { force: 2, courses: 3, long: 6 });
+    c.mu = { ...MUSCU_DEFAUT, duree: 60 };
+    c.rout = [];
+  }), allerA('prepa'), ACTIONS.plan('prepa')`);
+  await p.click('[data-a=generer]');
+  await p.waitForSelector('[data-a=accepter]');
+  const l = await p.evaluate(
+    'prepa.l.map((w) => ({ s: w.s, t: w.t, o: w.o, m: minutesSeance(w), x: (w.x || []).length }))',
+  );
+  assert.ok(
+    l.filter((w) => w.s === 'force').every((w) => w.m >= 40 && w.x >= 3),
+    'muscu trop courte',
+  );
+  assert.ok(l.filter((w) => w.s === 'force').some((w) => w.m >= 55));
+  assert.ok(l.filter((w) => w.s === 'run').every((w) => /perso/.test(w.t) && /propres/.test(w.o)));
+  await p.click('[data-a=jeter]');
+  // IA en panne : la prépa calculée reste utilisable
+  await p.route('**/api/coach', (r) => r.fulfill({ status: 402, body: '{"code":"credit"}' }));
+  await p.click('[data-a=generer]');
+  await p.waitForSelector('[data-a=accepter]');
+  assert.match(await p.innerText('#vue'), /construit cette prépa seule/);
+  assert.ok((await p.evaluate('prepa.l.length')) >= l.length - 1);
+  await p.click('[data-a=jeter]');
+  await p.unroute('**/api/coach');
+});
+
 test('un plantage est signalé, sans donnée personnelle', async () => {
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(a.bugs, []);

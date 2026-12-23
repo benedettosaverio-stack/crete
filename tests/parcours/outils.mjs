@@ -136,20 +136,24 @@ export async function ouvrirAppli() {
       });
     else if (der.role === 'tool') body = flux({ content: 'Voilà.' });
     else {
-      const dates = [...der.content.matchAll(/^(\d{4}-\d\d-\d\d) \S+ : \d+ min max/gm)].map((m) => m[1]);
-      body = flux({
-        content: JSON.stringify({
-          mot: 'Progressif.',
-          seances: dates.map((x) => ({
-            d: x,
+      // Course et muscu : l'IA reçoit l'ossature et rend des consignes personnalisées
+      const oss = /COURSES À PERSONNALISER :\n(\[.*\])/.exec(der.content);
+      const l = oss
+        ? JSON.parse(oss[1]).map((x) => ({
+            ...x,
+            s: 'run',
+            t: x.t + ' (perso)',
+            o: 'Consignes propres à cet athlète, courtes.',
+          }))
+        : [...der.content.matchAll(/^(\d{4}-\d\d-\d\d) \S+ : \d+ min max/gm)].map((m) => ({
+            d: m[1],
             s: 'run',
             t: 'Footing',
             m: 40,
             o: '',
             e: [{ n: 'Facile', r: 1, m: 40, p: 74 }],
-          })),
-        }),
-      });
+          }));
+      body = flux({ content: JSON.stringify({ mot: 'Progressif.', seances: l }) });
     }
     return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
   });

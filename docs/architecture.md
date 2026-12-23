@@ -3,6 +3,7 @@
 Les scripts de `js/` sont chargés dans l'ordre d'`index.html` et partagent leurs noms globaux.
 
 - **Calcul** : `moteur.js` (dates, charge, saison, sauvegarde), `muscu.js`, `routines.js`.
+- **Structure des prépas** : `ossature.js` choisit les jours, les types de séances, les durées et les étapes. `personnaliser` (dans `coach.js`) laisse ensuite l'IA adapter les courses ; `fusionner` écarte ce qui n'est pas sain. Avec d'autres sports que course et muscu, l'IA écrit ces séances autour de la muscu déjà placée.
 - **IA** : `coach.js` (consignes, écriture des plans, discussion). Toute réponse passe par `normaliserSeance`, et la personne valide avant tout changement.
 - **Affichage** : `base-affichage.js`, puis un fichier `vue-*.js` par onglet, `profil.js`, `parcours.js` (questionnaire).
 - **Mouvement** : `mouvement.js` (entrées d'écran, fête), `lancement.js` (logo au démarrage).

@@ -118,11 +118,13 @@ const BUTS_MUSCU = { force: 'Prendre en force', muscle: 'Prendre du muscle', ent
   MATERIELS_MUSCU = { salle: 'Salle complète', halt: 'Haltères et banc', corps: 'Poids du corps' },
   EQUIPEMENTS = { salle: 'bhmc', halt: 'hc', corps: 'c' },
   CHOIX_JAMBES = { oui: 'Oui, normalement', leger: 'Oui, mais léger', non: 'Non, la course suffit' };
+const DUREES_MUSCU = { 45: '45 min', 60: '1 h', 75: '1 h 15', 90: '1 h 30' };
 const MUSCU_DEFAUT = {
     but: 'entretien',
     split: 'auto',
     mat: 'salle',
     jam: 'oui',
+    duree: 60,
     mx: { bench: '', squat: '', dead: '', press: '' },
   },
   reglagesMuscu = () => ({ ...MUSCU_DEFAUT, ...config.mu, mx: { ...MUSCU_DEFAUT.mx, ...config.mu?.mx } });
@@ -289,8 +291,18 @@ const journeeDure = (l) =>
       (w.s === 'comp' || minutesSeance(w) >= 75 || w.e?.some((e) => e.p >= 88)),
   );
 // lendemain : séances du jour suivant, pour ménager les jambes avant une grosse séance
-function construireMuscu(mt, d, min, lendemain) {
+// Ce qu'on ajoute quand il reste du temps, dans l'ordre
+const COMPLEMENTS = {
+  push: ['pec', 'triceps', 'epaule', 'tronc'],
+  pull: ['tireV', 'biceps', 'arriere', 'tronc'],
+  jambes: ['fente', 'ischio', 'mollet', 'tronc'],
+  upper: ['pec', 'arriere', 'epaule', 'tronc'],
+  fullA: ['triceps', 'biceps', 'arriere', 'mollet'],
+  fullB: ['biceps', 'triceps', 'epaule', 'mollet'],
+};
+function construireMuscu(mt, d, place, lendemain) {
   const M = reglagesMuscu(),
+    min = Math.min(place || 999, +M.duree || 60),
     T = SEANCES_TYPES[mt] || SEANCES_TYPES.fullA,
     s = saison().find((z) => z.d === lundi(d)),
     leg = s && /Récup|Affûtage|Course|Jour J/.test(s.t),
@@ -301,12 +313,12 @@ function construireMuscu(mt, d, min, lendemain) {
     H = historiqueExercices();
   let mot = '';
   const x = [];
-  for (const [mv, ro] of T.slice(1)) {
+  const ajouter = (mv, ro) => {
     const J = MOUVEMENTS_JAMBES.includes(mv);
-    if (J && M.jam === 'non') continue;
+    if (J && M.jam === 'non') return;
     const T_ = LISTE_EXERCICES.map((z) => EXERCICES[z[0]]).filter((z) => z.mv === mv && !pris.has(z.id)),
       L = M.mat === 'salle' ? T_ : [...eq].flatMap((q) => T_.filter((z) => z.mt === q));
-    if (!L.length) continue;
+    if (!L.length) return;
     if (M.mat === 'salle' && mv === 'charniere' && ro === 's')
       L.sort((a, b) => (b.id === 'rdl') - (a.id === 'rdl'));
     // garde l'exercice que la personne fait déjà pour ce mouvement
@@ -323,7 +335,7 @@ function construireMuscu(mt, d, min, lendemain) {
       z.hi = Math.max(10, z.hi);
     }
     if (J && (dure || M.jam === 'leger')) {
-      if (ro === 'a') continue;
+      if (ro === 'a') return;
       z.n = 2;
       z.lo = 6;
       z.hi = 8;
@@ -332,8 +344,31 @@ function construireMuscu(mt, d, min, lendemain) {
       if (dure) mot = 'Jambes allégées : grosse séance demain.';
     }
     x.push({ e: E.id, ...z });
+  };
+  for (const [mv, ro] of T.slice(1)) ajouter(mv, ro);
+  // Il reste du temps : d'abord d'autres exercices, puis des séries en plus
+  const cible = Math.max(30, min * (leg ? 0.75 : 1));
+  // Trop long : on retire les derniers exercices, puis des séries, en gardant une vraie séance
+  while (dureeMuscu(x) > cible + (leg ? 3 : 0)) {
+    const plein = x.reduce((a, o) => (o.n > a.n ? o : a), x[0]);
+    if (x.length > 3) x.pop();
+    else if (plein.n > 2) plein.n--;
+    else if (x.length > 2) x.pop();
+    else break;
   }
-  while (x.length > 2 && min && dureeMuscu(x) > min) x.pop();
+  for (const mv of [...(COMPLEMENTS[mt] || []), 'epaule', 'biceps', 'triceps', 'arriere', 'pec', 'tireV']) {
+    if (dureeMuscu(x) > cible - 5 || x.length >= 8) break;
+    const n = x.length;
+    ajouter(mv, 'a');
+    if (x.length > n && dureeMuscu(x) > cible) x.pop();
+  }
+  for (let tour = 0; tour < 2 && !leg; tour++)
+    for (const o of x) {
+      if (dureeMuscu(x) > cible - 5) break;
+      if (o.c < 1 || o.n >= 5) continue;
+      o.n++;
+      if (dureeMuscu(x) > cible) o.n--;
+    }
   return {
     s: 'force',
     mt,
@@ -388,13 +423,28 @@ function remplirMuscu(l) {
     .sort((a, b) => (a.d < b.d ? -1 : 1))
     .at(-1);
   let i = p ? (R.indexOf(p.mt) + 1) % R.length : 0;
+  // Les jambes n'ont pas d'intérêt la veille d'une grosse séance : on les reporte à la muscu suivante
+  let reporte = false;
+  const choisir = (d) => {
+    const dure = journeeDure(l.filter((z) => z.d === ajouterJours(d, 1)));
+    if (reporte && !dure) {
+      reporte = false;
+      return 'jambes';
+    }
+    let k = R[i++ % R.length];
+    if (k === 'jambes' && dure && R.length > 1) {
+      reporte = true;
+      k = R[i++ % R.length];
+    }
+    return k;
+  };
   return l
     .sort((a, b) => (a.d < b.d ? -1 : 1))
     .map((w) => {
       if (w.s !== 'force' || w.x?.length) return w;
       const autres = l.filter((z) => z.d === w.d && z !== w).reduce((a, z) => a + minutesSeance(z), 0),
         b = construireMuscu(
-          R[i++ % R.length],
+          choisir(w.d),
           w.d,
           Math.max(25, minutesLibres(w.d) - autres || w.m),
           l.filter((z) => z.d === ajouterJours(w.d, 1)),
@@ -747,9 +797,9 @@ function reglagesMuscuHtml() {
   const M = reglagesMuscu(),
     o = (k, L) =>
       `<select id="mu-${k}" data-c="mu" data-k="${k}">${Object.entries(L)
-        .map(([v, l]) => `<option value="${v}" ${M[k] === v ? 'selected' : ''}>${l}</option>`)
+        .map(([v, l]) => `<option value="${v}" ${String(M[k]) === v ? 'selected' : ''}>${l}</option>`)
         .join('')}</select>`;
-  return `<div class="gri"><label>Séances par semaine<input id="gforce" data-c="gen" data-k="force" type="number" inputmode="numeric" min="0" max="6" value="${config.gen.force}"></label><label>But${o('but', BUTS_MUSCU)}</label><label>Répartition${o('split', SPLIT)}</label><label>Matériel${o('mat', MATERIELS_MUSCU)}</label><label>Muscler les jambes${o('jam', CHOIX_JAMBES)}</label></div><h3 style="margin:20px 0 4px">Tes maxis</h3><p class="mut sm" style="margin-bottom:10px">Sur une répétition, en kg. Ils servent aux premières charges, ensuite tes séances prennent le relais.</p><div class="vs mx">${[
+  return `<div class="gri"><label>Séances par semaine<input id="gforce" data-c="gen" data-k="force" type="number" inputmode="numeric" min="0" max="6" value="${config.gen.force}"></label><label>But${o('but', BUTS_MUSCU)}</label><label>Répartition${o('split', SPLIT)}</label><label>Matériel${o('mat', MATERIELS_MUSCU)}</label><label>Durée d'une séance${o('duree', DUREES_MUSCU)}</label><label>Muscler les jambes${o('jam', CHOIX_JAMBES)}</label></div><h3 style="margin:20px 0 4px">Tes maxis</h3><p class="mut sm" style="margin-bottom:10px">Sur une répétition, en kg. Ils servent aux premières charges, ensuite tes séances prennent le relais.</p><div class="vs mx">${[
     ['bench', 'Développé couché'],
     ['squat', 'Squat'],
     ['dead', 'Soulevé de terre'],
@@ -944,7 +994,7 @@ document.addEventListener('change', (e) => {
       break;
     case 'mu':
       majConfig((c) => {
-        c.mu = { ...reglagesMuscu(), [d.k]: v };
+        c.mu = { ...reglagesMuscu(), [d.k]: d.k === 'duree' ? +v : v };
       });
       break;
     case 'mx': {

@@ -182,6 +182,14 @@ async function ecrirePrepa(debut, nb) {
     afficher();
     return;
   }
+  // Course et muscu : la structure est calculée, l'IA la personnalise. Avec d'autres sports,
+  // l'IA écrit ces séances-là, autour de la muscu déjà placée.
+  const simple = config.dispo.every((x) => x.s.every((k) => ['run', 'force'].includes(k)));
+  const oss = construirePrepa(sem, simple);
+  if (oss.manque)
+    prepa.mot = `Il manque ${oss.manque > 1 ? oss.manque + ' muscus' : 'une muscu'} par semaine par rapport à ce que tu voulais : elle ne tient pas en entier avec tes courses. Ajoute un jour ou des minutes dans tes disponibilités.`;
+  if (simple) return personnaliser(oss.l, sem, ctl);
+  prepa.l = oss.l;
   try {
     const c = await obtenirIA();
     for (let i = 0; i < sem.length; i += 2) {
@@ -193,7 +201,10 @@ async function ecrirePrepa(debut, nb) {
           const d = ajouterJours(s.d, j),
             x = config.dispo[j],
             c = config.goals.some((g) => g.d === d);
-          if (d < T || (d === T && journee(T).a.length) || (!c && (!x.m || minutesLibres(d) < 20))) continue;
+          const prise = oss.l.filter((w) => w.d === d).reduce((a, w) => a + minutesSeance(w), 0),
+            autres = x.s.filter((k) => k !== 'force');
+          if (d < T || (d === T && journee(T).a.length)) continue;
+          if (!c && (!x.m || !autres.length || minutesLibres(d) - prise < 20)) continue;
           libres.push(
             d +
               ' ' +
@@ -201,11 +212,13 @@ async function ecrirePrepa(debut, nb) {
               ' : ' +
               (c
                 ? 'JOUR DE COURSE'
-                : minutesLibres(d) +
+                : minutesLibres(d) -
+                  prise +
                   ' min max' +
+                  (prise ? ' en plus de sa muscu' : '') +
                   (minutesRoutines(d) ? ' en plus de sa routine' : '') +
                   ', ' +
-                  x.s
+                  autres
                     .map((k) => k + ' (' + (k === 'autre' ? nomsAutresSports() : SPORTS_BASE[k]) + ')')
                     .join(', ') +
                   (j === config.gen.long ? ', SORTIE LONGUE' : '')) +
@@ -246,7 +259,7 @@ ${
         .join('\n') +
       '\n'
     : ''
-}${config.gen.courses ? `COURSE À PIED : ${config.gen.courses} séances par semaine au maximum, pas plus, même s'il reste des jours libres.\n` : ''}Règles : recopie la date exacte depuis cette liste ; respecte les sports et la durée max ; la sortie longue va sur le jour marqué ; deux séances le même jour seulement si le total tient ; place le jour J en "comp" s'il tombe dans ces semaines ; adapte à ce qui a vraiment été fait et aux contraintes. Le volume cible est un plafond, pas une obligation : ne remplis pas tous les jours libres. Au moins un jour de repos complet par semaine.
+}${config.gen.courses ? `COURSE À PIED : ${config.gen.courses} séances par semaine au maximum, pas plus, même s'il reste des jours libres.\n` : ''}Règles : recopie la date exacte depuis cette liste ; respecte les sports et la durée max ; la muscu est déjà placée, n'en écris pas ; la sortie longue va sur le jour marqué ; deux séances le même jour seulement si le total tient ; place le jour J en "comp" s'il tombe dans ces semaines ; adapte à ce qui a vraiment été fait et aux contraintes. Le volume cible est un plafond, pas une obligation : ne remplis pas tous les jours libres. Au moins un jour de repos complet par semaine.
 
 ${FORMAT}
 Réponds uniquement avec ce JSON : {"mot":"2 phrases sur la logique de ces semaines","seances":[...]}`;
@@ -271,6 +284,7 @@ Réponds uniquement avec ce JSON : {"mot":"2 phrases sur la logique de ces semai
               x.d >= a &&
               x.d <= b &&
               x.s !== 'repos' &&
+              x.s !== 'force' &&
               libres.some((l) => l.startsWith(x.d)),
           )
           .map(normaliserSeance)
@@ -293,6 +307,56 @@ Réponds uniquement avec ce JSON : {"mot":"2 phrases sur la logique de ces semai
       prepa.etat = prepa.l.length ? 'pret' : 'err';
     }
   }
+  afficher();
+}
+// L'IA relit l'ossature deux semaines à la fois. Si elle échoue, la prépa calculée reste valable.
+async function personnaliser(base, sem, ctl) {
+  prepa.l = [];
+  let faites = 0,
+    panne = '';
+  for (let i = 0; i < sem.length; i += 2) {
+    const lot = sem.slice(i, i + 2),
+      fin = ajouterJours(lot.at(-1).d, 6),
+      B = base.filter((w) => w.d >= lot[0].d && w.d <= fin),
+      C = B.filter((w) => w.s === 'run');
+    let l = B;
+    if (C.length && !panne)
+      try {
+        const c = await obtenirIA(),
+          q = `${REGLES}\n\n${resumeProfil()}\n\nL'appli a construit ces semaines. Jours, sports, durées et muscu sont fixés. Personnalise seulement les courses pour cet athlète.\n${lot.map((s) => `Semaine du ${s.d} : phase ${s.ph}, type ${s.t}, objectif ${s.but.n} dans ${ecartJours(s.d, s.but.d)} jours`).join('\n')}\n\nMUSCU DÉJÀ PLACÉE : ${
+            B.filter((w) => w.s === 'force')
+              .map((w) => w.d + ' ' + w.t)
+              .join(', ') || 'aucune'
+          }\nCOURSES À PERSONNALISER :\n${JSON.stringify(C.map(({ d, t, e }) => ({ d, t, minutes: Math.round(minutesSeance({ e })), e })))}\n\nRègles : une séance par date donnée, même durée totale à 10 % près. Une séance facile reste facile, une séance dure garde au moins 10 min d'échauffement et un retour au calme, sans augmenter le temps d'intensité. Tu peux varier les formats. Écris des consignes "o" utiles et propres à cet athlète : tiens compte de ses contraintes et douleurs, de son niveau et de ce qui est prévu la veille et le lendemain.\n\n${FORMAT}\nRéponds uniquement avec ce JSON : {"mot":"une phrase sur ces deux semaines","seances":[...]}`,
+          r = await c.json(q, { modelTier: 'complex', signal: ctl.signal });
+        const parDate = new Map((r?.seances || []).map((x) => [x?.d, x]));
+        l = B.map((w) => (w.s === 'run' ? fusionner(w, parDate.get(w.d)) : w));
+        if (typeof r?.mot === 'string' && i < 4) prepa.mot = [prepa.mot, r.mot].filter(Boolean).join('\n');
+        faites++;
+      } catch (e) {
+        if (ctl.signal.aborted) {
+          prepa = null;
+          afficher();
+          return;
+        }
+        // Quota, crédit ou session : inutile d'insister ; sinon on tente les semaines suivantes
+        if (['quota', 'credit', 'connexion', 'reseau'].includes(e?.code)) panne = e.code;
+        else signalerBug('IA : ' + (e?.code || e?.message), e?.stack);
+      }
+    prepa.l.push(...l);
+    prepa.n = i + lot.length;
+    afficher();
+  }
+  if (!faites && base.some((w) => w.s === 'run'))
+    prepa.mot = [
+      prepa.mot,
+      "Ton coach IA n'est pas joignable : l'appli a construit cette prépa seule. Tu peux la garder telle quelle.",
+    ]
+      .filter(Boolean)
+      .join('\n');
+  prepa.etat = prepa.l.length ? 'pret' : 'err';
+  if (!prepa.l.length)
+    prepa.err = 'Aucun jour libre sur cette période : vérifie tes disponibilités et tes routines.';
   afficher();
 }
 // L'IA a tendance à remplir les jours libres : au-delà du nombre voulu, on retire les séances

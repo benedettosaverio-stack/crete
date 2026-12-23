@@ -29,6 +29,7 @@ const REPONSES_VIDES = {
   msplit: 'auto',
   mjam: '',
   mmat: '',
+  mdur: '',
   mb: '',
   ms: '',
   md: '',
@@ -394,6 +395,20 @@ const QUESTIONS = [
     ok: () => (reponses.mmat ? '' : 'Choisis ton matériel.'),
   },
   {
+    id: 'mdur',
+    si: () => reponses.sp.includes('force'),
+    t: 'Combien de temps par séance de muscu ?',
+    p: 'Échauffement compris. Tes séances rempliront vraiment ce temps.',
+    h: () =>
+      boutonsChoix('mdur', [
+        ['45', '45 min', 'Efficace'],
+        ['60', '1 heure', 'Le plus courant'],
+        ['75', '1 h 15', 'Volume confortable'],
+        ['90', '1 h 30', 'Tu aimes prendre ton temps'],
+      ]),
+    ok: () => (+reponses.mdur ? '' : 'Choisis une durée.'),
+  },
+  {
     id: 'msplit',
     si: () => reponses.sp.includes('force') && +reponses.force > 1,
     t: 'Comment répartir tes séances ?',
@@ -661,6 +676,7 @@ function profilDepuis() {
       but: reponses.mbut || 'entretien',
       split: reponses.msplit,
       mat: reponses.mmat || 'salle',
+      duree: +reponses.mdur || 60,
       jam: reponses.mjam || 'oui',
       mx: {
         bench: +reponses.mb || '',
@@ -825,6 +841,7 @@ Object.assign(ACTIONS, {
       msplit: reglagesMuscu().split,
       mjam: reglagesMuscu().jam,
       mmat: reglagesMuscu().mat,
+      mdur: String(reglagesMuscu().duree),
       mb: String(reglagesMuscu().mx.bench),
       ms: String(reglagesMuscu().mx.squat),
       md: String(reglagesMuscu().mx.dead),
