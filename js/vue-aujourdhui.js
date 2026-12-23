@@ -1,124 +1,158 @@
-// Écran Aujourd'hui et en-tête en marches.
+// Écran Aujourd'hui. En-tête : quoi faire, la semaine en blocs, puis le chemin jusqu'à l'objectif.
+let semaineRoute = '';
+const seancesDuJour = (d) => journee(d).w.filter((w) => w.s !== 'repos'),
+  // Séances (faites ou prévues) et activités libres d'un jour, avec leur durée
+  contenuDuJour = (d) => [
+    ...seancesDuJour(d).map((w) => {
+      const r = realise(w);
+      return { s: w.s, m: r?.m || minutesSeance(w), f: !!r };
+    }),
+    ...journee(d)
+      .a.filter((a) => !a.pris)
+      .map((a) => ({ s: a.s, m: a.m, f: true })),
+  ];
+// La prochaine journée avec une séance, dans les 7 jours qui suivent
+function prochaineJournee() {
+  for (let i = 1; i < 8; i++) {
+    const l = seancesDuJour(ajouterJours(aujourdhui(), i));
+    if (l.length) return l;
+  }
+  return [];
+}
+const nommerJour = (d) =>
+  ecartJours(aujourdhui(), d) === 1
+    ? 'Demain'
+    : dateLisible(d, { weekday: 'long' }).replace(/^./, (x) => x.toUpperCase());
+
 function entete() {
   const I = indicateurs(),
     T = aujourdhui(),
     b = I.formeFiable ? Math.round(courbeCharge().at(-1).b) : 0,
-    e = I.effort?.niveau,
-    z = b > 5 ? 'frais' : b < -20 || e === 'trop' ? 'fatigue' : 'stable',
-    duJour = journee(T).w.filter((w) => w.s !== 'repos'),
-    aFaire = duJour.filter((w) => !realise(w)).length;
+    z = b > 5 ? 'frais' : b < -20 || I.effort?.niveau === 'trop' ? 'fatigue' : 'stable',
+    aFaire = seancesDuJour(T).filter((w) => !realise(w)),
+    vide = !toutesActivites().length && !Object.keys(seances).length,
+    suite = prochaineJournee(),
+    detail = (l) => l.map((w) => w.t + ', ' + dureeLisible(minutesSeance(w))).join(' puis ');
   $('ciel').dataset.ciel = z;
-  // Un état de forme seulement si les données le permettent, sinon ce qu'il y a à faire
-  $('titre').textContent =
-    !toutesActivites().length && !Object.keys(seances).length
-      ? 'Ta première marche commence ici'
-      : z === 'fatigue'
-        ? 'Grosse charge, lève le pied'
-        : z === 'frais' && aFaire
-          ? "Tu es frais, c'est le moment"
-          : aFaire
-            ? aFaire > 1
-              ? aFaire + " séances t'attendent aujourd'hui"
-              : "Une séance t'attend aujourd'hui"
-            : I.faites.some((x) => x.d === T)
-              ? "C'est fait pour aujourd'hui, bravo"
-              : 'Rien au programme, récupère';
-  const g = prochainObjectif(),
-    s = I.semaine;
-  $('sous').textContent =
-    dateLisible(T).replace(/^./, (x) => x.toUpperCase()) +
-    (g ? ' · ' + g.n + ' dans ' + ecartJours(T, g.d) + ' jours' : '');
-  $('trio').innerHTML = [
-    [s.prevu ? s.fait + '/' + s.prevu : s.fait, 'séances cette semaine'],
-    [dureeLisible(s.fm), 'de sport'],
-    [I.suite, 'semaine' + (I.suite > 1 ? 's' : '') + " d'affilée"],
-  ]
-    .map(([v, l]) => `<div><div class="big">${v}</div><span>${l}</span></div>`)
-    .join('');
+  $('date').textContent = dateLisible(T).replace(/^./, (x) => x.toUpperCase());
+  $('titre').textContent = vide
+    ? 'Ta première marche commence ici'
+    : aFaire.length > 1
+      ? aFaire.length + " séances aujourd'hui"
+      : aFaire.length
+        ? aFaire[0].t
+        : I.faites.some((x) => x.d === T)
+          ? "C'est fait pour aujourd'hui"
+          : "Repos aujourd'hui";
+  $('sous').textContent = aFaire.length
+    ? (aFaire.length > 1
+        ? detail(aFaire)
+        : dureeLisible(minutesSeance(aFaire[0])) + (aFaire[0].h ? ' à ' + aFaire[0].h : '')) +
+      (z === 'fatigue'
+        ? '. Ta charge est élevée, vas-y doucement.'
+        : z === 'frais'
+          ? '. Tu es frais, profites-en.'
+          : '')
+    : suite.length
+      ? nommerJour(suite[0].d) + ' : ' + detail(suite)
+      : vide
+        ? 'Crée une séance, ou demande une prépa à ton coach.'
+        : '';
+  $('semaine').innerHTML = vide ? '' : semaineEnBlocs(I.semaine);
+  $('route').innerHTML = vide ? '' : routeObjectif();
 }
-// Une colonne par semaine : 12 passées, la semaine en cours, 6 à venir.
-function dessinerMarches() {
-  const s = $('crete'),
-    L = s.clientWidth,
-    H = 220;
-  if (!L) return;
+
+// Un bloc en volume, à la couleur du sport. (x, y) = coin bas gauche de la face.
+function blocSport(x, y, l, h, p, s) {
+  const k = p * 0.7,
+    cote = `M${x + l},${y}l${p},${-k}v${-h}l${-p},${k}z`,
+    dessus = `M${x},${y - h}l${p},${-k}h${l}l${-p},${k}z`;
+  return `<path d="M${x},${y}v${-h}h${l}v${h}z${cote}${dessus}" fill="var(--${s})"/><path d="${dessus}" fill="#fff" opacity=".42"/><path d="${cote}" fill="#1a0838" opacity=".38"/>`;
+}
+function semaineEnBlocs(s) {
   const T = aujourdhui(),
     lu = lundi(T),
-    C = new Map(courbeCharge(ajouterJours(lu, 48)).map((p) => [p.d, p.c])),
-    S_ = [],
-    fin = dernierePrevue();
-  for (let k = -12; k <= 6; k++) {
-    const d = k ? ajouterJours(lu, 7 * k + 6) : T;
-    const l = ajouterJours(lu, 7 * k);
-    S_.push({ k, l, c: k > 0 && l > fin ? undefined : C.get(d) });
-  }
-  const V = S_.map((x) => x.c).filter((x) => x !== undefined),
-    hi = Math.max(12, ...V) * 1.02,
-    lo = Math.min(hi - 10, ...V) * 0.75,
-    mg = Math.max(16, (L - 1120) / 2 + 16),
-    pas = (L - 2 * mg) / 19,
-    l = pas * 0.8,
-    p = Math.min(16, pas * 0.42),
-    sol = H - 34,
-    max = sol - 52,
-    u = max / 7;
-  const h = (c) => (c > 0 ? Math.max(5, ((c - lo) / (hi - lo)) * max) : 3),
-    X = (k) => mg + (k + 12) * pas,
-    g = config.goals.find((g) => g.d > T && g.d < ajouterJours(lu, 49));
-  const dra = (k, c) => {
-    const x = X(k) + l / 2 + p / 2,
-      y = sol - h(c) - p * 0.37;
-    return `<path d="M${x},${y}v-32" stroke="currentColor" stroke-width="2.500"/><path d="M${x + 1},${y - 32}l17,6-17,6z" fill="var(--pink)"/>`;
-  };
-  const t = S_[12],
-    b = g && S_.find((x) => x.l === lundi(g.d));
-  s.innerHTML =
-    S_.map((x) =>
-      x.c === undefined
-        ? ''
-        : `<g ${x.k > 0 ? 'opacity=".38"' : ''}>${colonne(X(x.k), sol, l, h(x.c), p, u, max)}</g>`,
-    ).join('') +
-    (t.c !== undefined ? dra(0, t.c) : '') +
-    (b?.c !== undefined && b !== t ? dra(b.k, b.c) : '') +
-    `<path d="M0,${sol}H${L}" stroke="currentColor" stroke-width="2" opacity=".25"/><g fill="currentColor" font-size="13" font-weight="600"><text x="${mg}" y="${H - 12}">12 semaines</text><text x="${X(0) + l / 2}" y="${H - 12}" text-anchor="middle">aujourd'hui</text><text x="${L - mg}" y="${H - 12}" text-anchor="end">+ 6 sem.</text></g>`;
+    J = [...Array(7)].map((_, i) => {
+      const d = ajouterJours(lu, i),
+        l = contenuDuJour(d);
+      return { d, l, m: l.reduce((a, x) => a + x.m, 0) };
+    }),
+    max = Math.max(100, ...J.map((j) => j.m)),
+    H = 78;
+  return `<div class="sj">${J.map(({ d, l, m }) => {
+    let y = 100;
+    const passe = d < T,
+      fini = l.length && l.every((x) => x.f);
+    return `<button data-a="aller" data-x="${d}" class="${d === T ? 'auj' : ''}" aria-label="${dateLisible(d)}, ${l.length ? dureeLisible(m) + (fini ? ', fait' : ' prévues') : 'repos'}"><small>${m ? dureeLisible(m) : ''}</small><svg viewBox="0 0 44 102" aria-hidden="true">${
+      l.length
+        ? l
+            .map((x) => {
+              const h = Math.max(9, (x.m / max) * H),
+                g = `<g ${passe && !x.f ? 'opacity=".3"' : ''}>${blocSport(4, y, 27, h, 10, x.s)}</g>`;
+              y -= h + 2;
+              return g;
+            })
+            .join('')
+        : '<path d="M8,99h24" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".28"/>'
+    }${fini ? `<path d="M11,${y + 14}l5,5 9-10" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg><span>${JOURS_COURTS[jourSemaine(d)]}</span></button>`;
+  }).join(
+    '',
+  )}</div><p class="bilan">${s.prevu ? `<b>${s.fait} sur ${s.prevu}</b> ${s.prevu > 1 ? 'séances faites' : 'séance faite'} cette semaine` : s.fait ? `<b>${s.fait}</b> séance${s.fait > 1 ? 's' : ''} cette semaine` : 'Rien de prévu cette semaine'}</p>`;
+}
+
+// De cette semaine à l'objectif : une colonne par semaine, sa hauteur est le temps d'entraînement
+function routeObjectif() {
+  const T = aujourdhui(),
+    lu = lundi(T),
+    g = prochainObjectif();
+  if (!g) return '';
+  const n = Math.round(ecartJours(lu, lundi(g.d)) / 7) + 1,
+    j = ecartJours(T, g.d),
+    tete = `<div class="ro"><b>${echapper(g.n)}</b><span>${j ? 'J-' + j : "C'est aujourd'hui"}</span></div>`;
+  if (n < 2 || n > 30) return tete;
+  const S = [...Array(n)].map((_, i) => {
+      const l = ajouterJours(lu, 7 * i),
+        w = [...Array(7)].flatMap((_, k) => seancesDuJour(ajouterJours(l, k)));
+      return { l, n: w.length, m: w.reduce((a, x) => a + minutesSeance(x), 0) };
+    }),
+    max = Math.max(60, ...S.map((x) => x.m)),
+    L = 340,
+    H = 112,
+    pas = (L - 10) / n,
+    l = Math.min(30, pas * 0.7),
+    p = Math.min(10, pas * 0.3),
+    sol = H - 11,
+    haut = sol - 29,
+    c = S.find((x) => x.l === semaineRoute) || S[0],
+    pic = S.reduce((a, x) => (x.m > a.m ? x : a));
+  const quand =
+      c.l === lu ? 'Cette semaine' : 'Semaine du ' + dateLisible(c.l, { day: 'numeric', month: 'short' }),
+    texte = !c.n
+      ? 'rien de prévu'
+      : `${c.n} séance${c.n > 1 ? 's' : ''}, ${dureeLisible(c.m)}${c === pic && n > 2 ? ', la plus grosse' : ''}`;
+  return `${tete}<svg viewBox="0 0 ${L} ${H}" role="group" aria-label="Temps prévu par semaine jusqu'à l'objectif">${S.map(
+    (x, i) => {
+      const X = 2 + i * pas,
+        h = x.m ? Math.max(5, (x.m / max) * haut) : 3;
+      return `<g class="sm_ ${x === c ? 'on' : ''}" data-a="route" data-x="${x.l}" role="button" tabindex="0" aria-label="Semaine du ${dateLisible(x.l, { day: 'numeric', month: 'long' })}, ${dureeLisible(x.m)}"><path d="M${X - 1},0h${pas}v${H}h${-pas}z" fill="transparent"/>${colonne(X, sol, l, h, p, haut / 5, haut)}${i === n - 1 ? `<path d="M${X + l / 2 + p / 2},${sol - h - p * 0.4}v-25" stroke="currentColor" stroke-width="2.500"/><path d="M${X + l / 2 + p / 2 + 1},${sol - 25 - h - p * 0.4}l-16,5.500 16,5.500z" fill="var(--pink)"/>` : ''}${x === c ? `<circle cx="${X + l / 2}" cy="${H - 3.5}" r="3" fill="currentColor"/>` : ''}</g>`;
+    },
+  ).join('')}</svg><p class="rt_"><b>${quand}</b> : ${texte}</p>`;
 }
 function vueAujourdhui() {
   const T = aujourdhui(),
     j = journee(T),
-    lu = lundi(T),
-    b = bilanPeriode(lu),
-    s = saison().find((x) => x.d === lu),
-    libres = j.a.filter((a) => !a.pris);
-  let dem = '';
-  if (!j.w.some((w) => !realise(w) && w.s !== 'repos'))
-    for (let i = 1; i < 8; i++) {
-      const x = journee(ajouterJours(T, i)).w.filter((w) => w.s !== 'repos');
-      if (x.length) {
-        dem =
-          `<div class="tt" style="margin-top:26px"><h3>Prochaine séance, ${dateLisible(x[0].d, { weekday: 'long', day: 'numeric' })}</h3></div>` +
-          x.map(carteSeance).join('');
-        break;
-      }
-    }
+    libres = j.a.filter((a) => !a.pris),
+    jour = j.w.map(carteSeance).join('') + libres.map(carteActivite).join(''),
+    suite = j.w.some((w) => !realise(w) && w.s !== 'repos') ? [] : prochaineJournee();
   if (mot === null) {
     const m = memoireLocale.g('mot');
     mot = m?.d === T ? m.t : '';
   }
   const enC = Object.entries(seances).find(([, w]) => w.deb && !w.fait && w.x);
-  return `${enC ? `<div class="prop" style="margin-bottom:24px"><b>${echapper(enC[1].t)} en cours</b><p class="mut sm">Commencée ${dateLisible(versCle(new Date(enC[1].deb))) === dateLisible(T) ? "aujourd'hui" : 'le ' + dateLisible(versCle(new Date(enC[1].deb)))}</p><div class="act"><button class="go" data-a="lgo" data-x="${echapper(enC[0])}">Reprendre</button></div></div>` : ''}<div class="duo"><section><div class="tt"><h2>Aujourd'hui</h2><button data-a="ajout" data-x="${T}">Ajouter</button></div>${j.w.map(carteSeance).join('') + libres.map(carteActivite).join('') || '<p class="mut">Rien de prévu. Profite, ou demande une séance au coach.</p>'}${dem}</section>
- <section class="sec"><h2>Ta semaine</h2><div class="sem7" style="margin-top:14px">${JOURS_COURTS.map(
-   (n, i) => {
-     const d = ajouterJours(lu, i),
-       x = journee(d);
-     return `<button class="${d === T ? 'auj' : ''}" data-a="aller" data-x="${d}" aria-label="${dateLisible(d)}">${n}<b>${versDate(d).getDate()}</b>${x.w
-       .filter((w) => w.s !== 'repos')
-       .map((w) => `<i class="pt ${realise(w) ? 'f' : ''}" style="${styleSport(w.s)}"></i>`)
-       .join('')}${x.a
-       .filter((a) => !a.pris)
-       .map((a) => `<i class="pt f" style="${styleSport(a.s)}"></i>`)
-       .join('')}</button>`;
-   },
- ).join('')}</div>
- <p style="margin-top:14px"><b>${dureeLisible(b.fm)}</b> faites${b.pm ? ' sur ' + dureeLisible(b.pm) + ' prévues' : ''}, charge ${Math.round(b.ft)}${b.pt ? ' / ' + Math.round(b.pt) : ''}</p><div class="jauge"><i style="width:${b.pm ? borner((b.fm / b.pm) * 100, 0, 100) : 0}%"></i></div>${s ? `<p class="mut sm" style="margin-top:8px">${s.ph}, semaine de type ${s.t.toLowerCase()}, cible ${dureeLisible(s.h * 60)}</p>` : ''}
- <div class="sec"><div class="tt"><h2>Le mot du coach</h2></div><p class="txt" id="mot">${echapper(mot) || '<span class="mut">Ton coach lit tes derniers jours et te dit quoi faire maintenant.</span>'}</p><div class="act"><button class="${mot ? '' : 'go'}" data-a="mot">${mot ? 'Actualiser' : 'Demander au coach'}</button></div></div></section></div>`;
+  return `${enC ? `<div class="prop" style="margin-bottom:24px"><b>${echapper(enC[1].t)} en cours</b><p class="mut sm">Commencée ${dateLisible(versCle(new Date(enC[1].deb))) === dateLisible(T) ? "aujourd'hui" : 'le ' + dateLisible(versCle(new Date(enC[1].deb)))}</p><div class="act"><button class="go" data-a="lgo" data-x="${echapper(enC[0])}">Reprendre</button></div></div>` : ''}<div class="duo"><section>${
+    jour || !suite.length
+      ? `<div class="tt"><h2>Aujourd'hui</h2><button data-a="ajout" data-x="${T}">Ajouter</button></div>${jour || '<p class="mut">Rien de prévu. Profite, ou demande une séance au coach.</p>'}`
+      : ''
+  }${suite.length ? `<div class="tt" ${jour ? 'style="margin-top:26px"' : ''}><h2>${nommerJour(suite[0].d)}</h2>${jour ? '' : `<button data-a="ajout" data-x="${suite[0].d}">Ajouter</button>`}</div>${suite.map(carteSeance).join('')}` : ''}</section>
+ <section class="sec"><div class="tt"><h2>Le mot du coach</h2></div><p class="txt" id="mot">${echapper(mot) || '<span class="mut">Ton coach lit tes derniers jours et te dit quoi faire maintenant.</span>'}</p><div class="act"><button class="${mot ? '' : 'go'}" data-a="mot">${mot ? 'Actualiser' : 'Demander au coach'}</button></div></section></div>`;
 }

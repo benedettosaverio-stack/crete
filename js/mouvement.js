@@ -67,12 +67,11 @@ function animerEcran() {
         );
     });
     if (vue === 'jour') {
-      document.querySelectorAll('#crete > g:not([fill])').forEach((g, i) => pousser(g, d + 80 + i * 32));
       document
-        .querySelectorAll('#crete > path[fill^="var"], #crete > path[stroke-width^="2.5"]')
-        .forEach((f) => anime(f, [{ opacity: 0, transform: 'translateY(-22px)' }, {}], 380, d + 640, REBOND));
+        .querySelectorAll('#semaine svg > g, #route svg > g')
+        .forEach((g, i) => pousser(g, d + 80 + i * 30));
     }
-    document.querySelectorAll('#trio .big, .moi_ ~ .trio .big').forEach((e) => compter(e, d + 120));
+    document.querySelectorAll('.moi_ ~ .trio .big').forEach((e) => compter(e, d + 120));
     const on = document.querySelector('nav .on svg');
     anime(on, [{ transform: 'translateY(5px) scale(.8)' }, {}], 380, d, REBOND);
   }

@@ -288,13 +288,99 @@ svg.i {
   font-size: 14px;
   font-weight: 600;
 }
-#crete {
+#date {
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+#tete #date {
+  margin-top: 0;
+}
+#tete h1 {
+  margin-top: 4px;
+}
+.sj {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 620px;
+  margin: 22px -4px 0;
+}
+.sj button {
+  background: none;
+  border-radius: 14px;
+  padding: 7px 0 8px;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sj svg {
+  width: 100%;
+  max-width: 48px;
+  display: block;
+  overflow: visible;
+}
+.sj small {
+  font-size: 12px;
+  height: 18px;
+  white-space: nowrap;
+}
+.sj span {
+  margin-top: 5px;
+}
+.sj .auj {
+  background: light-dark(#ffffff8c, #ffffff1f);
+}
+#tete .bilan {
+  margin-top: 10px;
+  font-size: 15px;
+}
+#route {
+  max-width: 620px;
+  margin: 18px 0 20px;
+}
+#route:not(:empty) {
+  padding: 14px 16px 13px;
+  border-radius: 20px;
+  background: light-dark(#ffffff8c, #0000002e);
+}
+#route svg {
   display: block;
   width: 100%;
-  height: 220px;
-  margin-top: -10px;
+  margin-top: 10px;
+  overflow: visible;
 }
-body:not([data-v='jour']) :is(#tete, #crete) {
+.ro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.ro b {
+  line-height: 1.25;
+}
+.ro span {
+  font: 700 21px var(--titre);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.sm_ {
+  cursor: pointer;
+  outline: 0;
+}
+.sm_:focus-visible circle {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+#tete .rt_ {
+  margin-top: 10px;
+  font-size: 15px;
+}
+body:not([data-v='jour']) #tete {
   display: none;
 }
 body:not([data-v='jour']) #ciel {
@@ -409,48 +495,6 @@ main {
 }
 .et.pr {
   color: var(--mut);
-}
-.sem7 {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-.sem7 button {
-  padding: 8px 0;
-  min-height: 88px;
-  background: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  font-size: 14px;
-}
-.sem7 .auj {
-  background: var(--soft);
-}
-.sem7 b {
-  font: 600 15px var(--titre);
-}
-.pt {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2.5px solid var(--c);
-}
-.pt.f {
-  background: var(--c);
-}
-.jauge {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
-  overflow: hidden;
-  margin-top: 6px;
-}
-.jauge i {
-  display: block;
-  height: 100%;
-  background: var(--acc);
 }
 .txt {
   white-space: pre-line;
@@ -2467,6 +2511,36 @@ body[data-v='coach'] main {
   color: #fff;
   background: linear-gradient(120deg, #5b2be0, #a126d4);
 }
+.pt {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--c);
+}
+.pt.f {
+  background: var(--c);
+}
+.jauge {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.jauge {
+  border-radius: 0 !important;
+}
+.jauge i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.jauge i {
+  background: var(--aube) !important;
+}
+.jauge + p {
+  margin-top: 10px;
+}
 /* création de compte */
 body[data-v='ob'] {
   padding: 0;
@@ -2760,18 +2834,6 @@ textarea,
 }
 nav button,
 .gl,
-.sem7 button {
-  border-radius: 0;
-}
-.sem7 .auj {
-  border-radius: 9px;
-}
-.jauge {
-  border-radius: 0 !important;
-}
-.jauge i {
-  background: var(--aube) !important;
-}
 
 /* pastille du propriétaire : bugs à regarder */
 #breg {
@@ -2948,9 +3010,6 @@ dialog[open]::backdrop {
     sans-serif;
   letter-spacing: 0;
   color: var(--mut);
-}
-.jauge + p {
-  margin-top: 10px;
 }
 .eff {
   position: relative;

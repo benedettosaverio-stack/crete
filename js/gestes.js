@@ -47,7 +47,6 @@ function afficher() {
   if (enOb) {
     if (reponses.i === 0 || reponses.i > questionsVisibles().length) $('ciel').dataset.ciel = 'stable';
   } else {
-    if (vue === 'jour') dessinerMarches();
     if (vue === 'forme') dessinerCourbe();
   }
   scrollTo(0, y);
@@ -99,6 +98,10 @@ const ACTIONS = {
   },
   ouvrir: ouvrirFiche,
   acte: ouvrirActivite,
+  route: (x) => {
+    semaineRoute = x;
+    $('route').innerHTML = routeObjectif();
+  },
   neuve: (x) => ouvrirEditeur({ d: x, s: 'run', t: '', e: [], o: '', m: 45 }, null),
   fermer: () => dialogue.close(),
   modifier: () => {

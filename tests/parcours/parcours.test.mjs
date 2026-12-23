@@ -400,6 +400,25 @@ test('le coach : gras affiché, balises neutralisées', async () => {
   assert.equal(await p.evaluate("texteCoach('**Pull** <img src=x>')"), '<b>Pull</b> &lt;img src=x&gt;');
 });
 
+test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
+  await p.evaluate(`(() => {
+    const T = aujourdhui(), l = lundi(T);
+    config.goals = [{ id: 'g', n: 'Semi', d: ajouterJours(l, 27), k: 'semi', pr: 'A', o: '', max: '' }];
+    seances = { x: { d: ajouterJours(l, 7), s: 'run', t: 'Footing', m: 40, e: [], o: '' },
+      y: { d: T, s: 'force', t: 'Pull', m: 45, e: [], o: '', ef: 10 } };
+    recalculer(); allerA('jour');
+  })()`);
+  assert.equal(await p.textContent('#titre'), 'Pull');
+  assert.match(await p.textContent('#sous'), /1\sh\s05/);
+  assert.equal(await p.locator('.sj button').count(), 7);
+  assert.equal(await p.locator('.sm_').count(), 4);
+  await p.locator('.sm_').nth(1).click();
+  assert.match(await p.textContent('.rt_'), /1 séance, 40 min/);
+  // Rien n'a été enregistré : recharger remet le carnet d'origine
+  await p.reload();
+  await p.waitForSelector('#titre');
+});
+
 test('un plantage est signalé, sans donnée personnelle', async () => {
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(a.bugs, []);
