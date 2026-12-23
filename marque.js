@@ -7,3 +7,5 @@ function bloc(x,y,l,h,p,t,dessus=true){const f=teinte(t),c=rgb(f.map(v=>v+(255-v
 // Une colonne de blocs ; la couleur dépend du niveau, comme dans le K.
 function colonne(x,y,l,h,p,u,max){let s='';for(let b=0;b<h-.5;b+=u){const e=Math.min(u,h-b);s+=bloc(x,y-b,l,e,p,b/Math.max(1,max-u),b+u>=h-.5)}return s}
 const LOGO='<span class="lg" role="img" aria-label="Kaizen"><svg class="k"><use href="#kz"/></svg><svg class="m"><use href="#kmot"/></svg></span>';
+// Installée sur l'écran d'accueil : la barre d'état reste noire.
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.querySelectorAll('meta[name=theme-color]').forEach(e=>e.content='#000000');
