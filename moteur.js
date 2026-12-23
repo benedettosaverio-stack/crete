@@ -1,7 +1,7 @@
 // Données, calculs de charge et périodisation. Aucun affichage ici.
 const SP={run:'Course',bike:'Vélo',swim:'Natation',force:'Muscu',autre:'HYROX / autre',comp:'Compétition',repos:'Repos'};
 const JO=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],JL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-const TYPES={semi:'Semi-marathon',marathon:'Marathon','10k':'5 ou 10 km','70.3':'Triathlon 70.3',ironman:'Ironman',olympique:'Triathlon olympique',sprint:'Triathlon sprint',hyrox:'HYROX',velo:'Cyclosportive',trail:'Trail',forme:'Forme générale'};
+const TYPES={semi:'Semi-marathon',marathon:'Marathon','10k':'5 ou 10 km','70.3':'Triathlon 70.3',ironman:'Ironman',olympique:'Triathlon olympique',sprint:'Triathlon sprint',hyrox:'HYROX',velo:'Cyclosportive',trail:'Trail',force:'Prise de force',muscle:'Prise de muscle',forme:'Forme générale'},SANS=['forme','force','muscle'];
 const p2=n=>String(n).padStart(2,'0'),D=s=>new Date(s+'T12:00:00'),S=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return S(d)},auj=()=>S(new Date()),wd=s=>(D(s).getDay()+6)%7,lundi=s=>plus(s,-wd(s)),ecart=(a,b)=>Math.round((D(b)-D(a))/864e5);
 const estD=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(D(s))&&S(D(s))===s;
@@ -38,7 +38,7 @@ function tssA(a){const h=a.m/60,P=cfg.p;if(a.s==='force')return a.m*.55;if(a.s==
 const acts=()=>Object.values(A).flat();
 
 /* --- rapprochement prévu / réalisé --- */
-let _j=null;const sale=()=>{_j=null};
+let _j=null;const sale=()=>{_j=null;_h=null};
 function jours(){if(_j)return _j;const J={},g=d=>J[d]??={w:[],a:[]};
  for(const w of Object.values(W))g(w.d).w.push({...w,act:null});for(const a of acts())g(a.d).a.push({...a});
  for(const j of Object.values(J)){for(const w of j.w){const ok=j.a.filter(a=>!a.pris);const a=ok.find(a=>a.s===w.s)||(w.s==='comp'&&ok.sort((x,y)=>y.m-x.m)[0]);if(a){a.pris=true;w.act=a}}}
@@ -56,17 +56,18 @@ function charge(fin=auj()){const T=auj(),l=acts().map(a=>a.d).concat(Object.valu
  for(let d=d0;d<=fin;d=plus(d,1)){const t=v(d),fr=c-f;c+=(t-c)/42;f+=(t-f)/7;out.push({d,t,c,f,b:fr})}return out}
 
 /* --- saison : semaines périodisées à rebours depuis chaque objectif A --- */
-const AFF={marathon:3,ironman:3,semi:2,'70.3':2,trail:2,velo:1,olympique:1,hyrox:1,sprint:1,'10k':1,forme:0};
+const AFF={marathon:3,ironman:3,semi:2,'70.3':2,trail:2,velo:1,olympique:1,hyrox:1,sprint:1,'10k':1,forme:0,force:0,muscle:0};
 function saison(){const T=auj(),out=[],G=cfg.goals.filter(g=>estD(g.d)),fut=G.filter(g=>g.pr==='A'&&g.d>=T).sort((a,b)=>a.d<b.d?-1:1),der=G.filter(g=>g.d<T).sort((a,b)=>a.d<b.d?1:-1)[0];
  const cyc=+cfg.gen.cyc||3;let cur=lundi(T),h=Math.max(1.5,+cfg.gen.now||4),trans=der&&ecart(der.d,T)<=9?1:0;
  for(const g of fut){const fin=lundi(g.d);if(fin<cur)continue;const n=ecart(cur,fin)/7+1,aff=Math.min(AFF[g.k]??1,Math.max(0,n-2)),max=Math.max(2,+g.max||+cfg.gen.max||7);
   const util=n-1-aff-trans,spe=Math.min(12,Math.max(util>2?2:0,Math.round(util*.45))),prep=util>24?4:0;let k=0,pic=h;
   for(let i=0;i<n;i++){const d=plus(cur,7*i),r=n-1-i;let ph,t='Charge',x;
-   if(!r&&g.k!=='forme'){ph='Course';t='Course';x=pic*.4}
+   if(!r&&!SANS.includes(g.k)){ph='Course';t='Course';x=pic*.4}
    else if(r&&r<=aff){ph='Affûtage';t='Affûtage';x=pic*(r===1?.5:r===2?.7:.85)}
    else if(i<trans){ph='Transition';t='Récup';x=h*.5}
    else{ph=r<=aff+spe?'Spécifique':i-trans<prep?'Préparation':'Base';const cap=max*(ph==='Spécifique'?1:ph==='Base'?.85:.65);
     if(k&&(r-aff-1)%(cyc+1)===cyc){t='Récup';x=Math.min(h,cap)*.6}else{if(k)h=Math.min(cap,h*1.07);h=Math.min(h,Math.max(cap,2));x=h;pic=Math.max(pic,h)}k++}
+   if(g.k==='force'||g.k==='muscle'){ph={Base:'Volume','Préparation':'Volume','Spécifique':'Intensité'}[ph]||ph}if(queMuscu()){const J=cfg.dispo.map(z=>z.m).filter(Boolean).sort((p,q)=>q-p).slice(0,cfg.gen.force);x=J.reduce((p,q)=>p+Math.min(75,q),0)/60*(t==='Récup'?.7:1)}
    const b=G.find(o=>o.pr!=='A'&&lundi(o.d)===d);if(b&&r){t='Course '+b.pr;x*=.75}
    out.push({d,ph,t,h:Math.round(x*4)/4,g:r?(b?b.n:''):g.n,but:g})}
   cur=plus(fin,7);trans=n>12?3:2;h=Math.max(2,pic*.65)}
@@ -79,9 +80,9 @@ const BIB=[
 {s:'run',t:'Footing facile',e:[E('Endurance, aisance respiratoire',1,45,75)]},{s:'run',t:'Sortie longue',e:[E('Facile du début à la fin',1,90,74)]},{s:'run',t:'Seuil 3 × 10 min',e:[E('Échauffement',1,15,72),E('Seuil',3,10,98,3,65),E('Retour au calme',1,10,68)]},{s:'run',t:'VMA 10 × 1 min',e:[E('Échauffement',1,20,72),E('Vite et relâché',10,1,113,1,60),E('Retour au calme',1,10,68)]},
 {s:'bike',t:'Endurance',e:[E('Endurance souple, 85-95 tr/min',1,75,66)]},{s:'bike',t:'Sweet spot 3 × 12 min',e:[E('Échauffement',1,12,58),E('Sweet spot',3,12,90,4,52),E('Retour au calme',1,8,50)]},{s:'bike',t:'Test FTP 20 min',e:[E('Échauffement progressif',1,20,62),E('Activation',3,1,105,1,50),E('20 min à fond, régulier',1,20,105),E('Retour au calme',1,10,48)]},
 {s:'swim',t:'Technique',e:[E('Souple',1,8,78),E('50 m éducatifs',8,1.2,85,.5,0),E('100 m appliqués',4,2.3,90,.5,0),E('Souple',1,5,75)]},{s:'swim',t:'CSS 8 × 100 m',e:[E('Échauffement',1,10,78),E('100 m allure CSS',8,2,100,.3,0),E('Souple',1,5,75)]},
-{s:'force',t:'Force entretien',m:45,o:'Lourd mais jamais à l\'échec, 2 à 3 reps en réserve.\nPoussée 3 × 5, tirage 3 × 6, jambes 3 × 5, gainage 3 × 40 s.'},{s:'autre',t:'HYROX mixte',e:[E('Échauffement',1,10,65),E('1 km puis une station',4,9,92,2,50),E('Retour au calme',1,6,60)]},{s:'repos',t:'Repos',m:0,o:''}];
+{s:'force',t:'Push',mt:'push'},{s:'force',t:'Pull',mt:'pull'},{s:'force',t:'Jambes',mt:'jambes'},{s:'force',t:'Haut du corps',mt:'upper'},{s:'force',t:'Full body',mt:'fullA'},{s:'autre',t:'HYROX mixte',e:[E('Échauffement',1,10,65),E('1 km puis une station',4,9,92,2,50),E('Retour au calme',1,6,60)]},{s:'repos',t:'Repos',m:0,o:''}];
 
-function nSe(x){const s=SP[x.s]?x.s:'autre',w={d:x.d,s,t:String(x.t||SP[s]).slice(0,90),e:(Array.isArray(x.e)?x.e:[]).slice(0,20).map(nEt).filter(e=>e.m>0),o:String(x.o||'').slice(0,2500)};w.m=w.e.length?Math.round(mSe(w)):Math.round(born(x.m,0,1200));return w}
+function nSe(x){const s=SP[x.s]?x.s:'autre',w={d:x.d,s,t:String(x.t||SP[s]).slice(0,90),e:(Array.isArray(x.e)?x.e:[]).slice(0,20).map(nEt).filter(e=>e.m>0),o:String(x.o||'').slice(0,2500)};w.m=w.e.length?Math.round(mSe(w)):Math.round(born(x.m,0,1200));if(s==='force'){if(x.mt&&SEANCES[x.mt])w.mt=x.mt;const l=nX(x.x);if(l.length){w.x=l;w.e=[];w.m||=duree_(l)}}return w}
 
 /* --- sauvegarde --- */
 let file=Promise.resolve(),attente=0,annule=null;
