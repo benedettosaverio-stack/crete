@@ -2074,3 +2074,87 @@ nav button,
     700 12px/18px Jakarta,
     sans-serif;
 }
+
+/* animation de lancement : le K se construit, puis le fond se lève en marches (tout en CSS) */
+#lancement {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: lancement-fin 0s 1.95s forwards;
+}
+.deja-lance #lancement {
+  display: none;
+}
+#lancement .lames {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+#lancement .lames i {
+  flex: 1;
+  margin-right: -1px;
+  background: #170b2b;
+  animation: lancement-lame 0.42s cubic-bezier(0.7, 0, 0.84, 0) calc(1.28s + var(--n) * 45ms) forwards;
+}
+#lancement .marque {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  animation: lancement-sortie 0.22s ease-in 1.24s forwards;
+}
+#lancement .lk {
+  width: 132px;
+  height: 132px;
+  overflow: visible;
+}
+#lancement .lm {
+  width: 158px;
+  height: 40px;
+  overflow: visible;
+}
+#lancement .lk g {
+  animation: lancement-bloc 0.42s cubic-bezier(0.3, 1.45, 0.5, 1) var(--d) backwards;
+}
+#lancement .lm g {
+  animation: lancement-lettre 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d) backwards;
+}
+@keyframes lancement-bloc {
+  from {
+    transform: translateY(-46px);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes lancement-lettre {
+  from {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+}
+@keyframes lancement-sortie {
+  to {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+@keyframes lancement-lame {
+  to {
+    transform: translateY(-101%);
+  }
+}
+@keyframes lancement-fin {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lancement {
+    display: none;
+  }
+}

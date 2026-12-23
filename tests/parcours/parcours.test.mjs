@@ -18,6 +18,12 @@ before(async () => {
 });
 after(async () => a.fermer());
 
+test("l'animation de lancement s'efface seule et ne revient pas au rechargement", async () => {
+  await p.waitForSelector('#lancement', { state: 'hidden', timeout: 5000 });
+  await p.reload();
+  assert.equal(await p.locator('#lancement').isVisible(), false);
+});
+
 test('créer un compte et obtenir un plan pour un sport libre', async () => {
   await creerCompte(p, {
     nom: async () => (await p.fill('#o-nom', 'Léa'), p.fill('#o-an', '1995')),
