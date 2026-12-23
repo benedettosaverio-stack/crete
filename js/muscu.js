@@ -300,9 +300,10 @@ const COMPLEMENTS = {
   fullA: ['triceps', 'biceps', 'arriere', 'mollet'],
   fullB: ['biceps', 'triceps', 'epaule', 'mollet'],
 };
-function construireMuscu(mt, d, place, lendemain) {
+// `impose` : durée choisie par la personne, elle passe avant le réglage habituel
+function construireMuscu(mt, d, place, lendemain, impose) {
   const M = reglagesMuscu(),
-    min = Math.min(place || 999, +M.duree || 60),
+    min = impose || Math.min(place || 999, +M.duree || 60),
     T = SEANCES_TYPES[mt] || SEANCES_TYPES.fullA,
     s = saison().find((z) => z.d === lundi(d)),
     leg = s && /Récup|Affûtage|Course|Jour J/.test(s.t),
@@ -347,7 +348,7 @@ function construireMuscu(mt, d, place, lendemain) {
   };
   for (const [mv, ro] of T.slice(1)) ajouter(mv, ro);
   // Il reste du temps : d'abord d'autres exercices, puis des séries en plus
-  const cible = Math.max(30, min * (leg ? 0.75 : 1));
+  const cible = Math.max(30, min * (leg && !impose ? 0.75 : 1));
   // Trop long : on retire les derniers exercices, puis des séries, en gardant une vraie séance
   while (dureeMuscu(x) > cible + (leg ? 3 : 0)) {
     const plein = x.reduce((a, o) => (o.n > a.n ? o : a), x[0]);
@@ -924,6 +925,7 @@ Object.assign(ACTIONS, {
   },
   xsup: (x) => {
     edition.w.x.splice(+x, 1);
+    edition.ouvEx = null;
     edition.w.m = dureeMuscu(edition.w.x);
     dessinerEditeur();
   },
@@ -1010,13 +1012,6 @@ document.addEventListener('change', (e) => {
       });
       break;
     }
-    case 'mtpl':
-      if (v) {
-        const b = construireMuscu(v, edition.w.d, config.dispo[jourSemaine(edition.w.d)]?.m || 60);
-        edition.w = { ...edition.w, ...b, d: edition.w.d };
-        dessinerEditeur();
-      }
-      break;
     case 'xadd':
       if (v) {
         const x = { e: v, ...schemaSeries('a', reglagesMuscu().but, '', false, 1) };
@@ -1030,39 +1025,5 @@ document.addEventListener('change', (e) => {
         dessinerEditeur();
       }
       break;
-    case 'xe': {
-      const x = edition.w.x[d.i];
-      x[d.k] = Math.round(borner(v, 1, 300));
-      if (x.hi < x.lo) x.hi = x.lo;
-      edition.w.m = dureeMuscu(edition.w.x);
-      dessinerEditeur();
-    }
   }
 });
-const editeurExercices = (w) =>
-  `<div class="bl"><h3>Exercices</h3><label style="margin-top:10px">Partir d'une séance type<select id="mtpl" data-c="mtpl"><option value="">Choisir…</option>${Object.entries(
-    SEANCES_TYPES,
-  )
-    .map(([k, s]) => `<option value="${k}" ${w.mt === k ? 'selected' : ''}>${s[0]}</option>`)
-    .join(
-      '',
-    )}</select></label>${w.x?.length > 1 ? '<p class="mut sm" style="margin-top:14px">Reste appuyé sur un exercice, puis glisse-le pour changer l\'ordre.</p>' : ''}<div data-tri="exercices">${(
-    w.x || []
-  )
-    .map(
-      (x, i) =>
-        `<div class="xe" data-rang="${i}"><div class="xt"><button class="poig" aria-label="Déplacer ${EXERCICES[x.e].n}, flèches haut et bas"><i></i></button><b>${i + 1}. ${EXERCICES[x.e].n}</b><button data-a="xsup" data-x="${i}" aria-label="Retirer ${EXERCICES[x.e].n}">×</button></div>${[
-          ['n', 'Séries'],
-          ['lo', 'Mini'],
-          ['hi', EXERCICES[x.e].u ? 'Maxi (s)' : 'Maxi (reps)'],
-          ['rs', 'Repos (s)'],
-        ]
-          .map(
-            ([k, l]) =>
-              `<label>${l}<input id="xe${i}${k}" data-c="xe" data-i="${i}" data-k="${k}" type="number" inputmode="numeric" value="${x[k]}"></label>`,
-          )
-          .join('')}</div>`,
-    )
-    .join(
-      '',
-    )}</div><label style="margin-top:14px">Ajouter un exercice<select id="xadd" data-c="xadd"><option value="">Choisir…</option>${optionsExercices()}</select></label></div>`;

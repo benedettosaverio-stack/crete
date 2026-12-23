@@ -4,6 +4,7 @@
 const TRIS = {
   exercices: (de, vers) => {
     deplacerDans(edition.w.x, de, vers);
+    edition.ouvEx = null;
     dessinerEditeur();
   },
   seance: (de, vers) => {
@@ -28,7 +29,7 @@ function poserDoigt(cible, y, x) {
   if (!liste || liste.children.length < 2) return false;
   const poignee = cible.closest('.poig');
   // Les champs et boutons gardent leur rôle, sauf la poignée et l'en-tête d'un exercice
-  if (!poignee && cible.closest('input, select, textarea, button:not(.lt), .lc')) return false;
+  if (!poignee && cible.closest('input, select, textarea, button:not(.lt, .tap), .lc')) return false;
   appui = { nom: liste.dataset.tri, rang: +el.dataset.rang, x, y };
   if (poignee) saisir();
   else appui.minuteur = setTimeout(saisir, 330);

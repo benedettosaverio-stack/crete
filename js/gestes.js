@@ -245,11 +245,12 @@ const ACTIONS = {
   },
   eplus: () => {
     edition.w.e.push(etape('Bloc', 1, edition.w.e.length ? 10 : edition.w.m || 10, 75));
-    detailsOuverts.etapes = true;
+    edition.ouvEx = edition.w.e.length - 1;
     dessinerEditeur();
   },
   esup: (x) => {
     edition.w.e.splice(+x, 1);
+    edition.ouvEx = null;
     if (!edition.w.e.length) edition.w.m = 30;
     dessinerEditeur();
   },
@@ -280,6 +281,9 @@ const ACTIONS = {
     try {
       const w = await ecrireSeanceIA(e.dem, e.w.d);
       e.w = { ...w, h: e.w.h };
+      e.txt = true;
+      e.coach = false;
+      e.ouvEx = null;
     } catch (x) {
       e.err = messageErreurIA(x);
     }
@@ -297,7 +301,8 @@ document.addEventListener('click', (e) => {
   } else if (e.target === dialogue) dialogue.close();
 });
 dialogue.addEventListener('close', () => {
-  edition = ouverte = null;
+  // L’événement arrive après coup : la fenêtre a pu être rouverte entre-temps
+  if (!dialogue.open) edition = ouverte = null;
 });
 document.addEventListener(
   'toggle',
@@ -320,11 +325,8 @@ document.addEventListener('input', (e) => {
     edition.w.e[d.i][d.k] = d.k === 'n' ? t.value : +t.value || 0;
   } else if (d.c === 'ew' && t.tagName !== 'SELECT') {
     edition.w[d.k] = d.k === 'm' ? +t.value || 0 : t.value;
-  } else return;
-  if ($('ap'))
-    $('ap').innerHTML =
-      profilSeance({ ...edition.w, e: edition.w.e.map(normaliserEtape) }) +
-      `<p class="sm mut">${dureeLisible(minutesSeance({ ...edition.w, e: edition.w.e.map(normaliserEtape) }))}, charge ${Math.round(chargePrevue({ ...edition.w, e: edition.w.e.map(normaliserEtape) }))}</p>`;
+    if (d.k === 'm') marquerDuree();
+  }
 });
 document.addEventListener('change', (e) => {
   const t = e.target,
@@ -332,47 +334,7 @@ document.addEventListener('change', (e) => {
   let v = t.value;
   switch (d.c) {
     case 'ew':
-      if (d.k === 's') {
-        const s0 = v.split(':');
-        v = s0[0];
-        edition.w.s = v;
-        delete edition.w.sn;
-        if (v === 'autre') edition.w.sn = s0[1] || '';
-        if (v === 'force' || v === 'repos') {
-          edition.w.m = v === 'repos' ? 0 : Math.round(minutesSeance(edition.w));
-          edition.w.e = [];
-        }
-        if (v === 'force') {
-          const m_ = rotationMuscu()[indiceSuivant(rotationMuscu())];
-          edition.w = {
-            ...edition.w,
-            ...construireMuscu(m_, edition.w.d, config.dispo[jourSemaine(edition.w.d)]?.m || 60),
-            d: edition.w.d,
-          };
-        } else {
-          delete edition.w.x;
-          delete edition.w.mt;
-        }
-        dessinerEditeur();
-      } else if (d.k === 'h') edition.w.h = v;
-      break;
-    case 'mod':
-      if (v) {
-        const b_ = MODELES_SEANCES[v];
-        delete edition.w.x;
-        delete edition.w.sn;
-        edition.w = {
-          ...edition.w,
-          ...structuredClone(b_),
-          ...(b_.mt
-            ? construireMuscu(b_.mt, edition.w.d, config.dispo[jourSemaine(edition.w.d)]?.m || 60)
-            : {}),
-          d: edition.w.d,
-        };
-        edition.w.e ??= [];
-        edition.w.o ??= '';
-        dessinerEditeur();
-      }
+      if (d.k === 's') changerSport(v);
       break;
     case 'dispo':
       majConfig((c) => {

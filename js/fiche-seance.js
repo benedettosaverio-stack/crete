@@ -1,4 +1,4 @@
-// Fiche d'une séance, éditeur et formulaire d'objectif.
+// Fiche d'une séance et formulaire d'objectif.
 function listeEtapes(w) {
   return (w.e || [])
     .map(
@@ -37,24 +37,6 @@ function ouvrirActivite(id) {
   ouverte = edition = null;
   dialogue.innerHTML = `<div class="dl"><button class="x" data-a="fermer">Fermer</button>${badgeSport(a)}<h2>${echapper(a.t)}</h2><p class="mut">${dateLisible(a.d)}, activité hors plan</p><div class="met" style="margin-top:14px"><span>Durée <b>${dureeLisible(a.m)}</b></span>${a.km ? `<span>Distance <b>${String(a.km).replace('.', ',')} km</b></span>` : ''}${a.al ? `<span>Allure <b>${echapper(a.al)}</b></span>` : ''}${a.hr ? `<span>FC moy <b>${a.hr}</b>, max <b>${a.mx}</b></span>` : ''}${a.np ? `<span>Puissance normalisée <b>${a.np} W</b></span>` : ''}<span>charge <b>${Math.round(chargeActivite(a))}</b></span></div></div>`;
   dialogue.showModal();
-}
-function ouvrirEditeur(w, id) {
-  edition = { id, w: structuredClone(w) };
-  dessinerEditeur();
-  if (!dialogue.open) dialogue.showModal();
-}
-function dessinerEditeur() {
-  const { w, id, r } = edition,
-    y = dialogue.scrollTop,
-    ch = (i, k, l, v, pas) =>
-      `<label>${l}<input id="e${i}${k}" data-c="ee" data-i="${i}" data-k="${k}" type="number" inputmode="decimal" step="${pas}" min="0" value="${v}"></label>`;
-  dialogue.innerHTML = `<div class="dl"><button class="x" data-a="fermer">Annuler</button><h2>${r ? (r.id ? 'Modifier la routine' : 'Nouvelle routine') : id ? 'Modifier la séance' : 'Nouvelle séance'}</h2>${r ? '' : `<p class="mut">${dateLisible(w.d)}</p>`}
- <div class="bl gri"><label>Sport<select id="es" data-c="ew" data-k="s">${optionsSport(w, r)}</select></label>${horsListe(w) ? `<label>Nom du sport<input id="esn" data-c="ew" data-k="sn" maxlength="40" placeholder="Capoeira" value="${echapper(w.sn || '')}"></label>` : ''}<label>Titre<input id="et" data-c="ew" data-k="t" maxlength="90" placeholder="${echapper(nomSport(w))}" value="${echapper(w.t)}"></label></div>
- ${r ? choixJours(r) : ''}<div class="bl gri">${r ? '' : `<label>Date<input type="date" id="ed" data-c="ew" data-k="d" value="${w.d}"></label>`}<label>Heure (facultatif)<input type="time" id="eh" data-c="ew" data-k="h" value="${echapper(w.h || '')}"></label>${w.e.length || w.s === 'repos' ? '' : `<label>Durée (min)<input id="em" type="number" inputmode="numeric" data-c="ew" data-k="m" value="${w.m}"></label>`}</div>
- ${w.s === 'force' ? editeurExercices(w) : w.s === 'repos' ? '' : `<details class="bl" id="d-etapes" ${(detailsOuverts.etapes ?? w.e.length) ? 'open' : ''}><summary>Détail de la séance<span>${w.e.length ? w.e.length + ' étape' + (w.e.length > 1 ? 's' : '') : 'facultatif'}</span></summary><div><div id="ap">${profilSeance(w, 72)}<p class="sm mut">${dureeLisible(minutesSeance(w))}, charge ${Math.round(chargePrevue(w))}</p></div>${w.e.map((e, i) => `<div class="ee"><label>Nom<input id="e${i}n" data-c="ee" data-i="${i}" data-k="n" value="${echapper(e.n)}"></label>${ch(i, 'r', 'Fois', e.r, 1)}${ch(i, 'm', 'Min', e.m, 'any')}${ch(i, 'p', '% seuil', e.p, 1)}${ch(i, 'rm', 'Récup', e.rm, 'any')}${ch(i, 'rp', '% récup', e.rp, 1)}<button data-a="esup" data-x="${i}" style="padding:0" aria-label="Retirer l'étape">×</button></div>`).join('')}<div class="act"><button data-a="eplus">Ajouter une étape</button></div></div></details>`}
- ${id ? '' : `<details ${edition.att || edition.err || detailsOuverts.aide ? 'open' : ''} id="d-aide"><summary>La faire écrire par le coach</summary><div><label>Ta demande<textarea id="dem" placeholder="Une heure de vélo au seuil, jambes lourdes">${echapper(edition.dem || '')}</textarea></label><div class="act"><button class="go" data-a="seia" ${edition.att ? 'disabled' : ''}>${edition.att ? 'Ton coach écrit…' : 'Écrire la séance'}</button></div>${edition.err ? `<p class="et ko" style="margin-top:8px">${echapper(edition.err)}</p>` : ''}<label style="margin-top:16px">Ou partir d'un modèle<select id="mod" data-c="mod"><option value="">Choisir…</option>${MODELES_SEANCES.map((b, i) => (r && b.s === 'repos' ? '' : `<option value="${i}">${echapper(nomSport(b))}, ${echapper(b.t)}</option>`)).join('')}</select></label></div></details>`}
- <label class="bl">Consignes (facultatif)<textarea id="eo" data-c="ew" data-k="o" maxlength="2500">${echapper(w.o)}</textarea></label><div class="act"><button class="go gros" data-a="garder">Enregistrer</button></div></div>`;
-  dialogue.scrollTop = y;
 }
 function ouvrirObjectif(id) {
   const g = config.goals.find((x) => x.id === id) || {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { creerCompte, ouvrirAppli } from './outils.mjs';
+import { MOTEUR, creerCompte, ouvrirAppli } from './outils.mjs';
 
 let a, p;
 const choisir = (x) => () => p.click(`[data-x^="${x}|"]`);
@@ -89,58 +89,141 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
   await p.click('[data-a=lferme]');
 });
 
-test('réordonner les exercices : appui long au doigt, puis glisser', async () => {
-  const cdp = await p.context().newCDPSession(p);
-  const doigt = (type, x, y) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const ordre = () => p.evaluate('edition.w.x.map((x) => x.e).join()');
-  const centre = async (i) => {
-    const b = await p.locator('[data-tri=exercices] .xt b').nth(i).boundingBox();
-    return [b.x + b.width / 2, b.y + b.height / 2];
-  };
-  await p.evaluate(
-    `(() => { const d = aujourdhui(); ouvrirEditeur({ ...construireMuscu('push', d, 50), d }, null); })()`,
-  );
-  await p.locator('[data-tri=exercices]').scrollIntoViewIfNeeded();
-  await pause(400);
-  const avant = (await ordre()).split(',');
-  // Un glissement immédiat fait défiler, sans rien déplacer
-  let [x, y] = await centre(0);
-  await doigt('touchStart', x, y);
-  for (let k = 1; k < 6; k++) await doigt('touchMove', x, y - 12 * k);
-  await doigt('touchEnd');
-  assert.equal(await ordre(), avant.join());
-  await pause(500);
-  // Appui long : la liste se replie, le premier descend de deux places
-  await p.locator('[data-tri=exercices] .xt').first().scrollIntoViewIfNeeded();
-  [x, y] = await centre(0);
-  await doigt('touchStart', x, y);
-  await pause(420);
-  assert.equal(await p.locator('.tri-actif .prise').count(), 1);
-  const pas = await p.evaluate('prise.pas');
-  for (let k = 1; k <= 8; k++) await doigt('touchMove', x, y + (pas * 2.1 * k) / 8);
-
-  await doigt('touchEnd');
-  assert.equal(await ordre(), [avant[1], avant[2], avant[0], ...avant.slice(3)].join());
-  // Souris, par la poignée : on le remonte tout en haut
-  const b = await p.locator('.poig').nth(2).boundingBox();
-  await p.mouse.move(b.x + 10, b.y + 10);
-  await p.mouse.down();
-  await p.mouse.move(b.x + 10, b.y - 400, { steps: 8 });
-  await p.mouse.up();
-  assert.equal(await ordre(), avant.join());
-  // Clavier
-  await p.locator('.poig').nth(0).focus();
-  await p.keyboard.press('ArrowDown');
-  assert.equal((await ordre()).split(',')[1], avant[0]);
-  const garde = await ordre();
+test('créer une séance au doigt : sport, jour, durée, modèle, étape', async () => {
+  const demain = await p.evaluate('ajouterJours(aujourdhui(), 1)'),
+    apres = await p.evaluate('ajouterJours(aujourdhui(), 20)');
+  await p.evaluate(`ACTIONS.neuve('${demain}')`);
+  await p.click('[data-a=edsport][data-x=bike]');
+  await p.click('[data-a=edpas][data-x="5"]');
+  assert.equal(await p.inputValue('#em'), '50');
+  await p.click('[data-a=edduree][data-x="90"]');
+  assert.equal(await p.evaluate('minutesSeance(edition.w)'), 90);
+  // Un modèle, puis une étape réglée sans clavier
+  await p.click('[data-a=edsport][data-x=run]');
+  await p.click('[data-a=edmod] >> text=Seuil');
+  await p.click('[data-a=edex][data-x="1"]');
+  await p.click('.xd [data-a=epv][data-x="1|r|1"]');
+  await p.click('.xd [data-a=epz][data-x="1|4"]');
+  assert.deepEqual(await p.evaluate('[edition.w.e[1].r, zoneDe("run", edition.w.e[1].p)]'), [4, 5]);
+  // Date hors des deux semaines, heure ajoutée puis retirée
+  await p.fill('#ed', apres);
+  assert.equal(await p.locator('.jours .on').getAttribute('data-x'), apres);
+  await p.fill('#eh', '18:30');
+  assert.equal(await p.locator('.rg:has(#eh) b').textContent(), '18:30');
+  await p.click('[data-a=edh0]');
+  assert.equal(await p.evaluate('edition.w.h'), '');
+  await p.fill('#eh', '07:15');
   await p.click('[data-a=garder]');
   await attendre(
-    () => [...a.base.values()].some((w) => w.x?.map?.((x) => x.e).join() === garde),
-    'ordre enregistré',
+    () => [...a.base.values()].some((w) => w.d === apres && w.h === '07:15' && w.e?.[1]?.r === 4),
+    'séance enregistrée',
   );
 });
+
+test('la muscu se remplit pour la durée choisie', async () => {
+  await p.evaluate(`ACTIONS.neuve(aujourdhui())`);
+  await p.click('[data-a=edsport][data-x=force]');
+  await p.click('[data-a=edtype][data-x=push]');
+  for (const m of [45, 60, 90]) {
+    await p.click(`[data-a=edduree][data-x="${m}"]`);
+    const v = await p.evaluate('edition.w.m');
+    assert.ok(Math.abs(v - m) <= 10, `${m} min demandées, ${v} obtenues`);
+  }
+  await p.click('[data-a=fermer]');
+});
+
+test("rien ne dépasse de l'écran, du petit iPhone au grand", async () => {
+  const deborde = () =>
+    p.evaluate(() => {
+      const L = document.documentElement.clientWidth;
+      return [...document.querySelectorAll('dialog *')]
+        .filter((e) => !e.closest('.jours, .chips') || e.matches('.jours, .chips'))
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width && (r.right > L + 1 || r.left < -1);
+        })
+        .map((e) => e.outerHTML.slice(0, 80));
+    });
+  for (const l of [320, 375, 430]) {
+    await p.setViewportSize({ width: l, height: 720 });
+    for (const s of ['run', 'bike', 'swim', 'force']) {
+      await p.evaluate(`ACTIONS.neuve(aujourdhui()); ACTIONS.edsport('${s}'); ACTIONS.edtxt();`);
+      if (s !== 'force') await p.evaluate('ACTIONS.eplus()');
+      else await p.click('[data-a=edex][data-x="0"]');
+      assert.deepEqual(await deborde(), [], `${s} en ${l} px`);
+      // Les champs date et heure tiennent dans leur ligne, sans se chevaucher
+      // (une seule mesure : la fenêtre peut encore être en train de glisser)
+      const [d, h] = await p.evaluate(() =>
+        ['ed', 'eh'].map((c) => document.getElementById(c).getBoundingClientRect().toJSON()),
+      );
+      assert.ok(d.bottom <= h.top + 1 && d.height >= 44 && h.height >= 44, JSON.stringify([d, h]));
+    }
+    await p.evaluate("ouvrirRoutine({ s: 'autre', sn: 'Yoga' }, {})");
+    assert.deepEqual(await deborde(), [], `routine en ${l} px`);
+    await p.evaluate('ouvrirObjectif()');
+    assert.deepEqual(await deborde(), [], `objectif en ${l} px`);
+    await p.evaluate('dialogue.close()');
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+});
+
+test(
+  'réordonner les exercices : appui long au doigt, puis glisser',
+  { skip: MOTEUR !== 'chromium' },
+  async () => {
+    const cdp = await p.context().newCDPSession(p);
+    const doigt = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const ordre = () => p.evaluate('edition.w.x.map((x) => x.e).join()');
+    const centre = async (i) => {
+      const b = await p.locator('[data-tri=exercices] .xt b').nth(i).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    await p.evaluate(
+      `(() => { const d = aujourdhui(); ouvrirEditeur({ ...construireMuscu('push', d, 50), d }, null); })()`,
+    );
+    await p.locator('[data-tri=exercices]').scrollIntoViewIfNeeded();
+    await pause(400);
+    const avant = (await ordre()).split(',');
+    // Un glissement immédiat fait défiler, sans rien déplacer
+    let [x, y] = await centre(0);
+    await doigt('touchStart', x, y);
+    for (let k = 1; k < 6; k++) await doigt('touchMove', x, y - 12 * k);
+    await doigt('touchEnd');
+    assert.equal(await ordre(), avant.join());
+    await pause(500);
+    // Appui long : la liste se replie, le premier descend de deux places
+    await p.locator('[data-tri=exercices] .xt').first().scrollIntoViewIfNeeded();
+    [x, y] = await centre(0);
+    await doigt('touchStart', x, y);
+    await pause(420);
+    assert.equal(await p.locator('.tri-actif .prise').count(), 1);
+    const pas = await p.evaluate('prise.pas');
+    for (let k = 1; k <= 8; k++) await doigt('touchMove', x, y + (pas * 2.1 * k) / 8);
+
+    await doigt('touchEnd');
+    assert.equal(await ordre(), [avant[1], avant[2], avant[0], ...avant.slice(3)].join());
+    // Souris, par la poignée : on le remonte tout en haut
+    const b = await p.locator('.poig').nth(2).boundingBox();
+    await p.mouse.move(b.x + 10, b.y + 10);
+    await p.mouse.down();
+    await p.mouse.move(b.x + 10, b.y - 400, { steps: 8 });
+    await p.mouse.up();
+    assert.equal(await ordre(), avant.join());
+    // Clavier
+    await p.locator('.poig').nth(0).focus();
+    await p.keyboard.press('ArrowDown');
+    assert.equal((await ordre()).split(',')[1], avant[0]);
+    const garde = await ordre();
+    await pause(80); // le clic qui suit un glissement est ignoré pendant 60 ms
+    await p.click('[data-a=garder]');
+    await attendre(
+      () => [...a.base.values()].some((w) => w.x?.map?.((x) => x.e).join() === garde),
+      'ordre enregistré',
+    );
+  },
+);
 
 test('réordonner pendant la séance : les séries validées suivent leur exercice', async () => {
   await p.evaluate(

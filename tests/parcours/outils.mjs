@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+import * as moteurs from 'playwright';
+
+// MOTEUR=webkit rejoue les tests dans le moteur de Safari, celui de l'iPhone
+export const MOTEUR = process.env.MOTEUR || 'chromium';
 
 const TYPES = {
   '.html': 'text/html',
@@ -54,7 +57,7 @@ export async function ouvrirAppli() {
     user,
   };
 
-  const nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const nav = await moteurs[MOTEUR].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await nav.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,

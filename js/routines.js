@@ -166,23 +166,13 @@ function ouvrirRoutine(w, r, src) {
     w: { d: r.du || aujourdhui(), s: 'run', t: '', m: 45, e: [], o: '', ...structuredClone(w) },
     r: { j: [], n: 1, du: aujourdhui(), au: '', ...structuredClone(r) },
     src,
+    txt: !!r.id,
   };
   ouverte = null;
   dessinerEditeur();
   if (!dialogue.open) dialogue.showModal();
   dialogue.scrollTop = 0;
 }
-const choixJours = (r) =>
-  `<div class="bl"><h3>Quels jours ?</h3><div class="js">${JOURS_COURTS.map((n, i) => `<button data-a="rj" data-x="${i}" class="${r.j.includes(i) ? 'on' : ''}" aria-pressed="${r.j.includes(i)}" aria-label="${JOURS_LONGS[i]}">${n}</button>`).join('')}</div><p class="et ko" role="alert" id="rerr">${echapper(edition.errJ || '')}</p><div class="gri" style="margin-top:12px"><label>Rythme<select id="rn" data-c="er" data-k="n">${[
-    [1, 'Chaque semaine'],
-    [2, '1 semaine sur 2'],
-    [3, '1 semaine sur 3'],
-    [4, '1 semaine sur 4'],
-  ]
-    .map(([v, l]) => `<option value="${v}" ${v === r.n ? 'selected' : ''}>${l}</option>`)
-    .join(
-      '',
-    )}</select></label><label>À partir du<input type="date" id="rdu" data-c="er" data-k="du" value="${r.du}"></label><label>Jusqu'au (facultatif)<input type="date" id="rau" data-c="er" data-k="au" value="${r.au || ''}"></label></div></div>`;
 function enregistrerRoutine() {
   const { w, r, src } = edition;
   if (!r.j.length) {
