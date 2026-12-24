@@ -13,10 +13,10 @@ const ICONES = {
   autre: '<path d="M13 3 5 14h6l-1 7 9-12h-6z"/>',
   comp: '<path d="M6 21V4h12l-3 4 3 4H6"/>',
   repos: '<path d="M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z"/>',
-  jour: '<path d="M3 20v-5h6v-5h6V5h6v15z"/>',
+  jour: '<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z"/>',
   calendrier: '<path d="M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"/>',
   forme: '<path d="M4 18 9 11l4 4 7-10"/>',
-  prepa: '<path d="M5 20v-5M10 20V9M15 20V5M20 20v-8"/>',
+  prepa: '<path d="M6 21V4h12l-3 4 3 4H6"/>',
   coach: '<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',
   sync: '<path d="M20 11A8 8 0 0 0 6 6.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>',
   reglages:

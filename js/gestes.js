@@ -19,12 +19,7 @@ function afficher() {
   document.body.dataset.v = enOb ? 'ob' : vue;
   entete();
   boutonProfil();
-  $('nav').innerHTML = Object.entries(ONGLETS)
-    .map(
-      ([k, l]) =>
-        `<button data-a="vue" data-x="${k}" class="${k === vue ? 'on' : ''}" ${k === vue ? 'aria-current="page"' : ''}>${icone(k)}${l}</button>`,
-    )
-    .join('');
+  barreDuBas();
   v.innerHTML = enOb
     ? vueQuestionnaire()
     : !pret
@@ -56,6 +51,19 @@ function afficher() {
     ouvrirFiche(ouverte);
   ajusterTextes();
   animerEcran();
+}
+// Créée une seule fois : l'onglet ouvert peut ainsi s'élargir en douceur.
+function barreDuBas() {
+  if (!$('nav').firstChild)
+    $('nav').innerHTML = Object.entries(ONGLETS)
+      .map(([k, l]) => `<button data-a="vue" data-x="${k}">${icone(k)}<span>${l}</span></button>`)
+      .join('');
+  for (const b of $('nav').children) {
+    const ouvert = b.dataset.x === vue;
+    b.classList.toggle('on', ouvert);
+    if (ouvert) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
 }
 function allerA(v) {
   vue = v;

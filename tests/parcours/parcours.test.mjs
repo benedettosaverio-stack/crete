@@ -312,6 +312,7 @@ test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
 });
 
 test('avec « Réduire les animations », rien ne bouge', async () => {
+  await attendre(() => p.evaluate('!document.getAnimations().length'), 'fin des animations déjà lancées');
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.click('nav [data-x=jour]');
   assert.equal(
@@ -579,6 +580,15 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
     );
   for (const l of [320, 375]) {
     await p.setViewportSize({ width: l, height: 720 });
+    for (const v of ['jour', 'calendrier', 'nutrition', 'prepa', 'forme', 'coach']) {
+      await p.evaluate(`allerA('${v}')`);
+      await p.waitForTimeout(450);
+      const coupe = await p.evaluate(() => {
+        const nom = document.querySelector('nav .on span');
+        return nom.scrollWidth > nom.clientWidth + 1;
+      });
+      assert.equal(coupe, false, `nom de l'onglet ${v} entier en ${l}`);
+    }
     await p.evaluate("allerA('nutrition')");
     assert.deepEqual(await trop(), [], `journal en ${l}`);
     await p.evaluate("ACTIONS.pg('nutri')");
