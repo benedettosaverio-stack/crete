@@ -2653,6 +2653,121 @@ main .grp.reste {
   min-height: 44px;
   color: var(--acc);
 }
+/* fiche d'une séance */
+.fs .nn {
+  margin: 6px 0 4px;
+}
+.coeur_ {
+  margin: 14px 0 -4px;
+}
+.cib {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.cib > div {
+  padding: 13px 14px 14px;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #5b2be0, #8a26cf);
+  color: #fff;
+}
+.cib > div + div {
+  background: linear-gradient(125deg, #b32192, #d4205f);
+}
+.cib span {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cib b {
+  display: block;
+  margin-top: 5px;
+  font: 700 clamp(18px, 5.9vw, 24px) / 1.2 var(--titre);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.cib small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.cel b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cel span {
+  color: var(--mut);
+  font-size: 13px;
+}
+.etapes {
+  padding: 2px 14px;
+}
+.etapes .ep:last-child {
+  border: 0;
+}
+.fs .prof {
+  margin: 0 0 12px;
+}
+.retenir {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 13px;
+}
+.retenir li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.retenir .i {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--acc);
+}
+.retenir .coeur .i {
+  color: var(--run);
+}
+.retenir .alerte {
+  margin: 3px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: light-dark(#fff1dc, #4a2a2f);
+}
+.retenir .alerte .i {
+  color: var(--moy);
+}
+.bornes {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 2px 14px;
+}
+.ges + .ges,
+.depl + .ges {
+  margin-top: 8px;
+}
+.ges .danger,
+.ges .danger .i {
+  color: var(--ko);
+}
+.depl {
+  margin: 10px 0;
+}
+.fiche > header h2 {
+  font-size: 15px;
+}
 /* nutrition */
 .nj {
   display: grid;

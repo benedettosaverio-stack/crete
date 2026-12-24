@@ -37,14 +37,17 @@ function blocSports(w, r) {
 
 const jourCourt = (d, sem) =>
   dateLisible(d, { ...(sem && { weekday: 'short' }), day: 'numeric', month: 'short' });
-function pucesJours(w) {
+function pucesJours(w, action = 'edjour') {
   const T = aujourdhui(),
-    J = [...Array(14)].map((_, i) => ajouterJours(T, i));
+    // Pour déplacer une séance lointaine, on part de la semaine qui la précède
+    avant = ajouterJours(w.d, -6),
+    debut = action === 'depl' && avant > T ? avant : T,
+    J = [...Array(14)].map((_, i) => ajouterJours(debut, i));
   if (estDate(w.d) && !J.includes(w.d)) J.push(w.d);
   return J.sort()
     .map(
       (d) =>
-        `<button data-a="edjour" data-x="${d}" class="${d === w.d ? 'on' : ''}" aria-pressed="${d === w.d}" aria-label="${dateLisible(d)}"><span>${d === T ? 'Auj.' : JOURS_COURTS[jourSemaine(d)]}</span><b>${versDate(d).getDate()}</b><small>${dateLisible(d, { month: 'short' })}</small></button>`,
+        `<button data-a="${action}" data-x="${d}" class="${d === w.d ? 'on' : ''}" aria-pressed="${d === w.d}" aria-label="${dateLisible(d)}"><span>${d === T ? 'Auj.' : JOURS_COURTS[jourSemaine(d)]}</span><b>${versDate(d).getDate()}</b><small>${dateLisible(d, { month: 'short' })}</small></button>`,
     )
     .join('');
 }

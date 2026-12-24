@@ -521,6 +521,59 @@ const fausseCamera = (code) => {
   }
 };
 
+test("fiche d'une séance : cibles, consignes, changement de jour", async () => {
+  const id = await p.evaluate(`(() => {
+    const d = ajouterJours(aujourdhui(), 3), id = nouvelId();
+    appliquerSeances([[id, { id, d, s: 'run', t: '5 × 1000 m', m: 55, o: 'Stade Pierre Carous, Valenciennes.\\nDouleur au genou : stop. Régulier du premier au dernier.', e: [
+      { n: 'Échauffement', m: 15, r: 1, p: 72, rm: 0, rp: 0 },
+      { n: '1000 m à 5:05/km', m: 5, r: 5, p: 102, rm: 2, rp: 65 },
+    ] }]]);
+    ouvrirFiche(id);
+    return id;
+  })()`);
+  assert.match(await p.innerText('.cib'), /5:05/);
+  assert.deepEqual(await p.$$eval('.retenir li', (l) => l.map((x) => x.className)), [
+    'lieu',
+    'point',
+    'alerte',
+  ]);
+  assert.equal(await p.$('dialog footer button'), null, 'rien à faire avant le jour J');
+  // Une consigne de FC l'emporte sur la zone, pour l'effort facile seulement
+  assert.deepEqual(
+    await p.evaluate(`[
+      ciblesSeance({ s: 'run', o: 'FC sous 145 bpm', e: [{ n: 'Facile', m: 20, r: 1, p: 72 }, { n: 'Vite', m: 0.3, r: 3, p: 92 }] })[1][1],
+      ciblesSeance({ s: 'run', o: 'FC cible 140-155 bpm', e: [{ n: 'Facile', m: 20, r: 1, p: 72 }] })[1][1],
+    ]`),
+    ['< 145', '140–155'],
+  );
+  for (const width of [320, 375]) {
+    await p.setViewportSize({ width, height: 700 });
+    const trop = await p.evaluate(() =>
+      [...document.querySelectorAll('dialog *')]
+        .filter((e) => !e.closest('.jours') && !e.matches('input'))
+        .filter(
+          (e) =>
+            e.getBoundingClientRect().right > innerWidth + 1 ||
+            (e.matches('.cib b') && e.scrollWidth > e.clientWidth + 1),
+        )
+        .map((e) => e.outerHTML.slice(0, 90)),
+    );
+    assert.deepEqual(trop, [], `fiche en ${width}`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.click('[data-a=deplacer]');
+  const cible = await p.evaluate('ajouterJours(aujourdhui(), 5)');
+  await p.click(`[data-a=depl][data-x="${cible}"]`);
+  await attendre(() => a.base.get('w/' + id)?.d === cible, 'séance déplacée');
+  await p.evaluate(`appliquerSeances([['${id}', null]])`);
+  assert.ok(
+    await p.evaluate(
+      "pucesJours({ d: ajouterJours(aujourdhui(), 60) }, 'depl').includes(ajouterJours(aujourdhui(), 62))",
+    ),
+    "jours autour d'une séance lointaine",
+  );
+});
+
 test('nutrition : objectif, recherche, quantité, modification, annulation', async () => {
   await p.evaluate("allerA('nutrition')");
   await p.fill('#p-poids', '80');

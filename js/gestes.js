@@ -80,6 +80,13 @@ const centrerJour = () => {
   if (petitEcran() && mois.slice(0, 7) === aujourdhui().slice(0, 7))
     requestAnimationFrame(() => $('j' + mois)?.scrollIntoView({ block: 'center' }));
 };
+function deplacerSeance(d) {
+  const id = ouverte,
+    w = seances[id];
+  if (!estDate(d) || !w || d === w.d) return;
+  dialogue.close();
+  appliquerSeances([[id, { ...w, d }]], 'Déplacée au ' + dateLisible(d));
+}
 const modifierSeance = (id, f, msg) => {
   const w = structuredClone(seances[id]);
   f(w);
@@ -114,6 +121,11 @@ const ACTIONS = {
     $('route').innerHTML = routeObjectif();
   },
   neuve: (x) => ouvrirEditeur({ d: x, s: 'run', t: '', e: [], o: '', m: 45 }, null),
+  deplacer: () => {
+    deplacement = !deplacement;
+    ouvrirFiche(ouverte);
+  },
+  depl: deplacerSeance,
   fermer: () => dialogue.close(),
   modifier: () => {
     const w = seances[ouverte];
@@ -157,6 +169,7 @@ const ACTIONS = {
       w = journee(seances[id].d).w.find((q) => q.id === id);
     b.disabled = true;
     $('ana').textContent = 'Ton coach regarde ta séance…';
+    $('ana').scrollIntoView({ block: 'center', behavior: 'smooth' });
     try {
       const t = await analyser(w, (t) => {
         if (ouverte === id && $('ana')) $('ana').textContent = t;
@@ -420,12 +433,7 @@ document.addEventListener('change', (e) => {
       break;
     }
     case 'depl':
-      if (estDate(v) && ouverte) {
-        const i = ouverte,
-          w = seances[i];
-        dialogue.close();
-        appliquerSeances([[i, { ...w, d: v }]], 'Déplacée au ' + dateLisible(v));
-      }
+      deplacerSeance(v);
       break;
     case 'com':
       if (ouverte)
