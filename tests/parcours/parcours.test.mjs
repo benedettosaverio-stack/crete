@@ -414,6 +414,15 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
   assert.equal(await p.locator('.sm_').count(), 4);
   await p.locator('.sm_').nth(1).click();
   assert.match(await p.textContent('.rt_'), /1 séance, 40 min/);
+  // Le bandeau reste en haut, opaque, quand on descend
+  await p.evaluate('scrollTo(0, 400)');
+  await p.waitForFunction(() => document.getElementById('haut').classList.contains('pose'));
+  const haut = await p.evaluate(() => {
+    const e = document.getElementById('haut');
+    return { y: e.getBoundingClientRect().top, d: scrollY, c: getComputedStyle(e).backgroundColor };
+  });
+  assert.ok(haut.d > 100 && haut.y === 0, JSON.stringify(haut));
+  assert.doesNotMatch(haut.c, /rgba|\/|transparent/);
   // Plan : la frise montre les séances écrites, et rien n'est coupé
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.locator('.sp_').count(), 4);

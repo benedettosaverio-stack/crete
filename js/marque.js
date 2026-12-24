@@ -32,6 +32,5 @@ function colonne(x, y, l, h, p, u, max) {
 }
 const LOGO =
   '<span class="lg" role="img" aria-label="Kaizen"><svg class="k"><use href="#kz"/></svg><svg class="m"><use href="#kmot"/></svg></span>';
-// Installée sur l'écran d'accueil : la barre d'état reste noire.
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
-  document.querySelectorAll('meta[name=theme-color]').forEach((e) => (e.content = '#000000'));
+// Une ombre sous le bandeau dès que la page défile dessous
+addEventListener('scroll', () => $('haut').classList.toggle('pose', scrollY > 4), { passive: true });

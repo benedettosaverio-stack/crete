@@ -33,7 +33,7 @@ function entete() {
     vide = !toutesActivites().length && !Object.keys(seances).length,
     suite = prochaineJournee(),
     detail = (l) => l.map((w) => w.t + ', ' + dureeLisible(minutesSeance(w))).join(' puis ');
-  $('ciel').dataset.ciel = z;
+  document.documentElement.dataset.ciel = z;
   $('date').textContent = dateLisible(T).replace(/^./, (x) => x.toUpperCase());
   $('titre').textContent = vide
     ? 'Ta première marche commence ici'

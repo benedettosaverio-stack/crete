@@ -45,7 +45,8 @@ function afficher() {
   }
   if (sx) v.querySelector('.frise').scrollLeft = sx;
   if (enOb) {
-    if (reponses.i === 0 || reponses.i > questionsVisibles().length) $('ciel').dataset.ciel = 'stable';
+    if (reponses.i === 0 || reponses.i > questionsVisibles().length)
+      document.documentElement.dataset.ciel = 'stable';
   } else {
     if (vue === 'forme') dessinerCourbe();
   }

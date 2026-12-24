@@ -74,21 +74,36 @@ body {
     system-ui,
     sans-serif;
   overflow-x: clip;
+  padding-top: calc(68px + var(--haut));
   padding-bottom: calc(84px + var(--bas));
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
-/* bandeau noir derrière l'heure et la batterie */
-body::before {
+/* Bandeau fixe. iOS donne à la zone de l'heure la couleur (unie) de ce qui est fixé tout en haut :
+   il faut donc position: fixed et un background-color opaque, pas un dégradé. */
+#haut {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 6;
+  background-color: var(--sky1);
+  color: light-dark(#23123f, #f9f2ff);
+  transition: box-shadow 0.2s;
+}
+#haut.pose {
+  box-shadow:
+    0 1px 0 light-dark(#23123f1a, #ffffff1f),
+    0 8px 20px -12px #170b2b66;
+}
+body[data-v='ob']::before {
   content: '';
   position: fixed;
   inset: 0 0 auto;
-  height: var(--haut);
-  background: #000;
-  z-index: 20;
+  height: 4px;
+  background-color: var(--sky1);
 }
 html {
   background: var(--bg);
+  scroll-padding: calc(76px + var(--haut)) 0 calc(76px + var(--bas));
 }
 button,
 a,
@@ -212,6 +227,8 @@ label > :is(input, select, textarea) {
 #ciel {
   position: relative;
   background: linear-gradient(var(--sky1), var(--sky2) 78%);
+  /* reste coloré quand on tire la page vers le bas */
+  box-shadow: 0 -400px 0 var(--sky1);
   color: light-dark(#23123f, #f9f2ff);
   overflow: clip;
 }
@@ -225,7 +242,7 @@ label > :is(input, select, textarea) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: calc(12px + var(--haut));
+  padding-block: calc(12px + var(--haut)) 12px;
 }
 .lg {
   display: flex;
@@ -265,7 +282,7 @@ svg.i {
   flex: none;
 }
 #tete {
-  padding-top: 18px;
+  padding-top: 6px;
 }
 #tete h1 {
   font-size: clamp(25px, 6.2vw, 42px);
@@ -380,11 +397,8 @@ svg.i {
   margin-top: 10px;
   font-size: 15px;
 }
-body:not([data-v='jour']) #tete {
-  display: none;
-}
 body:not([data-v='jour']) #ciel {
-  padding-bottom: 12px;
+  display: none;
 }
 
 #info {
@@ -2578,7 +2592,7 @@ body[data-v='ob'] {
   padding: 0;
   background: var(--sky2);
 }
-body[data-v='ob'] :is(#ciel, nav) {
+body[data-v='ob'] :is(#haut, #ciel, nav) {
   display: none;
 }
 body[data-v='ob'] main {
