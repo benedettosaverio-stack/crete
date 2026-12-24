@@ -537,7 +537,7 @@ test('nutrition : objectif, recherche, quantité, modification, annulation', asy
   await p.click('[data-a=nport][data-x="120"]');
   await p.click('[data-a=nq][data-x="10"]');
   await p.click('[data-a=ngarder]');
-  const jour = await p.evaluate('aujourdhui()');
+  const jour = await p.evaluate('jourRepas()');
   await attendre(() => a.base.get('n/' + jour)?.r[0]?.q === 130, 'banane notée');
   assert.equal(a.base.get('n/' + jour).r[0].m, 'midi');
   assert.match(await p.textContent('.nh'), /restantes/);
@@ -553,6 +553,49 @@ test('nutrition : objectif, recherche, quantité, modification, annulation', asy
   await attendre(() => a.base.get('n/' + jour)?.r.length === 1, 'annulée');
 });
 
+test('nutrition : après minuit, on note encore le dîner de la veille', async () => {
+  const jour = await p.evaluate('aujourdhui()');
+  // Horloge de la page : lendemain à l'heure voulue
+  const heure = (h) =>
+    p.evaluate(
+      ([d, h]) => {
+        window.VraieDate ??= Date;
+        const t = new VraieDate(`${d}T${h}:00`);
+        t.setDate(t.getDate() + 1);
+        window.Date = class extends VraieDate {
+          constructor(...a) {
+            a.length ? super(...a) : super(+t);
+          }
+        };
+      },
+      [jour, h],
+    );
+  await heure('00:30');
+  await p.evaluate("allerA('nutrition')");
+  assert.equal(await p.innerText('.nj h2'), 'Hier');
+  await p.click('.mode [data-a=nplus]');
+  assert.equal(await p.getAttribute('[data-a=nrepas].on', 'data-x'), 'soir');
+  await p.fill('#nq', 'banane');
+  await p.click('#nl [data-a=nchoix] >> nth=0');
+  await p.click('[data-a=ngarder]');
+  await attendre(() => a.base.get('n/' + jour)?.r.some((x) => x.m === 'soir'), 'noté au dîner de la veille');
+  // Rouverte au matin, l'appli passe seule à la nouvelle journée
+  await heure('08:00');
+  await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  assert.equal(await p.innerText('.nj h2'), "Aujourd'hui");
+  assert.equal(await p.evaluate('jourNut === aujourdhui() && repasDuMoment()'), 'matin');
+  await p.evaluate('Date = VraieDate');
+  await p.evaluate("allerA('nutrition')");
+  await p.evaluate(
+    (d) =>
+      noterRepas(
+        d,
+        repas[d].filter((x) => x.m !== 'soir'),
+      ),
+    jour,
+  );
+});
+
 test('nutrition : le lecteur reconnaît un code-barres', async () => {
   await p.evaluate(fausseCamera, '3017620422003');
   assert.equal(await p.evaluate('lireCodeBarres(window.__image())'), '3017620422003');
@@ -566,7 +609,7 @@ test('nutrition : scanner un produit, avec alerte allergie', { skip: MOTEUR !== 
   assert.match(await p.textContent('.alerte'), /Contient : noisette/);
   assert.equal(await p.evaluate('camera'), null, 'caméra éteinte après lecture');
   await p.click('[data-a=ngarder]');
-  const jour = await p.evaluate('aujourdhui()');
+  const jour = await p.evaluate('jourRepas()');
   await attendre(
     () => a.base.get('n/' + jour).r.some((x) => x.c === '3017620422003' && x.q === 25),
     'produit noté',
@@ -595,7 +638,7 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
   await p.click('[data-a=nia]');
   await p.click('[data-a=niaq][data-x="0|10"]');
   await p.click('[data-a=niaok]');
-  const jour = await p.evaluate('aujourdhui()');
+  const jour = await p.evaluate('jourRepas()');
   await attendre(() => a.base.get('n/' + jour).r.some((x) => x.ia && x.q === 160), 'repas estimé');
   assert.equal(a.demandesRepas.at(-1).texte, '150 g de riz et 2 œufs');
   const trop = () =>

@@ -1,15 +1,12 @@
 // Écran Nutrition : journal du jour, ajout d'un aliment (recherche, scan, photo, description), réglages.
-let jourNut = aujourdhui(),
+let jourNut = jourRepas(),
+  jourOuvert = jourNut, // journée en cours quand l'écran a été affiché
   ajoutNut = null, // fenêtre d'ajout : { m repas, e écran, a aliment, i index modifié, ... }
   brouillonNut = {},
   choixNut = [], // aliments affichés dans la liste, par position
   minuteurRecherche;
 const kcalLisible = (v) => Math.round(v).toLocaleString('fr-FR'),
-  alimentsDu = (d, m) => (repas[d] || []).filter((a) => a.m === m),
-  repasDuMoment = () => {
-    const h = new Date().getHours();
-    return h < 11 ? 'matin' : h < 15 ? 'midi' : h < 18 ? 'encas' : 'soir';
-  };
+  alimentsDu = (d, m) => (repas[d] || []).filter((a) => a.m === m);
 const ERREURS_NUT = {
   connexion: 'Ta session a expiré. Reconnecte-toi.',
   quota: "Tu as atteint la limite d'aide de l'IA pour aujourd'hui.",
@@ -19,6 +16,14 @@ const ERREURS_NUT = {
   camera: "L'appareil photo n'est pas accessible. Autorise-le, ou tape le code sous les barres.",
 };
 const erreurNut = (e) => ERREURS_NUT[e?.code] || "Ça n'a pas marché. Réessaie.";
+
+// L'appli restée ouverte la nuit doit se retrouver sur la bonne journée
+function suivreJournee() {
+  const j = jourRepas();
+  if (j === jourOuvert) return false;
+  jourNut = jourOuvert = j;
+  return true;
+}
 
 /* --- données --- */
 function noterRepas(d, l) {
@@ -65,11 +70,12 @@ function carteRepas(m) {
 }
 function vueNutrition() {
   if (!config.nut) return vueDebutNutrition();
-  const T = aujourdhui(),
+  suivreJournee();
+  const T = jourRepas(),
     O = objectifDuJour(jourNut),
     t = totalAliments(repas[jourNut] || []),
     reste = O.k - Math.round(t.k),
-    ecart = ecartJours(T, jourNut),
+    ecart = ecartJours(aujourdhui(), jourNut),
     titre =
       { 0: "Aujourd'hui", '-1': 'Hier', 1: 'Demain' }[ecart] ||
       dateLisible(jourNut, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (x) =>
@@ -97,11 +103,11 @@ const boutonsAjout = () =>
 // Carte de l'accueil
 function carteNutrition() {
   if (!config.nut) return '';
-  const T = aujourdhui(),
+  const T = jourRepas(),
     O = objectifDuJour(T),
     k = totalAliments(repas[T] || []).k,
     r = O.k - Math.round(k);
-  return `<button class="cn" data-a="nouvrir"><span><b>Nutrition</b><span><strong>${kcalLisible(Math.abs(r))}</strong> kcal ${r >= 0 ? 'restantes' : 'au-dessus'}</span></span>${jaugeBlocs(k / O.k)}</button>`;
+  return `<button class="cn" data-a="nouvrir"><span><b>Nutrition${T === aujourdhui() ? '' : " d'hier"}</b><span><strong>${kcalLisible(Math.abs(r))}</strong> kcal ${r >= 0 ? 'restantes' : 'au-dessus'}</span></span>${jaugeBlocs(k / O.k)}</button>`;
 }
 
 /* --- objectif --- */
@@ -141,6 +147,7 @@ function pageNutri() {
 /* --- fenêtre d'ajout --- */
 function ouvrirAjout(o) {
   edition = ouverte = null;
+  if (!dialogue.open) suivreJournee();
   ajoutNut = { m: repasDuMoment(), e: 'liste', q: '', ...o };
   chargerTable().then(
     () => ajoutNut?.e === 'liste' && dessinerListe(),
@@ -307,7 +314,7 @@ function ecranDetail({ a, i, m }) {
     <div class="dur"><button data-a="nq" data-x="-10" aria-label="10 de moins">−</button><label><input id="nqt" type="text" inputmode="decimal" value="${nombreLisible(a.q)}" maxlength="6" style="width:${String(a.q).length * 1.05}ch" aria-label="Quantité"><span>${a.u || 'g'}</span></label><button data-a="nq" data-x="10" aria-label="10 de plus">+</button></div>
     <div id="npo">${puces(portionsDe(a).map(([t, q]) => ['nport', q, t, +a.q === q]))}</div>
     <div class="grp val" id="nval">${valeursPour(a)}</div>
-    <h3>Repas</h3>${choixRepas()}${i == null ? '' : '<button class="sup" data-a="nsup">Retirer du journal</button>'}`,
+    <h3>Repas${nomJourNut()}</h3>${choixRepas()}${i == null ? '' : '<button class="sup" data-a="nsup">Retirer du journal</button>'}`,
     `<button class="go gros" data-a="ngarder">${i == null ? 'Ajouter au ' + REPAS[m].toLowerCase() : 'Enregistrer'}</button>`.replace(
       'au collation',
       'à la collation',
@@ -426,6 +433,7 @@ document.addEventListener('visibilitychange', () => {
     ajoutNut.e = 'liste';
     dessinerAjout();
   }
+  if (!document.hidden && !dialogue.open && vue === 'nutrition' && suivreJournee()) afficher();
 });
 $('dlg')?.addEventListener('close', () => {
   if ($('dlg').open) return;
@@ -435,7 +443,7 @@ $('dlg')?.addEventListener('close', () => {
 
 Object.assign(ACTIONS, {
   nouvrir: () => {
-    jourNut = aujourdhui();
+    jourNut = jourRepas();
     allerA('nutrition');
   },
   njour: (d) => {

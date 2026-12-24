@@ -22,6 +22,20 @@ test('table des aliments : valeurs plausibles', () => {
   }
 });
 
+test('un repas pris la nuit compte pour la veille au soir', () => {
+  const e = prete();
+  for (const [h, jour, repas] of [
+    ['23:59', '2027-01-06', 'soir'],
+    ['00:06', '2027-01-05', 'soir'],
+    ['03:59', '2027-01-05', 'soir'],
+    ['04:00', '2027-01-06', 'matin'],
+    ['12:30', '2027-01-06', 'midi'],
+  ]) {
+    const t = `new Date('2027-01-06T${h}:00')`;
+    assert.equal(e(`jourRepas(${t}) + ' ' + repasDuMoment(${t})`), `${jour} ${repas}`, h);
+  }
+});
+
 test('recherche : l’aliment courant arrive en tête', () => {
   const e = prete();
   for (const [q, attendu] of [

@@ -2,6 +2,13 @@
 // Un aliment noté : m repas, n nom, br marque, q quantité, u g ou ml, k kcal, p protéines, g glucides,
 // l lipides, f fibres (pour 100), c code-barres, po portion, ia estimé par l'IA.
 const REPAS = { matin: 'Petit-déjeuner', midi: 'Déjeuner', encas: 'Collation', soir: 'Dîner' };
+// Un repas pris après minuit appartient encore à la soirée : la journée change à 4 h
+const FIN_DE_SOIREE = 4,
+  jourRepas = (t = new Date()) => ajouterJours(versCle(t), t.getHours() < FIN_DE_SOIREE ? -1 : 0),
+  repasDuMoment = (t = new Date()) => {
+    const h = t.getHours();
+    return h < FIN_DE_SOIREE ? 'soir' : h < 11 ? 'matin' : h < 15 ? 'midi' : h < 18 ? 'encas' : 'soir';
+  };
 let repas = {}; // { 'AAAA-MM-JJ': [aliments] }
 
 const sansAccent = (t) =>
