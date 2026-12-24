@@ -16,6 +16,7 @@ export function reduire(p) {
     c: String(p.code || ''),
     n: String(p.product_name_fr || p.product_name || '').slice(0, 110),
     br: String(marque || '')
+      .replace(/^[a-z]{2}:/, '')
       .trim()
       .slice(0, 60),
     k: kcal === null ? null : Math.round(kcal),

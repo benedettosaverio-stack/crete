@@ -113,7 +113,7 @@ test('Open Food Facts : réponse réduite, champs absents tolérés', () => {
   const x = reduire({
     code: 123,
     product_name: 'Soda',
-    brands: ['Marque', 'B'],
+    brands: ['xx:Marque', 'B'],
     quantity: '33 cl',
     nutriments: { energy_100g: 180, sugars_100g: 10, carbohydrates_100g: '10.6' },
     allergens_tags: ['en:milk'],
