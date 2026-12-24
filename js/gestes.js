@@ -74,12 +74,7 @@ function allerA(v) {
   afficher();
   scrollTo(0, 0);
   if (v === 'coach' && discussion.length) allerEnBas();
-  if (v === 'calendrier') centrerJour();
 }
-const centrerJour = () => {
-  if (petitEcran() && mois.slice(0, 7) === aujourdhui().slice(0, 7))
-    requestAnimationFrame(() => $('j' + mois)?.scrollIntoView({ block: 'center' }));
-};
 function deplacerSeance(d) {
   const id = ouverte,
     w = seances[id];
@@ -97,6 +92,7 @@ const ACTIONS = {
   vue: (x) => {
     pageProfil = '';
     vueRetour = '';
+    if (x === 'calendrier') mois = aujourdhui();
     allerA(x);
   },
   plan: (x) => {
@@ -104,7 +100,8 @@ const ACTIONS = {
     afficher();
   },
   aller: (x) => {
-    mois = x;
+    // On ouvre la semaine sur son premier jour d'entraînement
+    mois = [...Array(7)].map((_, i) => ajouterJours(x, i)).find((d) => seancesDuJour(d).length) || x;
     allerA('calendrier');
   },
   mois: (x) => {
@@ -112,7 +109,7 @@ const ACTIONS = {
       ? versCle(new Date(versDate(mois).getFullYear(), versDate(mois).getMonth() + +x, 1, 12))
       : aujourdhui();
     afficher();
-    +x ? scrollTo(0, 0) : centrerJour();
+    if (+x) scrollTo(0, 0);
   },
   ouvrir: ouvrirFiche,
   acte: ouvrirActivite,

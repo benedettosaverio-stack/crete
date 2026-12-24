@@ -68,8 +68,10 @@ test('une routine apparaît dans le calendrier et survit au rechargement', async
   await attendre(() => a.base.get('cfg').rout?.length === 1, 'routine enregistrée');
   await p.reload();
   await p.click('nav [data-x=calendrier]');
-  await p.click('[data-a=mois][data-x="1"]');
-  assert.ok((await p.locator('.pu', { hasText: 'Yoga' }).count()) >= 8);
+  await p.click('.bt [data-a=cmois]');
+  await p.click('[data-a=cdec][data-x="1"]');
+  assert.ok((await p.locator('.bj i').count()) >= 8, 'routine visible sur le mois');
+  await p.click('.bt [data-a=cmois]');
 });
 
 test('séance de muscu guidée : une série validée survit à une fermeture brutale', async () => {
@@ -520,6 +522,99 @@ const fausseCamera = (code) => {
     });
   }
 };
+
+test('calendrier : semaine, mois, jour choisi, rien ne déborde', async () => {
+  await p.click('nav [data-x=calendrier]');
+  assert.equal(await p.evaluate("document.querySelector('.bj .on').dataset.jour === aujourdhui()"), true);
+  assert.equal(await p.locator('.bj button').count(), 7);
+  await p.click('[data-a=cdec][data-x="1"]');
+  assert.equal(await p.evaluate('mois === ajouterJours(aujourdhui(), 7)'), true);
+  assert.equal(
+    await p.evaluate("((mois = '2027-01-31'), (moisEntier = true), decalerBande(1))"),
+    '2027-02-28',
+    'fin de mois plus courte',
+  );
+  await p.evaluate('afficher()');
+  assert.equal(await p.locator('.bj button').count(), 35);
+  for (const width of [320, 375]) {
+    await p.setViewportSize({ width, height: 700 });
+    await p.waitForTimeout(300);
+    const trop = await p.evaluate(() =>
+      [...document.querySelectorAll('main *')]
+        .filter(
+          (e) =>
+            e.getBoundingClientRect().right > innerWidth + 1 ||
+            (e.id === 'btitre' && e.scrollWidth > e.clientWidth + 1),
+        )
+        .map((e) => e.outerHTML.slice(0, 90)),
+    );
+    assert.deepEqual(trop, [], `calendrier en ${width}`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(300);
+  await p.evaluate("((moisEntier = false), ACTIONS.vue('calendrier'))");
+});
+
+test(
+  'calendrier : balayer la bande, glisser une séance au doigt',
+  { skip: MOTEUR !== 'chromium' },
+  async () => {
+    const cdp = await p.context().newCDPSession(p),
+      doigt = (type, x, y) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
+      centre = (sel) =>
+        p.evaluate((s) => {
+          const r = document.querySelector(s).getBoundingClientRect();
+          return [r.x + r.width / 2, r.y + r.height / 2];
+        }, sel);
+    const [T, id] = await p.evaluate(`(() => {
+    const d = aujourdhui(), id = 'glisse1';
+    appliquerSeances([[id, { id, d, s: 'run', t: 'À glisser', m: 30, e: [], o: '' }]]);
+    return [d, id];
+  })()`);
+    await p.evaluate("ACTIONS.vue('calendrier')");
+    await p.waitForTimeout(600);
+    // Balayage vers la gauche : semaine suivante, sans choisir un jour par erreur
+    let [x, y] = await centre('.bj button:nth-child(5)');
+    await doigt('touchStart', x, y);
+    for (let k = 1; k <= 6; k++) await doigt('touchMove', x - 20 * k, y);
+    await doigt('touchEnd');
+    assert.equal(await p.evaluate('mois === ajouterJours(aujourdhui(), 7)'), true);
+    await p.evaluate("ACTIONS.vue('calendrier')");
+    await p.waitForTimeout(600);
+    // Appui long puis dépôt sur un autre jour de la semaine
+    const vers = await p.evaluate(
+      "[...document.querySelectorAll('.bj button')].map((b) => b.dataset.jour).find((d) => d !== aujourdhui())",
+    );
+    await p.evaluate(`document.querySelector('[data-glisse="${id}"]').scrollIntoView({ block: 'center' })`);
+    await p.waitForTimeout(200);
+    [x, y] = await centre(`[data-glisse="${id}"]`);
+    const [x2, y2] = await centre(`[data-jour="${vers}"]`);
+    await doigt('touchStart', x, y);
+    await p.waitForTimeout(420);
+    assert.ok(await p.$('.fantome'), 'séance tenue');
+    for (let k = 1; k <= 8; k++) await doigt('touchMove', x + ((x2 - x) * k) / 8, y + ((y2 - y) * k) / 8);
+    assert.equal(await p.getAttribute('.bj .vise', 'data-jour'), vers);
+    await doigt('touchEnd');
+    await attendre(() => a.base.get('w/' + id)?.d === vers, 'séance déposée');
+    assert.equal(await p.$('.fantome'), null);
+    assert.equal(await p.evaluate('dialogue.open'), false, 'pas de clic parasite');
+    await p.click('#bul button');
+    await attendre(() => a.base.get('w/' + id)?.d === T, 'déplacement annulé');
+    // Un doigt qui part tout de suite fait défiler, sans rien prendre
+    await p.evaluate("ACTIONS.vue('calendrier')");
+    await p.waitForTimeout(400);
+    await p.evaluate(`document.querySelector('[data-glisse="${id}"]').scrollIntoView({ block: 'center' })`);
+    await p.waitForTimeout(200);
+    [x, y] = await centre(`[data-glisse="${id}"]`);
+    await doigt('touchStart', x, y);
+    await doigt('touchMove', x, y - 30);
+    await p.waitForTimeout(420);
+    assert.equal(await p.$('.fantome'), null);
+    await doigt('touchEnd');
+    await p.evaluate(`appliquerSeances([['${id}', null]])`);
+  },
+);
 
 test("fiche d'une séance : cibles, consignes, changement de jour", async () => {
   const id = await p.evaluate(`(() => {
