@@ -2605,8 +2605,47 @@ main .grp.detail {
 .detail p {
   margin: 0;
 }
+.detail > :is(.actions, .choix) {
+  grid-column: 1 / -1;
+}
+.detail .actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 -8px;
+}
+.detail .choix {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.detail .choix button {
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 16px;
+  border-radius: 14px;
+  background: light-dark(#fff, #37245a);
+  color: var(--ink);
+  text-align: left;
+}
+.detail .choix small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 500;
+}
+main .grp.reste {
+  padding: 16px;
+  margin-top: 12px;
+}
+.reste p {
+  margin: 4px 0 0;
+}
+.reste .go {
+  width: 100%;
+  min-height: 54px;
+}
 .detail button {
-  justify-self: end;
   background: none;
   box-shadow: none;
   border: 0;

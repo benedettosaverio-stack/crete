@@ -332,7 +332,8 @@ test('prépa course et muscu : muscu entière, courses personnalisées, puis san
     c.mu = { ...MUSCU_DEFAUT, duree: 60 };
     c.rout = [];
   }), allerA('prepa'), ACTIONS.plan('prepa')`);
-  await p.click('[data-a=generer]');
+  if (!(await p.$('.reste [data-a=generer]'))) await p.click('[data-a=reecrire]');
+  await p.click('[data-a=generer] >> nth=-1');
   await p.waitForSelector('[data-a=accepter]');
   const l = await p.evaluate(
     'prepa.l.map((w) => ({ s: w.s, t: w.t, o: w.o, m: minutesSeance(w), x: (w.x || []).length }))',
@@ -346,12 +347,38 @@ test('prépa course et muscu : muscu entière, courses personnalisées, puis san
   await p.click('[data-a=jeter]');
   // IA en panne : la prépa calculée reste utilisable
   await p.route('**/api/coach', (r) => r.fulfill({ status: 402, body: '{"code":"credit"}' }));
-  await p.click('[data-a=generer]');
+  if (!(await p.$('.reste [data-a=generer]'))) await p.click('[data-a=reecrire]');
+  await p.click('[data-a=generer] >> nth=-1');
   await p.waitForSelector('[data-a=accepter]');
   assert.match(await p.innerText('#vue'), /construit cette prépa seule/);
   assert.ok((await p.evaluate('prepa.l.length')) >= l.length - 1);
   await p.click('[data-a=jeter]');
   await p.unroute('**/api/coach');
+});
+
+test("Plan : créer n'est proposé que s'il manque des séances", async () => {
+  const garde = await p.evaluate('structuredClone(seances)');
+  const bloc = () => p.evaluate("document.querySelector('.reste')?.innerText || ''");
+  await p.evaluate("seances = {}; recalculer(); allerA('prepa')");
+  assert.match(await bloc(), /Créer ma prépa/);
+  await p.evaluate(`saison().forEach((x, i) => {
+    const d = ajouterJours(x.d, 6);
+    seances['t' + i] = { id: 't' + i, d, s: 'run', t: 'Footing', m: 40 };
+  }); recalculer(); allerA('prepa')`);
+  assert.equal(await bloc(), '');
+  await p.click('[data-a=sem][data-x="2"]');
+  await p.click('[data-a=reecrire]');
+  assert.match(await p.innerText('.choix'), /Cette semaine seulement\s+1 séance à remplacer/);
+  await p.click('.choix [data-a=generer] >> nth=0');
+  await p.waitForSelector('[data-a=accepter]');
+  assert.deepEqual(
+    await p.evaluate('[prepa.sem.length, prepa.sem[0].d === saison()[2].d, seancesRemplacees().join()]'),
+    [1, true, 't2'],
+  );
+  await p.click('[data-a=jeter]');
+  await p.evaluate("delete seances.t3; delete seances.t4; recalculer(); allerA('prepa')");
+  assert.match(await bloc(), /Encore 2 semaines à écrire/);
+  await p.evaluate((g) => ((seances = g), recalculer(), afficher()), garde);
 });
 
 test('réglages au doigt : disponibilités, muscu, matériel', async () => {

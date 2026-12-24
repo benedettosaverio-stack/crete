@@ -83,7 +83,33 @@ function frisePrepa(Z) {
         : []),
     ].join(', ');
   return `<section class="sec"><div class="tt"><h2>Ta prépa</h2><span class="mut">${n} semaine${n > 1 ? 's' : ''}</span></div><div class="frise"><svg viewBox="0 0 ${L} ${sol + 42}" ${L > 343 ? `style="width:${L}px"` : ''} role="group" aria-label="Temps d'entraînement par semaine">${barres}${bandes}</svg></div>
-  <div class="grp detail"><div><b>${c.d === lu ? 'Cette semaine' : 'Semaine du ' + dateLisible(c.d, { day: 'numeric', month: 'long' })}</b><span class="mut">${c.ph}${legere(c, semaineChoisie) ? ', semaine légère' : ''}</span></div><div class="big">${dureeLisible(c.m)}</div><p>${c.ecrite ? detail : 'Durée visée, séances pas encore écrites'}</p>${c.ecrite ? `<button data-a="aller" data-x="${c.d}">Voir les séances</button>` : ''}</div></section>`;
+  <div class="grp detail"><div><b>${c.d === lu ? 'Cette semaine' : 'Semaine du ' + dateLisible(c.d, { day: 'numeric', month: 'long' })}</b><span class="mut">${c.ph}${legere(c, semaineChoisie) ? ', semaine légère' : ''}</span></div><div class="big">${dureeLisible(c.m)}</div><p>${c.ecrite ? detail : 'Durée visée, séances pas encore écrites'}</p><div class="actions">${c.ecrite ? `<button data-a="aller" data-x="${c.d}">Voir les séances</button>` : ''}<button data-a="reecrire" aria-expanded="${reecriture}">${reecriture ? 'Annuler' : c.ecrite ? 'Réécrire' : 'Écrire'}</button></div>${reecriture ? choixReecriture(S, c) : ''}</div>${resteAEcrire(S)}</section>`;
+}
+// Réécrire part de la semaine touchée sur la frise : elle seule, ou toute la suite
+function choixReecriture(S, c) {
+  const suite = S.filter((x) => x.d >= c.d && x.d <= c.but.d),
+    T = aujourdhui(),
+    remplacees = (l) => {
+      const n = l.flatMap((x) => x.l).filter((w) => w.d >= T && !w.rt && !w.fait && !w.act).length;
+      return n ? `${n} séance${n > 1 ? 's' : ''} à remplacer` : 'Rien à remplacer';
+    },
+    choix = (nb, titre, l) =>
+      `<button data-a="generer" data-x="${c.d}|${nb}"><span>${titre}<small>${remplacees(l)}</small></span></button>`;
+  return `<div class="choix">${choix(1, 'Cette semaine seulement', [c])}${suite.length > 1 ? choix(0, `Les ${suite.length} semaines jusqu'à l'objectif`, suite) : ''}<p class="mut sm">Tu relis tout avant que ton calendrier change.</p></div>`;
+}
+// Proposé seulement s'il manque des séances : une prépa déjà écrite n'a pas besoin d'être créée
+function resteAEcrire(S) {
+  const T = aujourdhui(),
+    commencee = S.some((x) => x.l.some((w) => w.d >= T && !w.rt && w.s !== 'comp')),
+    vide = (x) => !x.l.some((w) => !w.rt),
+    i = commencee ? S.findIndex(vide) : 0;
+  if (i < 0) return '';
+  const debut = S[i],
+    suite = S.slice(i).filter((x) => x.d <= debut.but.d),
+    fin = commencee ? suite.findIndex((x) => !vide(x)) : -1,
+    n = fin < 0 ? suite.length : fin,
+    semaines = n > 1 ? `${n} semaines` : 'une semaine';
+  return `<div class="grp reste"><b>${commencee ? `Encore ${semaines} à écrire` : 'Ta prépa reste à écrire'}</b><p class="mut">${commencee ? `À partir du ${dateLisible(debut.d, { day: 'numeric', month: 'long' })}.` : `Ton coach prépare ${n > 1 ? `les ${n} semaines` : 'la semaine'} jusqu'à ton objectif.`} Tu relis avant que ton calendrier change.</p><div class="act"><button class="go" data-a="generer" data-x="${debut.d}|${fin < 0 ? 0 : n}">${commencee ? 'Écrire la suite' : 'Créer ma prépa'}</button></div></div>`;
 }
 function vueMaPrepa() {
   const Z = saison(),
@@ -92,28 +118,8 @@ function vueMaPrepa() {
     fu = G.filter((g) => g.d >= T),
     pa = G.filter((g) => g.d < T);
   semaineChoisie = Math.min(semaineChoisie, Math.max(0, Z.length - 1));
-  const vides = Z.filter(
-    (x) =>
-      !Object.values(seances).some((w) => !w.rt && w.d >= x.d && w.d <= ajouterJours(x.d, 6) && w.d >= T),
-  );
-  if (!Z.some((x) => x.d === debutPrepa)) debutPrepa = (vides[0] || Z[0])?.d || '';
   return `<div class="tt"><h2>Objectifs</h2><button data-a="but">Ajouter</button></div>${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}, priorité ${g.pr}${g.o ? '. ' + echapper(g.o) : ''}</span></span></button>`).join('') || '<p class="mut">Ajoute une course, un match ou un cap : ta prépa se construit autour.</p>'}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
- ${Z.length ? frisePrepa(Z) : ''}
- <section class="sec"><h2>Écrire les séances</h2>${
-   Z.length
-     ? `<p class="mut" style="margin:6px 0 14px">Ton coach écrit toute la prépa, jusqu'à ton objectif. Tu relis avant que quoi que ce soit change, et tu peux réécrire la suite quand tu veux, selon ce que tu as vraiment fait.</p><div class="gri"><label>À partir de<select id="gend" data-c="gend">${Z.slice(
-         0,
-         60,
-       )
-         .map(
-           (x) =>
-             `<option value="${x.d}" ${x.d === debutPrepa ? 'selected' : ''}>${x.d === lundi(T) ? 'Cette semaine' : dateLisible(x.d, { day: 'numeric', month: 'long', year: 'numeric' })}</option>`,
-         )
-         .join(
-           '',
-         )}</select></label><label>Durée<select id="genn" data-c="genn">${[0, 1, 2, 4, 8].map((n) => `<option value="${n}" ${n === nbSemaines ? 'selected' : ''}>${n ? n + ' semaine' + (n > 1 ? 's' : '') : "Jusqu'à l'objectif"}</option>`).join('')}</select></label></div><div class="act"><button class="go" data-a="generer" style="flex:1 1 240px;min-height:54px">Créer ma prépa</button></div>`
-     : '<p class="mut" style="margin-top:6px">Il faut au moins un objectif de priorité A à venir.</p>'
- }</section>
+ ${Z.length ? frisePrepa(Z) : '<p class="mut" style="margin-top:14px">Pour construire ta prépa, il faut au moins un objectif de priorité A à venir.</p>'}
  <section class="sec"><h2>Tes critères</h2><p class="mut sm" style="margin-top:4px">Ton coach ne sort pas de ce cadre.</p><div class="li ico">${['dispo', 'muscu', 'sante', 'seuils'].map(lignePage).join('')}</div></section>`;
 }
 function vueRelecture() {

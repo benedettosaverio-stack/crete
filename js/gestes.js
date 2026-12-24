@@ -67,6 +67,7 @@ function barreDuBas() {
 }
 function allerA(v) {
   vue = v;
+  reecriture = false;
   try {
     history.replaceState(null, '', '#' + v);
   } catch {}
@@ -187,6 +188,7 @@ const ACTIONS = {
     $('lvol').textContent = x;
   },
   sem: (x) => {
+    reecriture = false;
     semaineChoisie = +x;
     afficher();
   },
@@ -204,9 +206,19 @@ const ACTIONS = {
       }),
     );
   },
-  generer: () => {
+  reecrire: () => {
+    reecriture = !reecriture;
+    afficher();
+  },
+  // Sans précision (« Relancer »), on reprend la même période
+  generer: (x) => {
+    if (x) {
+      const [debut, nb] = x.split('|');
+      periodePrepa = [debut, +nb];
+    }
     prepa = null;
-    ecrirePrepa(debutPrepa, nbSemaines);
+    reecriture = false;
+    ecrirePrepa(...periodePrepa);
     scrollTo(0, 0);
   },
   stop: () => prepa?.ctl.abort(),
@@ -359,12 +371,6 @@ document.addEventListener('change', (e) => {
       majConfig((c) => {
         c.gen.aut = listeSports(v);
       });
-      break;
-    case 'gend':
-      debutPrepa = v;
-      break;
-    case 'genn':
-      nbSemaines = +v;
       break;
     case 'p': {
       let n = v;
