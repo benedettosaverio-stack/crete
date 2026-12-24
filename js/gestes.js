@@ -32,6 +32,7 @@ function afficher() {
       : {
           jour: vueAujourdhui,
           calendrier: vueCalendrier,
+          nutrition: vueNutrition,
           forme: vueProgres,
           prepa: vuePlan,
           coach: vueCoach,

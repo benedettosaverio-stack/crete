@@ -443,6 +443,155 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
   await p.waitForSelector('#titre');
 });
 
+// Dessine un code-barres EAN-13 et le fait passer pour l'image de l'appareil photo
+const fausseCamera = (code) => {
+  const L = [
+      '0001101',
+      '0011001',
+      '0010011',
+      '0111101',
+      '0100011',
+      '0110001',
+      '0101111',
+      '0111011',
+      '0110111',
+      '0001011',
+    ],
+    P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'],
+    inv = (b) => [...b].map((x) => 1 - x).join(''),
+    d = [...code].map(Number);
+  const bits =
+    '101' +
+    d
+      .slice(1, 7)
+      .map((x, i) => (P[d[0]][i] === 'L' ? L[x] : [...inv(L[x])].reverse().join('')))
+      .join('') +
+    '01010' +
+    d
+      .slice(7)
+      .map((x) => inv(L[x]))
+      .join('') +
+    '101';
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 480;
+  const x = c.getContext('2d');
+  const dessiner = () => {
+    x.fillStyle = '#eee';
+    x.fillRect(0, 0, 640, 480);
+    x.fillStyle = '#111';
+    [...bits].forEach((b, i) => b === '1' && x.fillRect(130 + i * 4, 170, 4, 140));
+  };
+  dessiner();
+  window.__image = () => x.getImageData(0, 0, 640, 480);
+  if (c.captureStream) {
+    setInterval(dessiner, 60);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => c.captureStream(15) },
+    });
+  }
+};
+
+test('nutrition : objectif, recherche, quantité, modification, annulation', async () => {
+  await p.evaluate("allerA('nutrition')");
+  await p.fill('#p-poids', '80');
+  await p.press('#p-poids', 'Tab');
+  await p.fill('#p-taille', '178');
+  await p.press('#p-taille', 'Tab');
+  await p.click('[data-a=nreg][data-x="sx|h"]');
+  await p.click('[data-a=nreg][data-x="but|garder"]');
+  await p.click('[data-a=ncreer]');
+  await attendre(() => a.base.get('cfg').nut?.base > 1500, 'objectif enregistré');
+  await p.click('.rep_ [data-a=nplus][data-x=midi]');
+  await p.fill('#nq', 'banane');
+  await p.click('#nl [data-a=nchoix] >> nth=0');
+  await p.click('[data-a=nport][data-x="120"]');
+  await p.click('[data-a=nq][data-x="10"]');
+  await p.click('[data-a=ngarder]');
+  const jour = await p.evaluate('aujourdhui()');
+  await attendre(() => a.base.get('n/' + jour)?.r[0]?.q === 130, 'banane notée');
+  assert.equal(a.base.get('n/' + jour).r[0].m, 'midi');
+  assert.match(await p.textContent('.nh'), /restantes/);
+  // Modifier, retirer, annuler
+  await p.click('[data-a=nmodif]');
+  await p.fill('#nqt', '90,5');
+  await p.click('[data-a=ngarder]');
+  await attendre(() => a.base.get('n/' + jour).r[0].q === 90.5, 'quantité modifiée');
+  await p.click('[data-a=nmodif]');
+  await p.click('[data-a=nsup]');
+  await attendre(() => !a.base.has('n/' + jour), 'retirée');
+  await p.click('#bul button');
+  await attendre(() => a.base.get('n/' + jour)?.r.length === 1, 'annulée');
+});
+
+test('nutrition : le lecteur reconnaît un code-barres', async () => {
+  await p.evaluate(fausseCamera, '3017620422003');
+  assert.equal(await p.evaluate('lireCodeBarres(window.__image())'), '3017620422003');
+});
+
+test('nutrition : scanner un produit, avec alerte allergie', { skip: MOTEUR !== 'chromium' }, async () => {
+  await p.evaluate("majConfig((c) => (c.nut.al = ['noisette']))");
+  await p.evaluate("allerA('nutrition')");
+  await p.click('main [data-a=nscan]');
+  await p.waitForSelector('.alerte');
+  assert.match(await p.textContent('.alerte'), /Contient : noisette/);
+  assert.equal(await p.evaluate('camera'), null, 'caméra éteinte après lecture');
+  await p.click('[data-a=ngarder]');
+  const jour = await p.evaluate('aujourdhui()');
+  await attendre(
+    () => a.base.get('n/' + jour).r.some((x) => x.c === '3017620422003' && x.q === 25),
+    'produit noté',
+  );
+  // Produit inconnu : on le crée depuis l'étiquette
+  await p.click('main [data-a=nscan]');
+  await p.evaluate("arreterCamera(); codeTrouve('4000000000006')");
+  await p.waitForSelector('#nc-n');
+  await p.fill('#nc-n', 'Compote maison');
+  await p.click('[data-a=ncree]');
+  assert.match(await p.textContent('dialog [role=alert]'), /calories/);
+  await p.fill('#nc-k', '60');
+  await p.fill('#nc-g', '14,5');
+  await p.click('[data-a=ncree]');
+  await p.click('[data-a=ngarder]');
+  await attendre(
+    () => a.base.get('n/' + jour).r.some((x) => x.c === '4000000000006' && x.g === 14.5),
+    'produit créé',
+  );
+});
+
+test('nutrition : décrire un repas, rien ne déborde', async () => {
+  await p.evaluate("allerA('nutrition')");
+  await p.click('main [data-a=ndecrire]');
+  await p.fill('#niat', '150 g de riz et 2 œufs');
+  await p.click('[data-a=nia]');
+  await p.click('[data-a=niaq][data-x="0|10"]');
+  await p.click('[data-a=niaok]');
+  const jour = await p.evaluate('aujourdhui()');
+  await attendre(() => a.base.get('n/' + jour).r.some((x) => x.ia && x.q === 160), 'repas estimé');
+  assert.equal(a.demandesRepas.at(-1).texte, '150 g de riz et 2 œufs');
+  const trop = () =>
+    p.evaluate(() =>
+      [...document.querySelectorAll(document.querySelector('dialog[open]') ? 'dialog *' : 'main *, nav *')]
+        .filter((e) => !e.closest('.chips, .cam'))
+        .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+        .map((e) => e.outerHTML.slice(0, 90)),
+    );
+  for (const l of [320, 375]) {
+    await p.setViewportSize({ width: l, height: 720 });
+    await p.evaluate("allerA('nutrition')");
+    assert.deepEqual(await trop(), [], `journal en ${l}`);
+    await p.evaluate("ACTIONS.pg('nutri')");
+    assert.deepEqual(await trop(), [], `réglages en ${l}`);
+    await p.evaluate("allerA('nutrition'); ACTIONS.nplus('soir')");
+    assert.deepEqual(await trop(), [], `ajout en ${l}`);
+    await p.click('#nl [data-a=nchoix] >> nth=0');
+    assert.deepEqual(await trop(), [], `quantité en ${l}`);
+    await p.evaluate('dialogue.close()');
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+});
+
 test('un plantage est signalé, sans donnée personnelle', async () => {
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(a.bugs, []);

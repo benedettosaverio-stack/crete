@@ -187,6 +187,29 @@ const CRETE = { sb, session: null };
     if (!fin) throw { code: 'coupe' };
     return { t, outils: outils.filter(Boolean), fin };
   }
+  // Appel simple à nos services (aliments, repas) : sans corps, c'est une lecture
+  CRETE.api = async (url, corps) => {
+    const {
+      data: { session },
+    } = await sb.auth.getSession();
+    if (!session) throw { code: 'connexion' };
+    let r;
+    try {
+      r = await fetch(url, {
+        method: corps ? 'POST' : 'GET',
+        headers: {
+          Authorization: 'Bearer ' + session.access_token,
+          ...(corps ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: corps && JSON.stringify(corps),
+      });
+    } catch {
+      throw { code: 'reseau' };
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.code || 'indisponible' };
+    return j;
+  };
   async function sample(q, o = {}) {
     const m = typeof q === 'string' ? [{ role: 'user', content: q }] : q.map((x) => ({ ...x }));
     let tout = '';

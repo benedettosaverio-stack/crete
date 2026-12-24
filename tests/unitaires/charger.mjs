@@ -28,7 +28,7 @@ export function charger(maintenant = '2027-01-06T10:00:00') {
     'const ACTIONS = {}, ICONES = {}; let vue = "jour"; const afficher = () => {}, bulle = () => {}, bandeauInfo = () => {}, signalerBug = () => {};',
     ctx,
   );
-  for (const f of ['moteur', 'coach', 'muscu', 'routines', 'ossature'])
+  for (const f of ['moteur', 'coach', 'muscu', 'routines', 'ossature', 'aliments'])
     vm.runInContext(readFileSync(new URL(`../../js/${f}.js`, import.meta.url), 'utf8'), ctx, {
       filename: f + '.js',
     });

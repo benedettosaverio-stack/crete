@@ -14,6 +14,8 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
   '.webmanifest': 'application/manifest+json',
 };
 const entetes = JSON.parse(readFileSync('vercel.json')).headers.find((h) => h.source === '/(.*)').headers;
@@ -106,6 +108,47 @@ export async function ouvrirAppli() {
     return rep(404);
   });
 
+  // Open Food Facts et l'estimation d'un repas, simulés
+  await ctx.route('**/api/aliments?**', (r) => {
+    const u = new URL(r.request().url()).searchParams,
+      biscuit = {
+        c: '3017620422003',
+        n: 'Biscuits fourrés',
+        br: 'Marque',
+        k: 480,
+        p: 6,
+        g: 65,
+        l: 21,
+        f: 3,
+        po: 25,
+        u: 'g',
+        al: ['en:nuts', 'en:gluten'],
+        tr: [],
+        ing: 'farine, sucre, noisettes',
+      },
+      ok = u.get('code') ? u.get('code') === biscuit.c : true;
+    return r.fulfill({
+      status: ok ? 200 : 404,
+      contentType: 'application/json',
+      body: JSON.stringify(ok ? { l: [biscuit] } : { code: 'inconnu' }),
+    });
+  });
+  const demandesRepas = [];
+  await ctx.route('**/api/repas', (r) => {
+    demandesRepas.push(r.request().postDataJSON());
+    return r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        aliments: [
+          { n: 'Riz blanc cuit', q: 150, k: 150, p: 3, g: 32, l: 0.6, f: 1 },
+          { n: 'Oeuf dur', q: 110, k: 134, p: 13, g: 1, l: 9, f: 0 },
+        ],
+        note: '',
+      }),
+    });
+  });
+
   // L'IA répond un footing sur chaque date autorisée, ou propose une routine dans la discussion
   await ctx.route('**/api/coach', (r) => {
     const d = r.request().postDataJSON(),
@@ -167,7 +210,15 @@ export async function ouvrirAppli() {
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && erreurs.push(m.text()));
   await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
-  return { page, base, demandesIA, bugs, erreurs, fermer: async () => (await nav.close(), serveur.close()) };
+  return {
+    page,
+    base,
+    demandesIA,
+    demandesRepas,
+    bugs,
+    erreurs,
+    fermer: async () => (await nav.close(), serveur.close()),
+  };
 }
 
 /** Crée un compte puis répond au questionnaire. `reponses` associe un nom de question à une action. */

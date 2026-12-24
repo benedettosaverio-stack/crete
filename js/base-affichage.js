@@ -1,5 +1,11 @@
 // Icônes, petits composants et outils communs à toutes les vues.
 const ICONES = {
+  nutrition:
+    '<path d="M12 7c-2-2-7-1.500-7 4.500C5 16 8 21 10 21c1 0 1.300-.6 2-.6s1 .6 2 .6c2 0 5-5 5-9.500C19 5.500 14 5 12 7zM12 7c0-2.500 1-4 3-4.500"/>',
+  scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M16.500 9v6"/>',
+  photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.200 3.200 0 1 0 .01 0"/>',
+  crayon: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  loupe: '<path d="M11 5a6 6 0 1 0 .01 0M15.500 15.500 20 20"/>',
   run: '<path d="M14 5a1.6 1.6 0 1 0 .01 0M5 12l4-3 4 1 2 3h4M13 10l-3 5 4 3v4M10 15l-2 3H4"/>',
   bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.500 7.500M9 9l3 7.500 3-7.500M14 6h2.500"/>',
   swim: '<path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18M4 13l6-5 4 5M17.500 9.500a1.700 1.700 0 1 0 .01 0"/>',
@@ -19,8 +25,9 @@ const ICONES = {
 const icone = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg>`,
   $ = (i) => document.getElementById(i),
   ONGLETS = {
-    jour: "Aujourd'hui",
+    jour: 'Accueil',
     calendrier: 'Calendrier',
+    nutrition: 'Nutrition',
     prepa: 'Plan',
     forme: 'Progrès',
     coach: 'Coach',

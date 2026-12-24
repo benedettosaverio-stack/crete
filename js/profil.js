@@ -28,12 +28,14 @@ const PAGES_PROFIL = {
   dispo: ['Disponibilités et volume', 'calendrier'],
   muscu: ['Muscu', 'force'],
   sante: ['Santé et matériel', 'calme'],
+  nutri: ['Nutrition', 'nutrition'],
   activites: ['Importer mes activités', 'fichier'],
   bugs: ['Bugs signalés', 'autre'],
   compte: ['Compte et confidentialité', 'cle'],
 };
 const resumePage = (k) =>
   ({
+    nutri: () => (config.nut ? kcalLisible(config.nut.base) + ' kcal un jour sans sport' : 'À régler'),
     seuils: () => allure(config.p.pace) + '/km, FTP ' + config.p.ftp + ' W, FC max ' + config.p.max,
     dispo: () => dureeLisible(config.dispo.reduce((a, x) => a + x.m, 0)) + ' max par semaine',
     muscu: () =>
@@ -64,6 +66,7 @@ const CONTENU_PAGES = {
   dispo: () => pageDispo(),
   muscu: () => pageMuscu(),
   sante: () => pageSante(),
+  nutri: () => pageNutri(),
   activites: () =>
     `<p>${toutesActivites().length} importée${toutesActivites().length > 1 ? 's' : ''}. Elles se rattachent toutes seules aux séances du même jour.</p><p class="mut sm" style="max-width:66ch;margin-top:8px">Exporte ta séance depuis Garmin Connect, Strava ou Coros en .tcx ou .gpx, puis choisis le fichier. La charge vient de la puissance à vélo si elle existe, de la FC moyenne sinon, et la muscu compte 33 points par heure.</p><label class="fich" for="fic" role="button" tabindex="0">Importer des fichiers</label>`,
   bugs: () => pageBugs(),
@@ -221,6 +224,7 @@ Object.assign(ACTIONS, {
         profil: config,
         seances: reelles,
         activites,
+        repas,
         discussion,
         photo,
       };

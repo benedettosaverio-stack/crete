@@ -721,4 +721,14 @@ async function brancher() {
       }),
     err,
   );
+  // Le journal alimentaire n'est pas attendu pour ouvrir l'appli
+  db.collection(racine + '/n').onSnapshot(
+    (s) =>
+      recu(5, () => {
+        repas = {};
+        for (const x of s.docs) if (estDate(x.id)) repas[x.id] = (x.data().r || []).map((a) => ({ ...a }));
+        if (pret) afficher();
+      }),
+    err,
+  );
 }

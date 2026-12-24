@@ -10,10 +10,12 @@ Les scripts de `js/` sont chargés dans l'ordre d'`index.html` et partagent leur
 - **Gestes** : `gestes.js`. Un bouton `data-a="nom"` appelle `ACTIONS.nom(data-x)`. Un champ `data-c="nom"` est traité dans l'écouteur `change`.
 - **Liens extérieurs** : `pont.js` (Supabase et IA), `compte.js` (connexion), `bugs.js` (journal des erreurs), `import.js` (.tcx, .gpx).
 
+- **Nutrition** : `aliments.js` (calculs, objectif, recherche, allergènes), `scan.js` (code-barres, zxing dans `tiers/`), `nutrition.js` (écrans). `api/aliments.js` interroge Open Food Facts, `api/repas.js` fait estimer un repas par l'IA. `donnees/aliments.json` vient de la table Ciqual 2025 (`outils/ciqual.mjs`).
+
 ## Données
 
 Table `carnet` : une ligne par document, protégée par compte (RLS).
-`cfg` profil, objectifs et routines ; `w/<id>` séance ; `a/<mois>` activités importées ; `x/chat` discussion ; `x/photo` photo.
+`cfg` profil, objectifs et routines ; `w/<id>` séance ; `a/<mois>` activités importées ; `n/<date>` repas du jour ; `x/chat` discussion ; `x/photo` photo.
 
 Une séance : `d` date, `h` heure, `s` sport, `sn` nom du sport libre, `t` titre, `m` minutes, `o` consignes, `e` étapes, `x` exercices, `fait` réalisé, `rpe` effort, `rt` et `rd` routine et date d'origine.
 Une étape : `n` nom, `r` répétitions, `m` minutes, `p` % du seuil, `rm` et `rp` récupération.
