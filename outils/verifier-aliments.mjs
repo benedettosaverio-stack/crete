@@ -8,7 +8,9 @@ assert.equal(p.statut, 200);
 const x = p.corps.l[0];
 assert.ok(x.k > 450 && x.k < 650 && x.l > 20, 'valeurs du produit');
 assert.ok(x.al.includes('en:nuts'), 'allergènes du produit');
-assert.equal((await interroger({ code: '2000000000008' })).statut, 404);
+const inconnu = await interroger({ code: '99999999999994' });
+console.log('inconnu', JSON.stringify(inconnu).slice(0, 300));
+assert.equal(inconnu.statut, 404);
 
 const s = await interroger({ q: 'skyr nature' });
 console.log(
