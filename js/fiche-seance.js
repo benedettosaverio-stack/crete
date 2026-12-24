@@ -61,7 +61,7 @@ function ouvrirObjectif(id) {
   )
     .map((s) => `<option value="${s}">`)
     .join('')}</datalist></label><label>Priorité<select id="gp">${[
-    ['A', 'A, toute la saison pour lui'],
+    ['A', 'A, toute la prépa pour lui'],
     ['B', 'B, important, léger allègement'],
     ['C', "C, course d'entraînement"],
   ]

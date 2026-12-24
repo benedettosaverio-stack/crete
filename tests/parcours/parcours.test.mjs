@@ -414,6 +414,21 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
   assert.equal(await p.locator('.sm_').count(), 4);
   await p.locator('.sm_').nth(1).click();
   assert.match(await p.textContent('.rt_'), /1 séance, 40 min/);
+  // Plan : la frise montre les séances écrites, et rien n'est coupé
+  await p.evaluate("allerA('prepa')");
+  assert.equal(await p.locator('.sp_').count(), 4);
+  await p.locator('.sp_').nth(1).click();
+  assert.match(await p.textContent('.detail'), /40 min.*1 course/s);
+  assert.ok(
+    await p.evaluate(() => {
+      const c = document.querySelector('.frise').getBoundingClientRect();
+      return [...document.querySelectorAll('.sp_')].every((e) => {
+        const r = e.getBoundingClientRect();
+        return r.left >= c.left - 1 && r.right <= c.right + 1;
+      });
+    }),
+  );
+  await p.evaluate("allerA('jour')");
   // Rien n'a été enregistré : recharger remet le carnet d'origine
   await p.reload();
   await p.waitForSelector('#titre');

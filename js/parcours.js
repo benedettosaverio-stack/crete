@@ -541,7 +541,7 @@ function vueConstruction() {
   if (p.etat === 'cours') {
     const et = [
       ['Tes seuils et tes zones', 1],
-      ['Ta saison, ' + Z.length + ' semaines', 1],
+      ['Ta prépa, ' + Z.length + ' semaines', 1],
       ...p.sem.map((s, i) => ['Semaine du ' + dateLisible(s.d, { day: 'numeric', month: 'long' }), p.n > i]),
     ];
     return `<div class="ob acc"><div class="obc"><h1>Ton coach écrit ton plan</h1><p>Garde la page ouverte, il réfléchit à chaque séance.</p><ul class="cons">${et.map(([t, f]) => `<li class="${f ? 'f' : ''}">${icone(f ? 'forme' : 'autre')}${echapper(t)}<span>${f ? 'prêt' : '…'}</span></li>`).join('')}</ul></div><div class="sc">${dessinerEscalier(0.35 + (0.6 * p.n) / p.sem.length)}</div></div>`;

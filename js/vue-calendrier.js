@@ -14,7 +14,7 @@ function vueCalendrier() {
   for (let l = d0; l <= fin; l = ajouterJours(l, 7)) {
     const b = bilanPeriode(l),
       z = Z[l];
-    const res = `<div class="res" style="--o:1"><b>${dureeLisible(b.fm || b.pm)}</b><span>${b.fm && b.pm ? 'sur ' + dureeLisible(b.pm) + ' prévues' : b.fm ? 'faites' : b.pm ? 'prévues' : ''}</span><span>charge ${Math.round(b.ft || b.pt)}</span>${z ? `<span class="mut">${z.ph}${z.t === 'Charge' || z.t === z.ph ? '' : ', ' + z.t.toLowerCase()}, cible ${dureeLisible(z.h * 60)}</span>` : ''}</div>`;
+    const res = `<div class="res" style="--o:1"><b>${dureeLisible(b.fm || b.pm)}</b><span>${b.fm && b.pm ? 'sur ' + dureeLisible(b.pm) + ' prévues' : b.fm ? 'faites' : b.pm ? 'prévues' : ''}</span><span>charge ${Math.round(b.ft || b.pt)}</span>${z ? `<span class="mut">${z.ph}${b.pm || b.fm ? '' : (z.t === 'Charge' || z.t === z.ph ? '' : ', ' + z.t.toLowerCase()) + ', cible ' + dureeLisible(z.h * 60)}</span>` : ''}</div>`;
     const js = JOURS_COURTS.map((n, i) => {
       const d = ajouterJours(l, i),
         j = journee(d),

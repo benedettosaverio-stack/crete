@@ -1,4 +1,4 @@
-// Écran Plan : objectifs, saison, écriture et relecture de la prépa.
+// Écran Plan : objectifs, frise de la prépa, écriture et relecture de la prépa.
 const ongletsPlan = () =>
   `<div class="seg" role="tablist">${[
     ['prepa', 'Ma prépa'],
@@ -22,6 +22,69 @@ const COULEURS_PHASE = {
 function vuePlan() {
   return ongletsPlan() + (plan === 'routines' ? vueRoutines() : prepa ? vueRelecture() : vueMaPrepa());
 }
+// Une semaine de la prépa : ce qui est vraiment au calendrier, sinon la durée visée
+function semainePrepa(x) {
+  const l = [...Array(7)].flatMap((_, k) => seancesDuJour(ajouterJours(x.d, k)));
+  return {
+    ...x,
+    l,
+    ecrite: l.length > 0,
+    m: l.length ? l.reduce((a, w) => a + minutesSeance(w), 0) : x.h * 60,
+  };
+}
+function frisePrepa(Z) {
+  const S = Z.map(semainePrepa),
+    lu = lundi(aujourdhui()),
+    c = S[semaineChoisie],
+    n = S.length,
+    L = Math.max(343, n * 22),
+    pas = L / n,
+    p = Math.min(9, pas * 0.26),
+    l = Math.min(44, pas - p - 3),
+    sol = 176,
+    haut = 122,
+    max = Math.max(60, ...S.map((x) => x.m)),
+    // Légère : nettement moins que la semaine d'avant, d'après les séances écrites
+    legere = (x, i) => (x.ecrite && S[i - 1]?.ecrite ? x.m < S[i - 1].m * 0.9 : !x.ecrite && x.t === 'Récup');
+  const phases = [];
+  S.forEach((x, i) => (phases.at(-1)?.ph === x.ph ? phases.at(-1).n++ : phases.push({ ph: x.ph, i, n: 1 })));
+  const couleur = (ph) => COULEURS_PHASE[ph].slice(2);
+  const barres = S.map((x, i) => {
+    const X = i * pas + (pas - l - p) / 2,
+      h = Math.max(6, (x.m / max) * haut),
+      cx = X + l / 2 + p / 2,
+      y = sol - h - p * 0.35;
+    return `<g class="sp_" data-a="sem" data-x="${i}" role="button" tabindex="0" aria-pressed="${x === c}" aria-label="Semaine du ${dateLisible(x.d, { day: 'numeric', month: 'long' })}, ${x.ph}, ${dureeLisible(x.m)}">${x === c ? `<rect class="sel" x="${i * pas}" y="0" width="${pas}" height="${sol + 8}" rx="9"/>` : `<rect x="${i * pas}" y="0" width="${pas}" height="${sol + 8}" fill="transparent"/>`}<g ${x.ecrite ? '' : 'opacity=".4"'}>${blocSport(X, sol, l, h, p, couleur(x.ph))}</g>${x.g && x.ph === 'Jour J' ? `<path d="M${cx},${y}v-26" stroke="currentColor" stroke-width="2.500"/><path d="M${cx + 1},${y - 26}l-15,5.500 15,5.500z" fill="var(--pink)"/>` : ''}</g>`;
+  }).join('');
+  const bandes = phases
+    .map(({ ph, i, n: k }) => {
+      const a = i * pas + 2,
+        w = k * pas - 4;
+      return `<rect x="${a}" y="${sol + 16}" width="${w}" height="4" rx="2" fill="var(${COULEURS_PHASE[ph]})"/>${w > ph.length * 6.6 ? `<text x="${a + w / 2}" y="${sol + 37}" text-anchor="middle">${ph}</text>` : ''}`;
+    })
+    .join('');
+  const compte = [
+      ['run', 'course'],
+      ['force', 'muscu'],
+      ['bike', 'vélo'],
+      ['swim', 'natation'],
+    ]
+      .map(([k, nom]) => [c.l.filter((w) => w.s === k).length, nom])
+      .filter(([k]) => k),
+    reste = c.l.length - compte.reduce((a, [k]) => a + k, 0),
+    detail = [
+      ...compte.map(([k, nom]) => `${k} ${nom}${k > 1 ? 's' : ''}`),
+      ...(reste
+        ? [
+            c.l.some((w) => w.s === 'comp') && reste === 1
+              ? 'la course'
+              : reste + ' autre' + (reste > 1 ? 's' : ''),
+          ]
+        : []),
+    ].join(', ');
+  return `<section class="sec"><div class="tt"><h2>Ta prépa</h2><span class="mut">${n} semaine${n > 1 ? 's' : ''}</span></div><div class="frise"><svg viewBox="0 0 ${L} ${sol + 42}" ${L > 343 ? `style="width:${L}px"` : ''} role="group" aria-label="Temps d'entraînement par semaine">${barres}${bandes}</svg></div>
+  <div class="grp detail"><div><b>${c.d === lu ? 'Cette semaine' : 'Semaine du ' + dateLisible(c.d, { day: 'numeric', month: 'long' })}</b><span class="mut">${c.ph}${legere(c, semaineChoisie) ? ', semaine légère' : ''}</span></div><div class="big">${dureeLisible(c.m)}</div><p>${c.ecrite ? detail : 'Durée visée, séances pas encore écrites'}</p>${c.ecrite ? `<button data-a="aller" data-x="${c.d}">Voir les séances</button>` : ''}</div></section>`;
+}
 function vueMaPrepa() {
   const Z = saison(),
     T = aujourdhui(),
@@ -29,16 +92,13 @@ function vueMaPrepa() {
     fu = G.filter((g) => g.d >= T),
     pa = G.filter((g) => g.d < T);
   semaineChoisie = Math.min(semaineChoisie, Math.max(0, Z.length - 1));
-  const s = Z[semaineChoisie],
-    mx = Math.max(1, ...Z.map((x) => x.h)),
-    ph = [...new Set(Z.map((x) => x.ph))];
   const vides = Z.filter(
     (x) =>
       !Object.values(seances).some((w) => !w.rt && w.d >= x.d && w.d <= ajouterJours(x.d, 6) && w.d >= T),
   );
   if (!Z.some((x) => x.d === debutPrepa)) debutPrepa = (vides[0] || Z[0])?.d || '';
-  return `<div class="tt"><h2>Objectifs</h2><button data-a="but">Ajouter</button></div>${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}, priorité ${g.pr}${g.o ? '. ' + echapper(g.o) : ''}</span></span></button>`).join('') || '<p class="mut">Ajoute une course, un match ou un cap : toute ta saison se construit autour.</p>'}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
- ${Z.length ? `<section class="sec"><h2>Ta saison, ${Z.length} semaines</h2><p class="lec" style="margin:8px 0 12px"><b>${s.d === lundi(T) ? 'Cette semaine' : 'Semaine du ' + dateLisible(s.d, { day: 'numeric', month: 'long', year: 'numeric' })}</b> : ${s.ph}${s.t === s.ph ? '' : ', ' + s.t.toLowerCase()}, ${dureeLisible(s.h * 60)}${s.g ? ', ' + echapper(s.g) : ''}</p><div class="sais"><div>${Z.map((x, i) => `<button class="${i === semaineChoisie ? 'sel' : ''}" data-a="sem" data-x="${i}" aria-label="Semaine du ${dateLisible(x.d)}, ${x.ph}, ${x.h} heures" style="height:${(x.h / mx) * 92}%;background:var(${COULEURS_PHASE[x.ph]});opacity:${x.t === 'Récup' ? 0.55 : 1}"></button>`).join('')}</div></div><div class="act" style="gap:4px 16px;font-size:14px">${ph.map((p) => `<span><i class="pt f" style="display:inline-block;--c:var(${COULEURS_PHASE[p]});margin-right:6px"></i>${p}</span>`).join('')}</div></section>` : ''}
+  return `<div class="tt"><h2>Objectifs</h2><button data-a="but">Ajouter</button></div>${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}, priorité ${g.pr}${g.o ? '. ' + echapper(g.o) : ''}</span></span></button>`).join('') || '<p class="mut">Ajoute une course, un match ou un cap : ta prépa se construit autour.</p>'}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
+ ${Z.length ? frisePrepa(Z) : ''}
  <section class="sec"><h2>Écrire les séances</h2>${
    Z.length
      ? `<p class="mut" style="margin:6px 0 14px">Ton coach écrit toute la prépa, jusqu'à ton objectif. Tu relis avant que quoi que ce soit change, et tu peux réécrire la suite quand tu veux, selon ce que tu as vraiment fait.</p><div class="gri"><label>À partir de<select id="gend" data-c="gend">${Z.slice(

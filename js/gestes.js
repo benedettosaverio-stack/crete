@@ -14,7 +14,7 @@ function afficher() {
   const v = $('vue'),
     y = scrollY,
     foc = a?.id === 'msg' ? [a.selectionStart, a.selectionEnd] : null,
-    sx = v.querySelector('.sais')?.scrollLeft;
+    sx = v.querySelector('.frise')?.scrollLeft;
   const enOb = sansCompte() || refaitQuestionnaire;
   document.body.dataset.v = enOb ? 'ob' : vue;
   entete();
@@ -43,7 +43,7 @@ function afficher() {
     $('msg').focus({ preventScroll: true });
     $('msg').setSelectionRange(...foc);
   }
-  if (sx) v.querySelector('.sais').scrollLeft = sx;
+  if (sx) v.querySelector('.frise').scrollLeft = sx;
   if (enOb) {
     if (reponses.i === 0 || reponses.i > questionsVisibles().length) $('ciel').dataset.ciel = 'stable';
   } else {
