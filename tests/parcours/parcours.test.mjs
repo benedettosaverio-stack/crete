@@ -309,7 +309,7 @@ test('marquer une séance faite lance la fête, qui disparaît ensuite', async (
 test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
   await p.click('nav [data-x=forme]');
   assert.match(await p.innerText('#vue'), /Cette semaine/);
-  assert.match(await p.innerText('#vue'), /Bientôt ici/);
+  assert.match(await p.innerText('#vue'), /s'ajouteront ici au fil des semaines/);
   assert.equal(await p.locator('#pmc, .eff').count(), 0);
 });
 
@@ -890,6 +890,42 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
     await p.evaluate('dialogue.close()');
   }
   await p.setViewportSize({ width: 390, height: 844 });
+});
+
+test('progrès : la semaine, la prépa et les charges, sans zéros ni promesses', async () => {
+  const garde = await p.evaluate('structuredClone([seances, config])');
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    config.goals = [{ id: 'g', n: 'Semi', d: ajouterJours(lundi(T), 34), k: 'semi', pr: 'A', o: '', max: '' }];
+    config.gen.force = 3;
+    config.p.poids = 80;
+    config.mu = { ...config.mu, mx: { squat: 100, bench: 80 } };
+    seances = {};
+    for (let i = 0; i < 5; i++) {
+      const d = ajouterJours(lundi(T), 7 * i + 6);
+      seances['c' + i] = { d, s: 'run', t: 'Footing', m: 40, o: '', e: [{ n: 'Facile', m: 40, r: 1, p: 72, rm: 0, rp: 0 }] };
+    }
+    const serie = (e, k, r) => ({ e, n: 1, lo: 5, hi: 8, rs: 90, rir: 2, c: 1, f: [{ k, r }] });
+    seances.f1 = { d: T, s: 'force', t: 'Haut', m: 50, o: '', e: [], fait: { m: 50, t: 30 }, x: [serie('bench', 80, 5), serie('pull', 80, 6)] };
+    recalculer();
+    exerciceOuvert = '';
+    allerA('forme');
+  })()`);
+  const texte = () => p.innerText('main');
+  assert.match(await texte(), /1\s+sur 2 séances/);
+  assert.match(await texte(), /Vers Semi\s+Semaine 1 sur 5/);
+  assert.doesNotMatch(await texte(), /Bientôt|régulari.*tenues|\b0 (km|séance)/);
+  // Le maxi des réglages, dépassé par une vraie série
+  assert.match(await p.innerText('.maxi'), /Développé couché\s+93,5\s?kg\s*\+13,5 kg/);
+  // Le poids du corps noté aux tractions n'est pas une charge
+  assert.match(await p.innerText('.xo:has-text("Tractions")'), /6 reps/);
+  await p.click('.xo:has-text("Développé") button');
+  assert.match(await p.innerText('.xo:has-text("Développé")'), /Dernière fois : 80\s?kg\s?×\s?5/);
+  assert.equal(await p.locator('main select').count(), 0);
+  // Rien d'enregistré : toujours pas de page vide
+  await p.evaluate('((seances = {}), recalculer(), (config.mu.mx = {}), afficher())');
+  assert.match(await texte(), /Rien de prévu/);
+  await p.evaluate((g) => (([seances, config] = g), recalculer(), allerA('jour')), garde);
 });
 
 test("l'appli restée ouverte charge seule la nouvelle version, sans rien couper", async () => {

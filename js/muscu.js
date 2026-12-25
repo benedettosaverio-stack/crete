@@ -770,55 +770,96 @@ function listeExercices(w) {
     .join('');
   return ligneFooting(w, 'au début') + l + ligneFooting(w, 'à la fin');
 }
-let exerciceChoisi = '';
+const MAXIS = {
+  squat: 'Squat',
+  bench: 'Développé couché',
+  dead: 'Soulevé de terre',
+  press: 'Développé militaire',
+};
+// Le maxi donné dans les réglages sert de départ, tes séries prennent le relais quand elles le dépassent
+function blocMaxis() {
+  const M = reglagesMuscu().mx,
+    L = Object.entries(MAXIS)
+      .map(([k, n]) => [n, +M[k] || 0, meilleurMaxi(k)])
+      .filter(([, a, b]) => a || b);
+  if (!L.length || !config.gen.force) return '';
+  return `<section class="sec"><h2>Tes maxis</h2><div class="maxi">${L.map(([n, a, b]) => {
+    const plus = Math.round((b - a) * 2) / 2;
+    return `<div><span>${n}</span><b>${kilos(Math.round(Math.max(a, b) * 2) / 2)}<small> kg</small></b>${a && plus > 0 ? `<em>+${kilos(plus)} kg</em>` : ''}</div>`;
+  }).join('')}</div></section>`;
+}
+let exerciceOuvert = '',
+  tousExercices = false;
+// Aux tractions, certains notent leur propre poids : ce n'est pas une charge
+const sansLest = (E, k) => E.mt === 'c' && (!k || k >= 0.7 * (+config.p.poids || 75));
+const serieLisible = (E, s) =>
+  E.u ? s.r + ' s' : sansLest(E, s.k) ? s.r + ' reps' : `${kilos(s.k)}\u00a0kg\u00a0×\u00a0${s.r}`;
+function ligneExercice(e, H) {
+  const E = EXERCICES[e],
+    S = H[e],
+    der = S.at(-1),
+    corps = E.u || der.s.every((s) => sansLest(E, s.k)),
+    val = (z) => Math.max(...z.s.map((s) => (corps ? s.r : maxiEstime(s.k, s.r)))),
+    P = S.map((z) => ({ d: z.d, v: val(z) })),
+    mx = Math.max(...P.map((p) => p.v)),
+    top = [...der.s].sort((a, b) => (corps ? b.r - a.r : maxiEstime(b.k, b.r) - maxiEstime(a.k, a.r)))[0],
+    dv = Math.round((P.at(-1).v - P[0].v) * 2) / 2,
+    o = exerciceOuvert === e,
+    Q = P.slice(-12),
+    lo = Math.min(...Q.map((p) => p.v)) * 0.85,
+    pas = 320 / Math.max(6, Q.length),
+    l_ = Math.min(40, (300 / Q.length) * 0.8);
+  return `<div class="xo"><button data-a="exo" data-x="${e}" aria-expanded="${o}"><span><b>${E.n}</b><small>${serieLisible(E, top)}, ${dateLisible(der.d, { day: 'numeric', month: 'short' })}</small></span><span class="v"><b>${corps ? mx : kilos(Math.round(mx * 2) / 2)}<small> ${E.u ? 's' : corps ? 'reps' : 'kg'}</small></b>${P.length > 1 && dv ? `<em class="${dv > 0 ? 'ok' : ''}">${dv > 0 ? '+' : '−'}${kilos(Math.abs(dv))}</em>` : ''}</span></button>${
+    o
+      ? `<div>${
+          Q.length > 1
+            ? `<svg viewBox="0 0 340 150" class="gfo" role="img" aria-label="${E.n}, ${Q.length} dernières séances">${Q.map(
+                (p, i) =>
+                  colonne(
+                    6 + i * pas,
+                    128,
+                    l_,
+                    Math.max(8, ((p.v - lo) / Math.max(1, mx - lo)) * 100),
+                    8,
+                    15,
+                    105,
+                  ) +
+                  (i === 0 || i === Q.length - 1
+                    ? `<text x="${6 + i * pas + l_ / 2}" y="146" text-anchor="middle" font-size="12" fill="var(--mut)">${dateLisible(p.d, { day: 'numeric', month: 'short' })}</text>`
+                    : ''),
+              ).join('')}</svg>`
+            : ''
+        }<p class="mut">Dernière fois : ${der.s.map((s) => serieLisible(E, s)).join(', ')}.</p></div>`
+      : ''
+  }</div>`;
+}
 function vueForce() {
   const H = historiqueExercices(),
-    L = Object.keys(H)
-      .filter((e) => !EXERCICES[e].u && H[e].some((z) => z.s.some((s) => s.k > 0)))
-      .sort((a, b) => H[b].length - H[a].length);
-  if (!L.length)
-    return config.gen.force
-      ? `<section class="sec"><h2>Force</h2><p class="mut" style="margin-top:8px">Tes records et tes courbes apparaîtront ici après ta première séance guidée.</p></section>`
-      : '';
-  if (!L.includes(exerciceChoisi)) exerciceChoisi = L[0];
-  const P = H[exerciceChoisi].map((z) => ({ d: z.d, v: Math.max(...z.s.map((s) => maxiEstime(s.k, s.r))) })),
-    mx = Math.max(...P.map((p) => p.v)),
-    b = H[exerciceChoisi]
-      .flatMap((z) => z.s.map((s) => ({ ...s, d: z.d })))
-      .sort((a, b) => maxiEstime(b.k, b.r) - maxiEstime(a.k, a.r))[0],
-    lour = H[exerciceChoisi].flatMap((z) => z.s).sort((a, b) => b.k - a.k || b.r - a.r)[0],
-    lu = lundi(aujourdhui()),
-    G = {};
+    L = Object.keys(H).sort((a, b) => (H[a].at(-1).d < H[b].at(-1).d ? 1 : H[b].length - H[a].length));
+  if (!L.length) return '';
+  const lu = lundi(aujourdhui()),
+    G = {},
+    prendre = reglagesMuscu().but === 'muscle',
+    repere = prendre ? 20 : 10;
   for (const e in H)
     for (const z of H[e]) if (z.d >= lu) G[EXERCICES[e].g] = (G[EXERCICES[e].g] || 0) + z.s.length;
-  const Q = P.slice(-12),
-    lo = Math.min(...Q.map((p) => p.v)) * 0.85,
-    dv = P.at(-1).v - P[0].v,
-    l_ = Math.min(40, (300 / Q.length) * 0.8),
-    pas = 320 / Math.max(6, Q.length);
-  return `<section class="sec"><h2>Force</h2><label style="margin:12px 0">Exercice<select id="exs" data-c="exs">${L.map((e) => `<option value="${e}" ${e === exerciceChoisi ? 'selected' : ''}>${EXERCICES[e].n}</option>`).join('')}</select></label><div class="trio" style="margin-top:4px"><div><div class="big">${kilos(Math.round(mx * 2) / 2)}</div><span>kg, maxi estimé</span></div><div><div class="big">${kilos(lour.k)}<small> × ${lour.r}</small></div><span>série la plus lourde</span></div></div>
- <svg viewBox="0 0 340 150" class="gfo" role="img" aria-label="Maxi estimé en ${EXERCICES[exerciceChoisi].n}, ${Q.length} dernières séances">${Q.map(
-   (p, i) => {
-     const h = Math.max(8, ((p.v - lo) / Math.max(1, mx - lo)) * 100);
-     return (
-       colonne(6 + i * pas, 128, l_, h, 8, 15, 105) +
-       (i === 0 || i === Q.length - 1
-         ? `<text x="${6 + i * pas + l_ / 2}" y="146" text-anchor="middle" font-size="12" fill="var(--mut)">${dateLisible(p.d, { day: 'numeric', month: 'short' })}</text>`
-         : '')
-     );
-   },
- ).join('')}</svg>
- <p class="mut sm">${P.length > 1 ? (dv >= 0 ? '+' : '') + kilos(Math.round(dv * 2) / 2) + ' kg depuis le ' + dateLisible(P[0].d, { day: 'numeric', month: 'long' }) + '. ' : ''}Le maxi est estimé à partir de tes séries, sans avoir à le tester.</p>
- <h3 style="margin:26px 0 8px">Séries par muscle cette semaine</h3>${Object.keys(GROUPES)
-   .map(
-     (g) =>
-       `<div class="lig"><span>${GROUPES[g]}</span><div><u style="width:${Math.max(1, Math.min(100, (G[g] || 0) * 5))}%;background:var(--force)"></u></div><em>${G[g] || 0}</em></div>`,
-   )
-   .join(
-     '',
-   )}<p class="mut sm" style="margin-top:6px">Repère pour prendre du muscle : 10 à 20 séries par semaine. Pour entretenir, 4 à 6 suffisent souvent.</p></section>`;
+  const muscles = Object.keys(GROUPES).filter((g) => G[g]);
+  return `<section class="sec"><h2>Tes exercices</h2><p class="mut" style="margin:4px 0 10px">À droite, ton maxi estimé, ou tes reps au poids du corps.</p><div class="grp">${(tousExercices ? L : L.slice(0, 5)).map((e) => ligneExercice(e, H)).join('')}</div>${L.length > 5 ? `<button class="nu" data-a="exos">${tousExercices ? 'Réduire' : `Voir les ${L.length} exercices`}</button>` : ''}
+ ${
+   muscles.length
+     ? `<h3 style="margin:26px 0 8px">Séries par muscle, cette semaine</h3>${muscles.map((g) => `<div class="lig"><span>${GROUPES[g]}</span><div><u style="width:${Math.min(100, (G[g] / repere) * 100)}%;background:var(--force)"></u></div><em>${G[g]}</em></div>`).join('')}<p class="mut sm" style="margin-top:6px">${prendre ? 'Repère pour prendre du muscle : 10 à 20 séries par semaine.' : 'Repère pour entretenir : 4 à 6 séries par muscle et par semaine.'}</p>`
+     : ''
+ }</section>`;
 }
 Object.assign(ACTIONS, {
+  exo: (e) => {
+    exerciceOuvert = exerciceOuvert === e ? '' : e;
+    afficher();
+  },
+  exos: () => {
+    tousExercices = !tousExercices;
+    afficher();
+  },
   lgo: (x) => {
     contexteAudio ??= new (window.AudioContext || window.webkitAudioContext)();
     contexteAudio.resume?.();
@@ -998,11 +1039,6 @@ document.addEventListener('change', (e) => {
         live.ouv = live.x.length - 1;
         dessinerSeance();
       }
-      break;
-    case 'exs':
-      exerciceChoisi = v;
-      t.blur();
-      afficher();
       break;
     case 'mu':
       majConfig((c) => {
