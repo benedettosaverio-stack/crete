@@ -616,6 +616,72 @@ test(
   },
 );
 
+test('objectif : créer, viser un temps, modifier, supprimer', async () => {
+  const avant = await p.evaluate('structuredClone(config.goals)');
+  await p.evaluate('((config.goals = []), ouvrirObjectif())');
+  assert.equal(await p.locator('dialog select').count(), 0, 'aucun menu déroulant');
+  await p.click('[data-a=obfam][data-x=tri]');
+  await p.click('[data-a=obfam][data-x=course]');
+  await p.click('[data-a=obtype][data-x=semi]');
+  await p.fill('[data-ob=n]', 'Semi de test');
+  const jour = await p.evaluate('ajouterJours(aujourdhui(), 70)');
+  await p.fill('[data-ob=d]', jour);
+  assert.match(await p.innerText('.jj'), /Dans 70 jours/);
+  await p.click('[data-a=obmode][data-x=temps]');
+  await p.fill('[data-ob=th]', '1');
+  await p.fill('[data-ob=tm]', '59');
+  assert.match(await p.innerText('#oball'), /5:38/);
+  await p.click('[data-a=obpas][data-x="-1"]');
+  assert.equal(await p.inputValue('[data-ob=tm]'), '58');
+  await p.click('[data-a=obpr][data-x=B]');
+  assert.equal(await p.locator('[data-a=obvol]').count(), 0);
+  for (const width of [320, 375]) {
+    await p.setViewportSize({ width, height: 700 });
+    const trop = await p.evaluate(() =>
+      [...document.querySelectorAll('dialog *')]
+        .filter((e) => !e.closest('.chips') && e.getBoundingClientRect().right > innerWidth + 1)
+        .map((e) => e.outerHTML.slice(0, 90)),
+    );
+    assert.deepEqual(trop, [], `objectif en ${width}`);
+    // Le temps entier tient entre les deux boutons
+    assert.ok(
+      await p.evaluate(() => {
+        const [h, , s] = [...document.querySelectorAll('.chrono input')].map((c) =>
+            c.getBoundingClientRect(),
+          ),
+          [moins, plus] = [...document.querySelectorAll('.chrono button')].map((c) =>
+            c.getBoundingClientRect(),
+          );
+        return h.left >= moins.right && s.right <= plus.left;
+      }),
+      `chrono en ${width}`,
+    );
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.click('[data-a=obgarder]');
+  const g = await p.evaluate('config.goals[0]');
+  assert.deepEqual([g.n, g.d, g.k, g.pr, g.o, g.max], ['Semi de test', jour, 'semi', 'B', '1:58:00', '']);
+  // Rouvrir puis enregistrer ne change rien
+  await p.evaluate('ouvrirObjectif(config.goals[0].id)');
+  await p.click('[data-a=obgarder]');
+  assert.deepEqual(await p.evaluate('config.goals[0]'), g);
+  // Sans nom, l'objectif prend celui de son type
+  await p.evaluate('ouvrirObjectif()');
+  await p.click('[data-a=obfam][data-x=hyrox]');
+  await p.click('[data-a=obgarder]');
+  assert.equal(await p.evaluate('config.goals[1].n'), 'HYROX');
+  await p.evaluate('ouvrirObjectif(config.goals[1].id)');
+  await p.click('[data-a=butsup]');
+  assert.equal(await p.evaluate('config.goals.length'), 1);
+  assert.deepEqual(
+    await p.evaluate(
+      "[['1:59:00','semi'],['48:30','10k'],['1:45','semi'],['Top 10','semi']].map(([t, k]) => lireChrono(t, k))",
+    ),
+    [7140, 2910, 6300, null],
+  );
+  await p.evaluate((l) => majConfig((c) => (c.goals = l)), avant);
+});
+
 test("fiche d'une séance : cibles, consignes, changement de jour", async () => {
   const id = await p.evaluate(`(() => {
     const d = ajouterJours(aujourdhui(), 3), id = nouvelId();

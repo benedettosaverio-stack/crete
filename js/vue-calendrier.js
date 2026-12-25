@@ -125,7 +125,7 @@ function vueCalendrierPoche() {
       g
         .map(
           (g) =>
-            `<button class="gl" data-a="but" data-x="${echapper(g.id)}">${icone('prepa')}<span><b>${echapper(g.n)}</b><span class="mut">Objectif, priorité ${g.pr}</span></span></button>`,
+            `<button class="gl" data-a="but" data-x="${echapper(g.id)}">${icone('prepa')}<span><b>${echapper(g.n)}</b><span class="mut">Objectif, ${(PRIORITES[g.pr]?.[0] || 'principal').toLowerCase()}</span></span></button>`,
         )
         .join('') +
       j.w

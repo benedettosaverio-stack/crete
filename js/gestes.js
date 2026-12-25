@@ -202,7 +202,7 @@ const ACTIONS = {
     semaineChoisie = +x;
     afficher();
   },
-  but: ouvrirObjectif,
+  but: (id) => ouvrirObjectif(id),
   butsup: () => {
     const i = objectifEdite,
       g = config.goals.find((g) => g.id === i);
@@ -454,22 +454,6 @@ document.addEventListener('submit', (e) => {
       $('msg').value = '';
       envoyerAuCoach(t);
     }
-  }
-  if (e.target.id === 'fbut') {
-    const g = {
-      id: objectifEdite || nouvelId(),
-      n: $('gn').value.trim(),
-      d: $('gd').value,
-      k: $('gk').value,
-      ...($('gk').value === 'autre' ? { sn: nettoyerNom($('gsn').value) } : {}),
-      pr: $('gp').value,
-      o: $('go').value.trim(),
-      max: +$('gm').value || '',
-    };
-    dialogue.close();
-    majConfig((c) => {
-      c.goals = c.goals.filter((x) => x.id !== g.id).concat(g);
-    });
   }
 });
 let glisse = null;

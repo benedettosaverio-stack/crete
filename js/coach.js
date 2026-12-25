@@ -163,7 +163,7 @@ async function ecrirePrepa(debut, nb) {
   const suite = saison().filter((s) => s.d >= debut),
     sem = nb ? suite.slice(0, nb) : suite.filter((s) => s.d <= suite[0].but.d).slice(0, 26);
   if (!sem.length) {
-    bulle("Ajoute d'abord un objectif de priorité A");
+    bulle("Ajoute d'abord un objectif principal");
     return;
   }
   const ctl = new AbortController();

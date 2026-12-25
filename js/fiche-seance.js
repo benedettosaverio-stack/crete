@@ -138,37 +138,3 @@ function ouvrirActivite(id) {
   if (!dialogue.open) dialogue.showModal();
   dialogue.scrollTop = 0;
 }
-function ouvrirObjectif(id) {
-  const g = config.goals.find((x) => x.id === id) || {
-    n: '',
-    d: ajouterJours(aujourdhui(), 84),
-    k: config.goals.at(-1)?.k || 'semi',
-    sn: config.goals.at(-1)?.sn || '',
-    pr: 'A',
-    o: '',
-    max: '',
-  };
-  objectifEdite = id || '';
-  edition = ouverte = null;
-  dialogue.innerHTML = `<form class="dl" id="fbut"><button type="button" class="x" data-a="fermer">Annuler</button><h2>${id ? "Modifier l'objectif" : 'Nouvel objectif'}</h2><div class="gri" style="margin-top:14px"><label>Nom<input id="gn" required maxlength="80" value="${echapper(g.n)}"></label><label>Date<input id="gd" type="date" required value="${g.d}"></label><label>Type<select id="gk">${Object.entries(
-    TYPES_OBJECTIF,
-  )
-    .map(([k, l]) => `<option value="${k}" ${k === g.k ? 'selected' : ''}>${l}</option>`)
-    .join(
-      '',
-    )}</select></label><label id="gsnl" ${g.k === 'autre' ? '' : 'hidden'}>Quel sport ?<input id="gsn" list="lsp" maxlength="40" placeholder="Football" value="${echapper(g.sn || '')}"><datalist id="lsp">${Object.keys(
-    AUTRES_SPORTS,
-  )
-    .map((s) => `<option value="${s}">`)
-    .join('')}</datalist></label><label>Priorité<select id="gp">${[
-    ['A', 'A, toute la prépa pour lui'],
-    ['B', 'B, important, léger allègement'],
-    ['C', "C, course d'entraînement"],
-  ]
-    .map(([k, l]) => `<option value="${k}" ${k === g.pr ? 'selected' : ''}>${l}</option>`)
-    .join(
-      '',
-    )}</select></label><label>Volume au pic (h/sem)<input id="gm" type="number" step=".5" min="2" max="35" placeholder="${config.gen.max}" value="${echapper(g.max || '')}"></label><label>But<input id="go" maxlength="160" placeholder="Finir, ou un temps" value="${echapper(g.o)}"></label></div><div class="act"><button class="go" style="flex:1">Enregistrer</button>${id ? '<button type="button" data-a="butsup">Supprimer</button>' : ''}</div></form>`;
-  if (!dialogue.open) dialogue.showModal();
-  dialogue.scrollTop = 0;
-}

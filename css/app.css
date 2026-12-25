@@ -633,6 +633,123 @@ main {
     display: none;
   }
 }
+/* objectif */
+.jj {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #5b2be0, #a3249f 70%, #d4205f);
+  color: #fff;
+}
+.jj span,
+.jj b,
+.jj small {
+  display: block;
+}
+.jj span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.jj b {
+  margin: 4px 0;
+  font: 700 clamp(18px, 5.6vw, 22px) / 1.2 var(--titre);
+  letter-spacing: -0.03em;
+}
+.jj small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.jj .i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.jj input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+}
+.chrono > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chrono input {
+  width: 1.7em;
+  padding: 6px 0;
+  text-align: center;
+  font-size: clamp(20px, 7vw, 28px);
+}
+.chrono input:first-child {
+  text-align: right;
+}
+.obj .grp .st {
+  padding: 0 14px;
+}
+@media (max-width: 359px) {
+  .obj .tuiles span {
+    font-size: 11px;
+  }
+}
+.chrono i {
+  width: 10px;
+  text-align: center;
+  font: 700 20px var(--titre);
+  color: var(--mut);
+}
+.imp {
+  display: grid;
+  gap: 8px;
+}
+.imp button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  text-align: left;
+}
+.imp b,
+.imp small {
+  display: block;
+}
+.imp small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.imp .i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+.imp .on {
+  background: var(--btn);
+  color: #fff;
+}
+.imp .on small {
+  color: #ffffffd9;
+}
+.imp .on .i {
+  opacity: 1;
+}
+.obj .sup {
+  margin-top: 26px;
+}
 /* calendrier de poche */
 .bande {
   position: sticky;
