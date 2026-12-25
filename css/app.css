@@ -682,13 +682,13 @@ main {
   align-items: center;
   justify-content: center;
 }
-.chrono input {
-  width: 1.7em;
+.dur.chrono input {
+  width: 2em;
   padding: 6px 0;
   text-align: center;
-  font-size: clamp(20px, 7vw, 28px);
+  font-size: clamp(19px, 6.2vw, 27px);
 }
-.chrono input:first-child {
+.dur.chrono input:first-child {
   text-align: right;
 }
 .obj .grp .st {

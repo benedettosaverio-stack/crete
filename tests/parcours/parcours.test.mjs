@@ -618,7 +618,9 @@ test(
 
 test('objectif : créer, viser un temps, modifier, supprimer', async () => {
   const avant = await p.evaluate('structuredClone(config.goals)');
-  await p.evaluate('((config.goals = []), ouvrirObjectif())');
+  await p.evaluate('majConfig((c) => (c.goals = []))');
+  await attendre(() => a.base.get('cfg')?.goals?.length === 0, 'objectifs vidés');
+  await p.evaluate('ouvrirObjectif()');
   assert.equal(await p.locator('dialog select').count(), 0, 'aucun menu déroulant');
   await p.click('[data-a=obfam][data-x=tri]');
   await p.click('[data-a=obfam][data-x=course]');
@@ -652,7 +654,11 @@ test('objectif : créer, viser un temps, modifier, supprimer', async () => {
           [moins, plus] = [...document.querySelectorAll('.chrono button')].map((c) =>
             c.getBoundingClientRect(),
           );
-        return h.left >= moins.right && s.right <= plus.left;
+        return (
+          h.left >= moins.right &&
+          s.right <= plus.left &&
+          [...document.querySelectorAll('.chrono input')].every((c) => c.scrollWidth <= c.clientWidth + 1)
+        );
       }),
       `chrono en ${width}`,
     );
