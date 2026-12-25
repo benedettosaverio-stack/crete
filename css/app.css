@@ -91,6 +91,10 @@ body {
   color: light-dark(#23123f, #f9f2ff);
   transition: box-shadow 0.2s;
 }
+/* L'iPhone teinte la barre de l'heure avec ce fond : il suit le voile quand une feuille s'ouvre */
+body:has(#dlg[open]) #haut {
+  background-color: #0b0418;
+}
 #haut.pose {
   box-shadow:
     0 1px 0 light-dark(#23123f1a, #ffffff1f),
@@ -4039,4 +4043,10 @@ dialog[open]::backdrop {
   font: 700 18px var(--titre);
   letter-spacing: -0.035em;
   white-space: nowrap;
+}
+/* Au doigt, le bouton Fermer reçoit le focus à l'ouverture : pas de contour dans ce cas */
+@media (hover: none) {
+  dialog [data-a='fermer']:focus-visible {
+    outline: none;
+  }
 }

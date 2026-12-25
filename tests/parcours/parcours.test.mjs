@@ -892,6 +892,37 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
+test("l'appli restée ouverte charge seule la nouvelle version, sans rien couper", async () => {
+  let v = 'aaaaaaa';
+  await p.route('**/js/version.js', (r) =>
+    r.fulfill({ contentType: 'application/javascript', body: `const VERSION = '${v}';\n` }),
+  );
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForTimeout(1200);
+  await p.evaluate("allerA('prepa')");
+  const revenir = () => p.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  // Même version : rien ne bouge
+  await p.evaluate('window.temoin = 1');
+  await revenir();
+  await p.waitForTimeout(400);
+  assert.equal(await p.evaluate('window.temoin'), 1);
+  // Nouvelle version pendant qu'une feuille est ouverte : on attend sa fermeture
+  v = 'bbbbbbb';
+  await p.evaluate('((dernierControle = 0), ouvrirObjectif())');
+  await revenir();
+  await p.waitForTimeout(600);
+  assert.equal(await p.evaluate('window.temoin'), 1, 'feuille ouverte, pas de rechargement');
+  await p.click('dialog [data-a=fermer]');
+  await attendre(() => p.evaluate("VERSION === 'bbbbbbb'").catch(() => false), 'nouvelle version chargée');
+  await p.waitForSelector('nav .on');
+  assert.equal(await p.evaluate('vue'), 'prepa', 'même onglet après la mise à jour');
+  await p.unroute('**/js/version.js');
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForTimeout(1200);
+});
+
 test('un plantage est signalé, sans donnée personnelle', async () => {
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(a.bugs, []);

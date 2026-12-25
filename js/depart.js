@@ -1,6 +1,7 @@
 // Mise en route.
 function demarrer(h) {
   const k = location.hash.slice(1);
+  vue = ongletAvantMiseAJour() || vue;
   if (ONGLETS[k] || k === 'reglages') vue = k;
   if (h?.vue) {
     vue = h.vue;
