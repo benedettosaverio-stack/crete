@@ -127,7 +127,7 @@ function ouvrirFiche(id) {
 const jourFiche = (d) =>
   dateLisible(d, { weekday: 'short', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase());
 const cadreFiche = (titre, corps, pied = '') =>
-  `<div class="edt fiche"><header><button data-a="fermer" aria-label="Fermer">×</button><h2>${titre}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
+  `<div class="edt fiche"><header><button data-a="fermer" aria-label="Fermer">${signe('x')}</button><h2>${titre}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
 function ouvrirActivite(id) {
   const a = toutesActivites().find((x) => x.id === id);
   if (!a) return;

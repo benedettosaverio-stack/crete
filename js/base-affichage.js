@@ -35,7 +35,43 @@ const ICONES = {
   reglages:
     '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/>',
 };
-const icone = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg>`,
+// Décalage du dessin par rapport au centre de son carré : on le compense pour que tout tombe juste
+const DECALAGES = {
+  nutrition: [0, -0.25],
+  crayon: [-0.5, 0.5],
+  marches: [0, 1.25],
+  coeur: [0, 0.43],
+  retour: [-0.5, 1.5],
+  loupe: [0.5, 0.5],
+  run: [-0.5, 1.5],
+  bike: [0, 1],
+  swim: [0, 1],
+  comp: [0, 0.5],
+  prepa: [0, 0.5],
+  repos: [-0.96, 0.96],
+  calendrier: [0, -0.5],
+  forme: [0, -0.5],
+  coach: [0, 0.5],
+  raquette: [0, -0.25],
+  poing: [0, 0.5],
+  mont: [0, 0.5],
+  calme: [0, -1.2],
+  profil: [0, 0.5],
+  cle: [0, -1],
+};
+// Croix, flèches, plus et moins : de vrais dessins, un caractère de texte n'est jamais centré
+const SIGNES = {
+  x: 'M6.500 6.500l11 11M17.500 6.500l-11 11',
+  gauche: 'M15.250 5.500 8.750 12l6.500 6.500',
+  droite: 'M8.750 5.500l6.500 6.500-6.500 6.500',
+  plus: 'M12 5v14M5 12h14',
+  moins: 'M5 12h14',
+  coche: 'M5 12.250l4.500 4.500L19 7.250',
+};
+const signe = (k) =>
+    `<svg class="i sg" viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGNES[k]}"/></svg>`,
+  icone = (k) =>
+    `<svg class="i" viewBox="${(DECALAGES[k] || [0, 0]).join(' ')} 24 24" aria-hidden="true">${ICONES[k]}</svg>`,
   $ = (i) => document.getElementById(i),
   ONGLETS = {
     jour: 'Accueil',

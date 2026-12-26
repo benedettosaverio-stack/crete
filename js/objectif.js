@@ -93,7 +93,7 @@ function dessinerObjectif() {
     libre = sansTemps(g.k),
     y = dialogue.scrollTop,
     vol = +g.max || +config.gen.max;
-  dialogue.innerHTML = `<div class="edt obj"><header><button data-a="fermer" aria-label="Annuler">×</button><h2>${objectifEdite ? "Modifier l'objectif" : 'Nouvel objectif'}</h2></header><div class="edc">
+  dialogue.innerHTML = `<div class="edt obj"><header><button data-a="fermer" aria-label="Annuler">${signe('x')}</button><h2>${objectifEdite ? "Modifier l'objectif" : 'Nouvel objectif'}</h2></header><div class="edc">
   <div class="tuiles">${Object.entries(FAMILLES_OBJECTIF)
     .map(
       ([k, [n, s]]) =>
@@ -105,7 +105,7 @@ function dessinerObjectif() {
   <label class="champ">Nom<input data-ob="n" maxlength="60" placeholder="${echapper(nomObjectif(g))}" value="${echapper(g.n)}"></label>
   <h3>Quand ?</h3><label class="jj"><span id="obd">${carteDate(g.d)}</span>${icone('calendrier')}<input type="date" data-ob="d" value="${g.d}" aria-label="Date de l'objectif"></label>
   <h3>Tu vises quoi ?</h3>${puces([['obmode', 'finir', libre ? 'Rien de précis' : 'Finir', mode === 'finir'], ...(libre ? [] : [['obmode', 'temps', 'Un temps', mode === 'temps']]), ['obmode', 'texte', 'Autre chose', mode === 'texte']])}
-  ${mode === 'temps' ? `<div class="dur chrono"><button data-a="obpas" data-x="-1" aria-label="Moins">−</button><div>${champTemps('th', Math.floor(t / 3600), 29, 'Heures')}<i>:</i>${champTemps('tm', Math.floor(t / 60) % 60, 59, 'Minutes')}<i>:</i>${champTemps('ts', t % 60, 59, 'Secondes')}</div><button data-a="obpas" data-x="1" aria-label="Plus">+</button></div><p class="mut sm" id="oball" style="text-align:center">${texteAllure()}</p>` : ''}
+  ${mode === 'temps' ? `<div class="dur chrono"><button data-a="obpas" data-x="-1" aria-label="Moins">${signe('moins')}</button><div>${champTemps('th', Math.floor(t / 3600), 29, 'Heures')}<i>:</i>${champTemps('tm', Math.floor(t / 60) % 60, 59, 'Minutes')}<i>:</i>${champTemps('ts', t % 60, 59, 'Secondes')}</div><button data-a="obpas" data-x="1" aria-label="Plus">${signe('plus')}</button></div><p class="mut sm" id="oball" style="text-align:center">${texteAllure()}</p>` : ''}
   ${mode === 'texte' ? `<label class="champ">Ton but<input data-ob="o" maxlength="160" placeholder="${libre ? 'Squat à 180 kg' : 'Battre mon frère'}" value="${echapper(lireChrono(g.o, g.k) === null ? g.o : '')}"></label>` : ''}
   <h3>Quelle importance ?</h3><div class="imp">${Object.entries(PRIORITES)
     .map(

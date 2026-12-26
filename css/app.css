@@ -294,6 +294,13 @@ svg.i {
   stroke-linejoin: round;
   flex: none;
 }
+svg.sg {
+  display: block;
+  width: max(22px, 1em);
+  height: max(22px, 1em);
+  margin: auto;
+  stroke-width: 2.2;
+}
 #tete {
   padding-top: 6px;
 }
@@ -821,7 +828,7 @@ main {
   font-size: 15px;
 }
 .pes .dur input {
-  width: 4em;
+  width: 3.1em;
 }
 @media (max-width: 359px) {
   .pes .dur input {
@@ -2120,9 +2127,15 @@ button.x:active,
   border-top: 1px solid var(--line);
 }
 .li button::after {
-  content: '›';
-  font-size: 22px;
-  color: var(--mut);
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 3px;
+  border: solid var(--mut);
+  border-width: 2px 2px 0 0;
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
 .li .d {
   color: var(--ko);
@@ -2216,7 +2229,13 @@ input[type='range'] {
   border: 0;
   accent-color: var(--btn);
 }
+.ret .sg {
+  margin: 0;
+}
 .ret {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: none;
   color: var(--acc);
   padding: 0 8px 0 0;
@@ -2573,6 +2592,7 @@ label[hidden] {
 }
 .lsel.gr {
   display: grid;
+  height: auto;
   margin-top: 16px;
 }
 .lsel:focus-within {
@@ -2999,6 +3019,14 @@ dialog:has(.edt) {
   text-align: right;
   font: 700 34px var(--titre);
   letter-spacing: -0.04em;
+}
+/* Le champ épouse son nombre : valeur et unité restent centrées ensemble */
+@supports (field-sizing: content) {
+  .dur:not(.chrono) input {
+    field-sizing: content;
+    width: auto !important;
+    min-width: 1ch;
+  }
 }
 .lst {
   margin-top: 12px;

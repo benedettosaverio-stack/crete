@@ -40,7 +40,7 @@ const consigneTon = () =>
 function dessinerTon() {
   const y = dialogue.open ? dialogue.scrollTop : 0,
     a = config.gen.ton in TONS ? config.gen.ton : 'equilibre';
-  dialogue.innerHTML = `<div class="edt tonf"><header><button data-a="fermer" aria-label="Fermer">×</button><h2>Ton coach</h2></header><div class="edc"><h2 class="nn">Comment tu veux qu'il te parle ?</h2><p class="mut">La même situation, quatre façons de te le dire : tu as raté ta séance.</p><div class="tons">${Object.entries(
+  dialogue.innerHTML = `<div class="edt tonf"><header><button data-a="fermer" aria-label="Fermer">${signe('x')}</button><h2>Ton coach</h2></header><div class="edc"><h2 class="nn">Comment tu veux qu'il te parle ?</h2><p class="mut">La même situation, quatre façons de te le dire : tu as raté ta séance.</p><div class="tons">${Object.entries(
     TONS,
   )
     .map(

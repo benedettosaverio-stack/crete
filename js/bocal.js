@@ -145,14 +145,14 @@ function dessinerBocal() {
         : `<h2 class="nn">${V.length ? `${V.length} victoire${V.length > 1 ? 's' : ''} dans ton bocal` : 'Ton bocal est prêt'}</h2><p class="mut">${V.length ? "Quand ça devient dur, pioches-en une : c'est la preuve que tu sais faire." : "Commence par ce que tu as déjà surmonté. Ensuite, tes séances dures, tes records et tes semaines complètes s'y ajoutent tout seuls."}</p>`
     }<button class="ajou" data-a="vicplus">Ajouter une victoire</button>${
       V.length
-        ? `<h3>Dedans</h3><div class="grp">${V.map((v) => `<div class="pel"><span>${echapper(v.t)}<small>${v.moi ? 'Écrite par toi' : jourVictoire(v.d)}</small></span><button data-a="vicsup" data-x="${echapper(v.id)}" aria-label="Retirer : ${echapper(v.t)}">×</button></div>`).join('')}</div>`
+        ? `<h3>Dedans</h3><div class="grp">${V.map((v) => `<div class="pel"><span>${echapper(v.t)}<small>${v.moi ? 'Écrite par toi' : jourVictoire(v.d)}</small></span><button data-a="vicsup" data-x="${echapper(v.id)}" aria-label="Retirer : ${echapper(v.t)}">${signe('x')}</button></div>`).join('')}</div>`
         : ''
     }<p class="mut sm">L'idée du « cookie jar » vient de David Goggins, dans son livre Can't Hurt Me.</p>`;
     pied = V.length
       ? `<button class="go gros" data-a="piocher">${pioche ? 'Une autre' : 'Piocher une victoire'}</button>`
       : '';
   }
-  dialogue.innerHTML = `<div class="edt boc"><header><button data-a="${ajoutVictoire !== null ? 'vicretour' : 'fermer'}" aria-label="${ajoutVictoire !== null ? 'Retour' : 'Fermer'}">${ajoutVictoire !== null ? '‹' : '×'}</button><h2>Ton bocal</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
+  dialogue.innerHTML = `<div class="edt boc"><header><button data-a="${ajoutVictoire !== null ? 'vicretour' : 'fermer'}" aria-label="${ajoutVictoire !== null ? 'Retour' : 'Fermer'}">${ajoutVictoire !== null ? signe('gauche') : signe('x')}</button><h2>Ton bocal</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
   if (!dialogue.open) dialogue.showModal();
   dialogue.scrollTop = y;
 }

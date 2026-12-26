@@ -107,15 +107,15 @@ function dessinerPesee() {
     der = datesPesees().slice(-5).reverse(),
     vise = +config.p.vise,
     y = dialogue.scrollTop;
-  dialogue.innerHTML = `<div class="edt pes"><header><button data-a="fermer" aria-label="Fermer">×</button><h2>Me peser</h2></header><div class="edc">
-  <div class="dur"><button data-a="pepas" data-x="-0.1" aria-label="Moins 100 grammes">−</button><label><input id="pev" type="text" inputmode="decimal" maxlength="5" value="${kgLisible(v)}" aria-label="Poids en kilos">kg</label><button data-a="pepas" data-x="0.1" aria-label="Plus 100 grammes">+</button></div>
+  dialogue.innerHTML = `<div class="edt pes"><header><button data-a="fermer" aria-label="Fermer">${signe('x')}</button><h2>Me peser</h2></header><div class="edc">
+  <div class="dur"><button data-a="pepas" data-x="-0.1" aria-label="Moins 100 grammes">${signe('moins')}</button><label><input id="pev" type="text" inputmode="decimal" maxlength="5" value="${kgLisible(v)}" aria-label="Poids en kilos">kg</label><button data-a="pepas" data-x="0.1" aria-label="Plus 100 grammes">${signe('plus')}</button></div>
   <div class="grp">${rangee('Jour', d === aujourdhui() ? "Aujourd'hui" : jourCourt(d, true), `<input type="date" id="ped" max="${aujourdhui()}" value="${d}">`)}</div>
   <h3>Poids visé</h3>${
     vise
       ? `<div class="grp">${pasa('Objectif', kilos(vise) + ' kg', 'pevise', -0.5, 0.5)}</div><button class="nu" data-a="pevise" data-x="0">Ne plus viser de poids</button>`
       : `<button class="ajou" data-a="pevise" data-x="-0.5">Fixer un poids visé</button>`
   }
-  ${der.length ? `<h3>Dernières pesées</h3><div class="grp">${der.map((x) => `<div class="pel"><span>${dateLisible(x, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase())}</span><b>${kgLisible(pesees[x])} kg</b><button data-a="pesup" data-x="${x}" aria-label="Supprimer la pesée du ${dateLisible(x)}">×</button></div>`).join('')}</div>` : ''}
+  ${der.length ? `<h3>Dernières pesées</h3><div class="grp">${der.map((x) => `<div class="pel"><span>${dateLisible(x, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase())}</span><b>${kgLisible(pesees[x])} kg</b><button data-a="pesup" data-x="${x}" aria-label="Supprimer la pesée du ${dateLisible(x)}">${signe('x')}</button></div>`).join('')}</div>` : ''}
   </div><footer class="act"><button class="go gros" data-a="pegarder">Enregistrer</button></footer></div>`;
   dialogue.scrollTop = y;
 }

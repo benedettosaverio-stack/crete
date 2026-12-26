@@ -641,7 +641,7 @@ const carteFooting = (L, k) => {
   const w = seances[L.id],
     ok = w.efv?.[k];
   return w.ef
-    ? `<section class="lx lef ${ok ? 'f' : ''}"><button class="lt" data-a="lef" data-x="${k}" aria-pressed="${!!ok}"><span class="ln">${ok ? '✓' : icone('run')}</span><span><b>Footing facile, ${w.ef} min</b><span>${ok ? 'Fait' : echapper(cibleEtape('run', EF_MUSCU)) + '. Touche quand c’est fait.'}</span></span></button></section>`
+    ? `<section class="lx lef ${ok ? 'f' : ''}"><button class="lt" data-a="lef" data-x="${k}" aria-pressed="${!!ok}"><span class="ln">${ok ? signe('coche') : icone('run')}</span><span><b>Footing facile, ${w.ef} min</b><span>${ok ? 'Fait' : echapper(cibleEtape('run', EF_MUSCU)) + '. Touche quand c’est fait.'}</span></span></button></section>`
     : '';
 };
 function dessinerSeance() {
@@ -649,17 +649,17 @@ function dessinerSeance() {
     fa = L.x.reduce((a, x) => a + x.v.filter((s) => s.ok).length, 0),
     to = L.x.reduce((a, x) => a + x.v.length, 0),
     y = ecranSeance().scrollTop;
-  ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">‹</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa} / ${to} séries</span></div><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
+  ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">${signe('gauche')}</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa} / ${to} séries</span></div><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
  <div class="in lb">${carteFooting(L, 0)}<div data-tri="seance">${L.x
    .map((x, i) => {
      const E = EXERCICES[x.e],
        ok = x.v.every((s) => s.ok),
        o = L.ouv === i,
        ec = x.kc && E.mt === 'b' && x.rs >= 90 ? echauffement(x.kc) : [];
-     return `<section data-rang="${i}" class="lx ${o ? 'o' : ''} ${ok ? 'f' : ''}"><button class="lt" data-a="louv" data-x="${i}" aria-expanded="${o}"><span class="ln">${ok ? '✓' : i + 1}</span><span><b>${E.n}</b><span>${x.v.length} × ${fourchette(x)}${x.kc ? ', ' + kilos(x.kc) + ' ' + unite(E) : ''}</span></span></button>${
+     return `<section data-rang="${i}" class="lx ${o ? 'o' : ''} ${ok ? 'f' : ''}"><button class="lt" data-a="louv" data-x="${i}" aria-expanded="${o}"><span class="ln">${ok ? signe('coche') : i + 1}</span><span><b>${E.n}</b><span>${x.v.length} × ${fourchette(x)}${x.kc ? ', ' + kilos(x.kc) + ' ' + unite(E) : ''}</span></span></button>${
        o
-         ? `<div class="lc"><p class="note">${echapper(x.p)}${E.u ? '' : '. Garde ' + x.rir + ' rep' + (x.rir > 1 ? 's' : '') + ' en réserve'}.</p>${ec.length ? `<p class="sm mut" style="margin-top:10px">Échauffement : ${ec.map(([k, r]) => kilos(k) + ' kg × ' + r).join(', ')}</p>` : ''}
- ${x.v.map((s, j) => `<div class="ls ${s.ok ? 'ok' : ''}"><span class="n">${j + 1}</span>${E.u ? '<span></span>' : champPas(i, j, 'k', s.k, E.pas, unite(E))}${champPas(i, j, 'r', s.r, E.u ? 5 : 1, E.u ? 's' : 'reps')}<button class="v" data-a="lok" data-x="${i}|${j}" aria-label="Valider la série ${j + 1}" aria-pressed="${!!s.ok}">✓</button></div>`).join('')}
+         ? `<div class="lc"><p class="note">${echapper(x.p)}${E.u || /en réserve/.test(x.p) ? '' : '. Garde ' + x.rir + ' rep' + (x.rir > 1 ? 's' : '') + ' en réserve'}.</p>${ec.length ? `<p class="sm mut" style="margin-top:10px">Échauffement : ${ec.map(([k, r]) => kilos(k) + ' kg × ' + r).join(', ')}</p>` : ''}
+ ${x.v.map((s, j) => `<div class="ls ${s.ok ? 'ok' : ''}"><span class="n">${j + 1}</span>${E.u ? '<span></span>' : champPas(i, j, 'k', s.k, E.pas, unite(E))}${champPas(i, j, 'r', s.r, E.u ? 5 : 1, E.u ? 's' : 'reps')}<button class="v" data-a="lok" data-x="${i}|${j}" aria-label="Valider la série ${j + 1}" aria-pressed="${!!s.ok}">${signe('coche')}</button></div>`).join('')}
  <div class="act"><button data-a="lplus" data-x="${i}">+ Série</button>${x.v.length > 1 && !x.v.at(-1).ok ? `<button data-a="lmoins" data-x="${i}">− Série</button>` : ''}<label class="lsel">Changer<select id="lch${i}" data-c="lch" data-i="${i}" aria-label="Remplacer ${E.n}"><option value="">Remplacer par…</option>${exercicesPour(
    E.mv,
    E.id,
@@ -676,7 +676,7 @@ function dessinerSeance() {
   rafraichirHorloge();
 }
 const champPas = (i, j, k, v, p, u) =>
-  `<span class="pa"><button data-a="lpas" data-x="${i}|${j}|${k}|${-p}" aria-label="Moins">−</button><label><input id="l${i}-${j}${k}" data-c="lval" data-x="${i}|${j}|${k}" type="text" inputmode="decimal" value="${v == null ? '' : kilos(v)}" placeholder="?"><span>${u}</span></label><button data-a="lpas" data-x="${i}|${j}|${k}|${p}" aria-label="Plus">+</button></span>`;
+  `<span class="pa"><button data-a="lpas" data-x="${i}|${j}|${k}|${-p}" aria-label="Moins">${signe('moins')}</button><label><input id="l${i}-${j}${k}" data-c="lval" data-x="${i}|${j}|${k}" type="text" inputmode="decimal" value="${v == null ? '' : kilos(v)}" placeholder="?"><span>${u}</span></label><button data-a="lpas" data-x="${i}|${j}|${k}|${p}" aria-label="Plus">${signe('plus')}</button></span>`;
 function reglerSerie(i, j, k, v) {
   const x = live.x[i];
   v = k === 'r' ? Math.round(borner(v, 0, 600)) : borner(v, 0, 600);

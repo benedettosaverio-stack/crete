@@ -62,7 +62,7 @@ function ligneAliment(a, attrs, droite = '') {
 function carteRepas(m) {
   const l = alimentsDu(jourNut, m),
     hier = alimentsDu(ajouterJours(jourNut, -1), m);
-  return `<section class="grp rep_"><div class="nt"><h3>${REPAS[m]}</h3>${l.length ? `<span>${kcalLisible(totalAliments(l).k)} kcal</span>` : ''}<button class="plusr" data-a="nplus" data-x="${m}" aria-label="Ajouter au ${REPAS[m].toLowerCase()}">+</button></div>${l
+  return `<section class="grp rep_"><div class="nt"><h3>${REPAS[m]}</h3>${l.length ? `<span>${kcalLisible(totalAliments(l).k)} kcal</span>` : ''}<button class="plusr" data-a="nplus" data-x="${m}" aria-label="Ajouter au ${REPAS[m].toLowerCase()}">${signe('plus')}</button></div>${l
     .map((a) => ligneAliment(a, `data-a="nmodif" data-x="${repas[jourNut].indexOf(a)}"`))
     .join(
       '',
@@ -88,7 +88,7 @@ function vueNutrition() {
     }),
     max = Math.max(1, ...S.map((x) => Math.max(x.k, x.o))),
     notes = S.filter((x) => x.k && x.d < T);
-  return `<div class="nj"><button data-a="njour" data-x="${ajouterJours(jourNut, -1)}" aria-label="Jour précédent">‹</button><h2>${titre}</h2><button data-a="njour" data-x="${ajouterJours(jourNut, 1)}" aria-label="Jour suivant">›</button></div>
+  return `<div class="nj"><button data-a="njour" data-x="${ajouterJours(jourNut, -1)}" aria-label="Jour précédent">${signe('gauche')}</button><h2>${titre}</h2><button data-a="njour" data-x="${ajouterJours(jourNut, 1)}" aria-label="Jour suivant">${signe('droite')}</button></div>
   <section class="nh"><div><span class="big">${kcalLisible(Math.abs(reste))}</span><span>${reste >= 0 ? 'kcal restantes' : "kcal au-dessus de l'objectif"}</span></div>${jaugeBlocs(t.k / O.k)}<p>${kcalLisible(t.k)} notées sur ${kcalLisible(O.k)}${O.plus ? `, dont ${kcalLisible(O.plus)} pour ton sport` : ''}</p>
   <div class="mac">${barreMacro('Protéines', t.p, O.p, 'var(--run)')}${barreMacro('Glucides', t.g, O.g, 'var(--force)')}${barreMacro('Lipides', t.l, O.l, 'var(--acc)')}</div></section>
   <div class="mode">${boutonsAjout()}</div>
@@ -159,7 +159,7 @@ function ouvrirAjout(o) {
   dialogue.scrollTop = 0;
 }
 const cadreAjout = (titre, corps, pied = '', retour = false) =>
-  `<div class="edt"><header><button data-a="${retour ? 'nretour' : 'fermer'}" aria-label="${retour ? 'Retour' : 'Fermer'}">${retour ? '‹' : '×'}</button><h2>${titre}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
+  `<div class="edt"><header><button data-a="${retour ? 'nretour' : 'fermer'}" aria-label="${retour ? 'Retour' : 'Fermer'}">${retour ? signe('gauche') : signe('x')}</button><h2>${titre}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
 const choixRepas = () =>
   `<div class="quatre">${[
     ['matin', 'Matin'],
@@ -221,7 +221,7 @@ function dessinerListe() {
               a,
               `data-a="nchoix" data-x="${n}"`,
               vite
-                ? `<button class="plusr" data-a="nvite" data-x="${n}" aria-label="Ajouter ${echapper(a.n)} tel quel">+</button>`
+                ? `<button class="plusr" data-a="nvite" data-x="${n}" aria-label="Ajouter ${echapper(a.n)} tel quel">${signe('plus')}</button>`
                 : '',
             );
           })
@@ -312,7 +312,7 @@ function ecranDetail({ a, i, m }) {
   return cadreAjout(
     i == null ? 'Quantité' : 'Modifier',
     `<h2 class="nn">${echapper(a.n)}</h2><p class="mut">${[a.br && echapper(a.br), `${a.k} kcal pour 100 ${a.u || 'g'}`, a.ia && "estimé par l'IA"].filter(Boolean).join(' · ')}</p>${alerte || ''}
-    <div class="dur"><button data-a="nq" data-x="-10" aria-label="10 de moins">−</button><label><input id="nqt" type="text" inputmode="decimal" value="${nombreLisible(a.q)}" maxlength="6" style="width:${String(a.q).length * 1.05}ch" aria-label="Quantité"><span>${a.u || 'g'}</span></label><button data-a="nq" data-x="10" aria-label="10 de plus">+</button></div>
+    <div class="dur"><button data-a="nq" data-x="-10" aria-label="10 de moins">${signe('moins')}</button><label><input id="nqt" type="text" inputmode="decimal" value="${nombreLisible(a.q)}" maxlength="6" style="width:${String(a.q).length * 1.05}ch" aria-label="Quantité"><span>${a.u || 'g'}</span></label><button data-a="nq" data-x="10" aria-label="10 de plus">${signe('plus')}</button></div>
     <div id="npo">${puces(portionsDe(a).map(([t, q]) => ['nport', q, t, +a.q === q]))}</div>
     <div class="grp val" id="nval">${valeursPour(a)}</div>
     <h3>Repas${nomJourNut()}</h3>${choixRepas()}${i == null ? '' : '<button class="sup" data-a="nsup">Retirer du journal</button>'}`,
@@ -341,7 +341,7 @@ function ecranIA({ txt, img, l, note, att, err }) {
       `${choixRepas()}<p class="mut" style="margin:14px 0 12px">Estimation de l'IA. Ajuste les quantités si besoin.${note ? ' ' + echapper(note) : ''}</p>${l
         .map((a, i) => {
           const v = verifierAllergies(a);
-          return `<div class="xe ia_"><div><b>${v ? '<em class="ale">Allergène</em> ' : ''}${echapper(a.n)}</b><span>${kcalLisible(pour(a, 'k'))} kcal, ${Math.round(pour(a, 'p'))} g de protéines</span></div><button class="mini" data-a="niax" data-x="${i}" aria-label="Retirer ${echapper(a.n)}">×</button><div class="stq"><button data-a="niaq" data-x="${i}|-10" aria-label="Moins">−</button><b>${nombreLisible(a.q)} g</b><button data-a="niaq" data-x="${i}|10" aria-label="Plus">+</button></div></div>`;
+          return `<div class="xe ia_"><div><b>${v ? '<em class="ale">Allergène</em> ' : ''}${echapper(a.n)}</b><span>${kcalLisible(pour(a, 'k'))} kcal, ${Math.round(pour(a, 'p'))} g de protéines</span></div><button class="mini" data-a="niax" data-x="${i}" aria-label="Retirer ${echapper(a.n)}">${signe('x')}</button><div class="stq"><button data-a="niaq" data-x="${i}|-10" aria-label="Moins">${signe('moins')}</button><b>${nombreLisible(a.q)} g</b><button data-a="niaq" data-x="${i}|10" aria-label="Plus">${signe('plus')}</button></div></div>`;
         })
         .join(
           '',

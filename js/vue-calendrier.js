@@ -20,7 +20,7 @@ function vueCalendrierLarge() {
       const d = ajouterJours(l, i),
         j = journee(d),
         g = config.goals.filter((g) => g.d === d && !j.w.some((w) => w.s === 'comp'));
-      return `<div class="jr ${d === T ? 'auj' : ''} ${d.slice(0, 7) !== m ? 'hors' : ''}" data-d="${d}" id="j${d}"><div class="n"><span><span class="jl">${n} </span>${versDate(d).getDate()}</span><button class="plus" data-a="ajout" data-x="${d}" aria-label="Ajouter le ${dateLisible(d)}">+</button></div><div class="lst">${g.map((g) => `<div class="pu fait" style="--c:var(--comp)">${echapper(g.n)}<span>objectif ${g.pr}</span></div>`).join('')}${j.w.map(puceSeance).join('')}${j.a
+      return `<div class="jr ${d === T ? 'auj' : ''} ${d.slice(0, 7) !== m ? 'hors' : ''}" data-d="${d}" id="j${d}"><div class="n"><span><span class="jl">${n} </span>${versDate(d).getDate()}</span><button class="plus" data-a="ajout" data-x="${d}" aria-label="Ajouter le ${dateLisible(d)}">${signe('plus')}</button></div><div class="lst">${g.map((g) => `<div class="pu fait" style="--c:var(--comp)">${echapper(g.n)}<span>objectif ${g.pr}</span></div>`).join('')}${j.w.map(puceSeance).join('')}${j.a
         .filter((a) => !a.pris)
         .map(
           (a) =>
@@ -30,7 +30,7 @@ function vueCalendrierLarge() {
     }).join('');
     h += js + res;
   }
-  return `<div class="tt mo"><h2>${dateLisible(m + '-01', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">‹</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">›</button></div><div class="cal">${h}</div><p class="mut sm" style="margin-top:12px">Glisse une séance pour la déplacer. <i class="ri">${icone('sync')}</i>routine. Plein : réalisé. Clair : prévu. Contour rouge : manqué.</p>`;
+  return `<div class="tt mo"><h2>${dateLisible(m + '-01', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">${signe('gauche')}</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">${signe('droite')}</button></div><div class="cal">${h}</div><p class="mut sm" style="margin-top:12px">Glisse une séance pour la déplacer. <i class="ri">${icone('sync')}</i>routine. Plein : réalisé. Clair : prévu. Contour rouge : manqué.</p>`;
 }
 const petitEcran = () => innerWidth <= 800;
 
@@ -140,8 +140,8 @@ function vueCalendrierPoche() {
         .map(carteActivite)
         .join(''),
     deplacable = Object.values(seances).some((w) => !w.fait && lundi(w.d) === lundi(mois));
-  return `<div class="bande ${moisEntier ? 'large' : ''}" id="bande"><div class="bt"><h2 id="btitre" aria-live="polite">${titreBande()}</h2>${mois === T ? '' : `<button data-a="cjour" data-x="${T}">Aujourd'hui</button>`}<button data-a="cmois" aria-pressed="${moisEntier}">${moisEntier ? 'Semaine' : 'Mois'}</button></div><div class="bh" aria-hidden="true">${JOURS_COURTS.map((n) => `<span>${n}</span>`).join('')}</div><div class="bj ${moisEntier ? 'entier' : ''}" id="bjours">${casesBande()}</div><div class="bf"><button data-a="cdec" data-x="-1" aria-label="${moisEntier ? 'Mois précédent' : 'Semaine précédente'}">‹</button><button class="pg_" data-a="cmois" aria-label="${moisEntier ? 'Replier' : 'Voir le mois'}"></button><button data-a="cdec" data-x="1" aria-label="${moisEntier ? 'Mois suivant' : 'Semaine suivante'}">›</button></div></div>
-  <section class="cj"><div class="tt"><h2>${mois === T ? "Aujourd'hui" : majuscule(dateLisible(mois))}</h2><button class="rond" data-a="ajout" data-x="${mois}" aria-label="Ajouter une séance">+</button></div>${cartes || '<p class="mut">Rien de prévu.</p>'}</section>
+  return `<div class="bande ${moisEntier ? 'large' : ''}" id="bande"><div class="bt"><h2 id="btitre" aria-live="polite">${titreBande()}</h2>${mois === T ? '' : `<button data-a="cjour" data-x="${T}">Aujourd'hui</button>`}<button data-a="cmois" aria-pressed="${moisEntier}">${moisEntier ? 'Semaine' : 'Mois'}</button></div><div class="bh" aria-hidden="true">${JOURS_COURTS.map((n) => `<span>${n}</span>`).join('')}</div><div class="bj ${moisEntier ? 'entier' : ''}" id="bjours">${casesBande()}</div><div class="bf"><button data-a="cdec" data-x="-1" aria-label="${moisEntier ? 'Mois précédent' : 'Semaine précédente'}">${signe('gauche')}</button><button class="pg_" data-a="cmois" aria-label="${moisEntier ? 'Replier' : 'Voir le mois'}"></button><button data-a="cdec" data-x="1" aria-label="${moisEntier ? 'Mois suivant' : 'Semaine suivante'}">${signe('droite')}</button></div></div>
+  <section class="cj"><div class="tt"><h2>${mois === T ? "Aujourd'hui" : majuscule(dateLisible(mois))}</h2><button class="rond" data-a="ajout" data-x="${mois}" aria-label="Ajouter une séance">${signe('plus')}</button></div>${cartes || '<p class="mut">Rien de prévu.</p>'}</section>
   ${resteSemaine()}
   ${deplacable ? '<p class="mut sm" style="margin-top:18px">Garde le doigt sur une séance, puis glisse-la sur un jour en haut pour la déplacer.</p>' : ''}`;
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { MOTEUR, creerCompte, ouvrirAppli } from './outils.mjs';
 
@@ -962,6 +963,42 @@ test('kaizen : choisir, noter chaque jour, bilan, garder', async () => {
   await p.click('#bul button');
   await attendre(() => !!lire()?.c, 'arrêt annulé');
   await p.evaluate('majConfig((c) => delete c.kz)');
+});
+
+// Boutons sans texte dont le dessin tombe à plus de 0,8 px du centre
+const decentres = () =>
+  p.evaluate(() =>
+    [...document.querySelectorAll('button, label[role=button]')]
+      .filter((b) => b.offsetWidth && !b.textContent.trim() && b.querySelectorAll('svg.i').length === 1)
+      .flatMap((b) => {
+        const s = b.querySelector('svg.i'),
+          B = [...s.children].map((c) => c.getBBox()),
+          r = b.getBoundingClientRect(),
+          m = s.getScreenCTM(),
+          milieu = (o, t) => (Math.min(...B.map((q) => q[o])) + Math.max(...B.map((q) => q[o] + q[t]))) / 2,
+          dx = m.a * milieu('x', 'width') + m.e - r.left - r.width / 2,
+          dy = m.d * milieu('y', 'height') + m.f - r.top - r.height / 2;
+        return Math.max(Math.abs(dx), Math.abs(dy)) > 0.8
+          ? [`${b.dataset.a || b.className} ${dx.toFixed(1)} ${dy.toFixed(1)}`]
+          : [];
+      }),
+  );
+test('icônes centrées dans leurs boutons, sur tous les écrans', async () => {
+  for (const v of ['jour', 'calendrier', 'nutrition', 'prepa', 'forme', 'coach', 'reglages']) {
+    await p.evaluate(`allerA('${v}')`);
+    await p.waitForTimeout(450);
+    assert.deepEqual(await decentres(), [], v);
+  }
+  await p.evaluate("majConfig((c) => (c.bo = { l: [{ id: 'z', t: 'Semi', d: aujourdhui() }], off: [] }))");
+  for (const f of ['bocal', 'kaizen', 'kzperso', 'peser', 'ton']) {
+    await p.evaluate(`ACTIONS.${f}()`);
+    await p.waitForTimeout(450);
+    assert.deepEqual(await decentres(), [], f);
+  }
+  await p.evaluate('dialogue.close(); kzPerso = null; majConfig((c) => delete c.bo)');
+  // Aucun caractère de texte ne sert plus d'icône
+  for (const f of readdirSync('js'))
+    assert.doesNotMatch(readFileSync('js/' + f, 'utf8'), />[×‹›+−✓]<\/button>/, f);
 });
 
 test('aucune barre de défilement, mais tout défile', async () => {

@@ -75,7 +75,7 @@ const CONTENU_PAGES = {
 };
 function vueProfil() {
   if (pageProfil && PAGES_PROFIL[pageProfil])
-    return `<button class="ret" data-a="retour">‹ ${vueRetour ? ONGLETS[vueRetour] : 'Profil'}</button><h2 style="margin-bottom:12px">${PAGES_PROFIL[pageProfil][0]}</h2>${CONTENU_PAGES[pageProfil]()}`;
+    return `<button class="ret" data-a="retour">${signe('gauche')}${vueRetour ? ONGLETS[vueRetour] : 'Profil'}</button><h2 style="margin-bottom:12px">${PAGES_PROFIL[pageProfil][0]}</h2>${CONTENU_PAGES[pageProfil]()}`;
   const l = seancesFaites(),
     P = config.p,
     sp = {};

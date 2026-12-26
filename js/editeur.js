@@ -24,14 +24,14 @@ function ouvrirEditeur(w, id) {
 const rangee = (nom, val, champ, fin = '') =>
   `<div class="rg"><label><span>${nom}</span><b class="${val ? '' : 'vide'}">${val || 'Ajouter'}</b>${champ}</label>${fin}</div>`;
 const pasa = (nom, val, action, bas, haut) =>
-  `<div class="st"><span>${nom}</span><div><button data-a="${action}" data-x="${bas}" aria-label="${nom}, moins">−</button><b>${val}</b><button data-a="${action}" data-x="${haut}" aria-label="${nom}, plus">+</button></div></div>`;
+  `<div class="st"><span>${nom}</span><div><button data-a="${action}" data-x="${bas}" aria-label="${nom}, moins">${signe('moins')}</button><b>${val}</b><button data-a="${action}" data-x="${haut}" aria-label="${nom}, plus">${signe('plus')}</button></div></div>`;
 const puces = (L) =>
   `<div class="chips">${L.map(([a, x, t, on]) => `<button data-a="${a}" data-x="${echapper(x)}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${t}</button>`).join('')}</div>`;
 const lireRepos = (s) => (s < 60 ? s + ' s' : allure(s).replace(/:00$/, '') + ' min');
 
 function blocSports(w, r) {
   const autre = !SPORTS_TUILES.some(([s]) => s === w.s);
-  return `<div class="tuiles">${SPORTS_TUILES.map(([s, n]) => `<button data-a="edsport" data-x="${s}" class="${w.s === s ? 'on' : ''}" aria-pressed="${w.s === s}" style="${styleSport(s)}">${icone(s)}<span>${n}</span></button>`).join('')}<label class="${autre ? 'on' : ''}" style="${styleSport(autre ? w.s : 'autre')}">${icone(autre ? iconeSport(w) : 'autre')}<span>${autre ? echapper(nomSport(w) || 'Autre') : 'Autre'}</span><select id="es" data-c="ew" data-k="s" aria-label="Autre sport">${autre ? '' : '<option value="" selected disabled>Choisir…</option>'}${optionsSport(w, r)}</select></label></div>
+  return `<div class="tuiles">${SPORTS_TUILES.map(([s, n]) => `<button data-a="edsport" data-x="${s}" class="${w.s === s ? 'on' : ''}" aria-pressed="${w.s === s}" style="${styleSport(s)}">${icone(s)}<span>${n}</span></button>`).join('')}<label class="${autre ? 'on' : ''}" style="${styleSport(autre ? w.s : 'autre')}">${icone(autre ? iconeSport(w) : 'autre')}<span>${autre ? (w.s === 'comp' ? 'Jour J' : echapper(nomSport(w) || 'Autre')) : 'Autre'}</span><select id="es" data-c="ew" data-k="s" aria-label="Autre sport">${autre ? '' : '<option value="" selected disabled>Choisir…</option>'}${optionsSport(w, r)}</select></label></div>
   ${horsListe(w) ? `<label class="champ">Nom du sport<input id="esn" data-c="ew" data-k="sn" maxlength="40" placeholder="Capoeira" value="${echapper(w.sn || '')}"></label>` : ''}`;
 }
 
@@ -65,7 +65,7 @@ const rangeeHeure = (w) =>
     'Heure',
     echapper(w.h || ''),
     `<input type="time" id="eh" data-c="ew" data-k="h" value="${echapper(w.h || '')}">`,
-    `<button class="mini" data-a="edh0" aria-label="Retirer l'heure" ${w.h ? '' : 'hidden'}>×</button>`,
+    `<button class="mini" data-a="edh0" aria-label="Retirer l'heure" ${w.h ? '' : 'hidden'}>${signe('x')}</button>`,
   );
 
 const RYTHMES = { 1: 'Chaque semaine', 2: '1 semaine sur 2', 3: '1 semaine sur 3', 4: '1 semaine sur 4' };
@@ -84,7 +84,7 @@ function blocDuree(w) {
   if (w.s === 'force')
     return `<h3>Durée</h3>${puces([45, 60, 75, 90].map((m) => ['edduree', m, dureeLisible(m), Math.abs((w.m || 0) - m) <= 5]))}<p class="mut sm">Les exercices se remplissent pour tenir dans ce temps.</p><h3>Footing avant et après${w.ef ? `<span>${dureeLisible(minutesSeance(w))} en tout</span>` : ''}</h3>${puces(Object.entries(FOOTINGS_MUSCU).map(([m, t]) => ['edef', m, t, (+w.ef || 0) === +m]))}`;
   if (w.e.length) return '';
-  return `<h3>Durée</h3><div class="dur"><button data-a="edpas" data-x="-5" aria-label="5 minutes de moins">−</button><label><input id="em" type="text" inputmode="numeric" data-c="ew" data-k="m" value="${w.m}" aria-label="Durée en minutes" maxlength="4" style="width:${largeurDuree(w.m)}"><span>min</span></label><button data-a="edpas" data-x="5" aria-label="5 minutes de plus">+</button></div>${puces([30, 45, 60, 90, 120].map((m) => ['edduree', m, dureeLisible(m), +w.m === m]))}`;
+  return `<h3>Durée</h3><div class="dur"><button data-a="edpas" data-x="-5" aria-label="5 minutes de moins">${signe('moins')}</button><label><input id="em" type="text" inputmode="numeric" data-c="ew" data-k="m" value="${w.m}" aria-label="Durée en minutes" maxlength="4" style="width:${largeurDuree(w.m)}"><span>min</span></label><button data-a="edpas" data-x="5" aria-label="5 minutes de plus">${signe('plus')}</button></div>${puces([30, 45, 60, 90, 120].map((m) => ['edduree', m, dureeLisible(m), +w.m === m]))}`;
 }
 
 function blocExercices(w) {
@@ -141,7 +141,7 @@ function dessinerEditeur() {
   const { w, id, r } = edition,
     y = dialogue.scrollTop,
     jx = $('edj')?.scrollLeft;
-  dialogue.innerHTML = `<div class="edt"><header><button data-a="fermer" aria-label="Annuler">×</button><h2>${r ? (r.id ? 'Modifier la routine' : 'Nouvelle routine') : id ? 'Modifier la séance' : 'Nouvelle séance'}</h2></header>
+  dialogue.innerHTML = `<div class="edt"><header><button data-a="fermer" aria-label="Annuler">${signe('x')}</button><h2>${r ? (r.id ? 'Modifier la routine' : 'Nouvelle routine') : id ? 'Modifier la séance' : 'Nouvelle séance'}</h2></header>
   <div class="edc">${blocSports(w, r)}${r ? blocJours(r, w) : blocQuand(w)}${blocCoach()}${blocDuree(w)}${w.s === 'force' ? blocExercices(w) : blocEtapes(w)}
   ${edition.txt ? `<h3>Titre et consignes</h3><label class="champ">Titre<input id="et" data-c="ew" data-k="t" maxlength="90" placeholder="${echapper(nomSport(w))}" value="${echapper(w.t)}"></label><label class="champ">Consignes<textarea id="eo" data-c="ew" data-k="o" maxlength="2500">${echapper(w.o || '')}</textarea></label>` : `<button class="ajou" data-a="edtxt">+ Titre et consignes</button>`}</div>
   <footer class="act"><button class="go gros" data-a="garder">Enregistrer</button></footer></div>`;

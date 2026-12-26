@@ -288,10 +288,10 @@ function dessinerKaizen() {
   }
   const liste = (T, L) =>
     L.length
-      ? `<h3>${T}</h3><div class="grp">${L.map((x) => `<div class="pel"><span>${echapper(x.t)}<small>${x.na && x.ns ? `${kgLisible(x.a)} avec, ${kgLisible(x.s)} sans` : dateLisible(x.f, { day: 'numeric', month: 'long' })}</small></span><button data-a="kzoubli" data-x="${K.l.indexOf(x)}" aria-label="Retirer ${echapper(x.t)}">×</button></div>`).join('')}</div>`
+      ? `<h3>${T}</h3><div class="grp">${L.map((x) => `<div class="pel"><span>${echapper(x.t)}<small>${x.na && x.ns ? `${kgLisible(x.a)} avec, ${kgLisible(x.s)} sans` : dateLisible(x.f, { day: 'numeric', month: 'long' })}</small></span><button data-a="kzoubli" data-x="${K.l.indexOf(x)}" aria-label="Retirer ${echapper(x.t)}">${signe('x')}</button></div>`).join('')}</div>`
       : '';
   if (!kzPerso && !fini) corps += liste('Ce qui marche sur toi', G) + liste('Testé et jeté', N);
-  dialogue.innerHTML = `<div class="edt kzf"><header><button data-a="${kzPerso ? 'kzretour' : 'fermer'}" aria-label="${kzPerso ? 'Retour' : 'Fermer'}">${kzPerso ? '‹' : '×'}</button><h2>${kzPerso ? 'Ton idée' : fini ? 'Bilan' : 'Kaizen'}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
+  dialogue.innerHTML = `<div class="edt kzf"><header><button data-a="${kzPerso ? 'kzretour' : 'fermer'}" aria-label="${kzPerso ? 'Retour' : 'Fermer'}">${kzPerso ? signe('gauche') : signe('x')}</button><h2>${kzPerso ? 'Ton idée' : fini ? 'Bilan' : 'Kaizen'}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
   if (!dialogue.open) dialogue.showModal();
   dialogue.scrollTop = y;
 }
