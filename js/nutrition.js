@@ -94,6 +94,7 @@ function vueNutrition() {
   <div class="mode">${boutonsAjout()}</div>
   ${Object.keys(REPAS).map(carteRepas).join('')}
   <section class="sec"><div class="tt"><h2>7 jours</h2>${notes.length ? `<span class="mut">${kcalLisible(notes.reduce((a, x) => a + x.k, 0) / notes.length)} kcal par jour noté</span>` : ''}</div><div class="sem nsem">${S.map(({ d, k, o }) => `<button data-a="njour" data-x="${d}" class="${d === jourNut ? 'on' : ''}" aria-label="${dateLisible(d)}, ${k ? kcalLisible(k) + ' kcal' : 'rien de noté'}, objectif ${kcalLisible(o)}"><small>${k ? kcalLisible(k) : ''}</small><div style="height:${(o / max) * 96}px"><i style="height:${k ? Math.max(6, (k / max) * 96) : 0}px"></i></div><span>${JOURS_COURTS[jourSemaine(d)]}</span></button>`).join('')}</div></section>
+  ${cartePoids()}
   <button class="ajou" data-a="pg" data-x="nutri">Objectif et allergies</button>
   <p class="mut sm" style="margin-top:14px">Produits : Open Food Facts (ODbL). Aliments de base : table Ciqual 2025, Anses. Les estimations de l'IA et du sport restent approximatives.</p>`;
 }

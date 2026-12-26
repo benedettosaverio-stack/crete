@@ -225,6 +225,7 @@ Object.assign(ACTIONS, {
         seances: reelles,
         activites,
         repas,
+        pesees,
         discussion,
         photo,
       };

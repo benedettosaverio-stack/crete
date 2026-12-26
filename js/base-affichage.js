@@ -5,6 +5,7 @@ const ICONES = {
   scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M16.500 9v6"/>',
   photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.200 3.200 0 1 0 .01 0"/>',
   crayon: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  balance: '<path d="M4 4h16v16H4zM7.500 11a4.500 4.500 0 0 1 9 0zM12 11l1.500-2.500"/>',
   alerte: '<path d="M12 4 2.500 20h19zM12 10v4.500M12 17.300v.2"/>',
   lieu: '<path d="M12 21c5-5 7-8 7-11a7 7 0 0 0-14 0c0 3 2 6 7 11zM12 7.500a2.500 2.500 0 1 0 .01 0"/>',
   coeur:

@@ -731,4 +731,15 @@ async function brancher() {
       }),
     err,
   );
+  // Pesées, un document par année
+  db.collection(racine + '/k').onSnapshot(
+    (s) =>
+      recu(6, () => {
+        pesees = {};
+        for (const x of s.docs)
+          for (const [d, v] of Object.entries(x.data().r || {})) if (estDate(d) && v > 0) pesees[d] = +v;
+        if (pret) afficher();
+      }),
+    err,
+  );
 }

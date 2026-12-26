@@ -756,6 +756,95 @@ main {
 .xo > div {
   padding: 0 14px 14px;
 }
+/* poids */
+.cpo {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 4px 0;
+}
+.cpo line {
+  stroke: var(--line);
+}
+.cpo .vise_ {
+  stroke: var(--ok);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.cpo circle {
+  fill: var(--mut);
+  opacity: 0.55;
+}
+.cpo path {
+  fill: none;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cpo text {
+  font-size: 12px;
+  fill: var(--mut);
+}
+.cn.cpd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 10px;
+}
+.cpd .i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--acc);
+}
+.cn.cpd > span {
+  display: block;
+  flex: 1;
+}
+.cpd b,
+.cpd small {
+  display: block;
+}
+.cpd small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.cpd strong {
+  color: var(--acc);
+  font-size: 15px;
+}
+.pes .dur input {
+  width: 4em;
+}
+@media (max-width: 359px) {
+  .pes .dur input {
+    font-size: 27px;
+  }
+}
+.pes .grp .st {
+  padding: 0 14px;
+}
+.pel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  min-height: 50px;
+}
+.pel + .pel {
+  border-top: 1px solid var(--line);
+}
+.pel span {
+  flex: 1;
+}
+.pel button {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  color: var(--mut);
+  font-size: 20px;
+}
 /* objectif */
 .jj {
   position: relative;

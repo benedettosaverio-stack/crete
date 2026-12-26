@@ -892,6 +892,62 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
+test('poids : se peser, tendance, poids visé, annuler', async () => {
+  const garde = await p.evaluate('structuredClone(config.p)'),
+    T = await p.evaluate('aujourdhui()'),
+    an = 'k/' + T.slice(0, 4);
+  await p.evaluate(
+    "majConfig((c) => Object.assign(c.p, { poids: 80, taille: 178, vise: '' })); allerA('forme')",
+  );
+  assert.match(await p.innerText('main'), /Ton poids/);
+  await p.click('[data-a=peser]');
+  assert.equal(await p.inputValue('#pev'), '80,0');
+  await p.click('[data-a=pepas][data-x="-0.1"]');
+  assert.equal(await p.inputValue('#pev'), '79,9');
+  await p.fill('#pev', '79,4');
+  await p.click('.pes .ajou');
+  assert.equal(await p.inputValue('#pev'), '79,4', 'la saisie en cours est gardée');
+  await p.click('[data-a=pevise][data-x="-0.5"]');
+  await p.click('[data-a=pegarder]');
+  await attendre(() => a.base.get(an)?.r[T] === 79.4, 'pesée enregistrée');
+  assert.deepEqual(await p.evaluate('[config.p.poids, config.p.vise]'), [79.4, 78.5]);
+  await p.click('#bul button');
+  await attendre(() => !a.base.has(an), 'pesée annulée');
+  // Six semaines à −0,5 kg, avec du bruit : la tendance et le rythme ressortent
+  const r = await p.evaluate(`(() => {
+    pesees = {};
+    for (let i = 0; i <= 42; i += 3) pesees[ajouterJours(aujourdhui(), i - 42)] = Math.round((82 - i / 14 + (i % 2 ? 0.4 : -0.4)) * 10) / 10;
+    afficher();
+    return [rythmePoids(), tendancePoids().at(-1).t];
+  })()`);
+  assert.ok(Math.abs(r[0] + 0.5) < 0.12, 'rythme ' + r[0]);
+  assert.ok(Math.abs(r[1] - 79.2) < 0.6, 'tendance ' + r[1]);
+  assert.match(await p.innerText('main'), /Tu perds environ 0,[45] kg par semaine/);
+  // Perte trop rapide : l'appli le dit. Poids visé trop bas : refusé
+  await p.evaluate('Object.keys(pesees).sort().forEach((d, i) => (pesees[d] = 90 - i * 0.6)), afficher()');
+  assert.match(await p.innerText('main'), /C'est rapide/);
+  assert.equal(
+    await p.evaluate('((config.p.vise = 64), ACTIONS.peser(), ACTIONS.pevise(-0.5), config.p.vise)'),
+    64,
+  );
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert.deepEqual(
+      await p.evaluate(() =>
+        [...document.querySelectorAll('dialog *, main .sec *')]
+          .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+          .map((e) => e.outerHTML.slice(0, 80)),
+      ),
+      [],
+      `poids en ${width}`,
+    );
+  }
+  await p.evaluate(
+    (g) => (dialogue.close(), (pesees = {}), majConfig((c) => (c.p = g)), allerA('jour')),
+    garde,
+  );
+});
+
 test('progrès : la semaine, la prépa et les charges, sans zéros ni promesses', async () => {
   const garde = await p.evaluate('structuredClone([seances, config])');
   await p.evaluate(`(() => {
