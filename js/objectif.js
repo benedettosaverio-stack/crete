@@ -113,7 +113,7 @@ function dessinerObjectif() {
         `<button data-a="obpr" data-x="${k}" class="${g.pr === k ? 'on' : ''}" aria-pressed="${g.pr === k}"><span><b>${n}</b><small>${x}</small></span>${icone('coche')}</button>`,
     )
     .join('')}</div>
-  ${g.pr === 'A' ? `<h3>Ta plus grosse semaine</h3><div class="grp">${pasa('Volume', nombreLisible(vol) + ' h', 'obvol', -0.5, 0.5)}</div><p class="mut sm">${g.max && +g.max !== +config.gen.max ? 'Réglé pour cet objectif.' : 'Le même que dans tes disponibilités.'} La prépa monte jusque-là, puis s'allège avant le jour J.</p>` : ''}
+  ${g.pr === 'A' ? `<h3>Ta plus grosse semaine</h3><div class="grp">${pasa('Volume', nombreLisible(vol) + ' h', 'obvol', -0.5, 0.5)}</div>` : ''}
   ${objectifEdite ? '<button class="sup" data-a="butsup">Supprimer l\'objectif</button>' : ''}</div>
   <footer class="act"><button class="go gros" data-a="obgarder">Enregistrer</button></footer></div>`;
   dialogue.scrollTop = y;

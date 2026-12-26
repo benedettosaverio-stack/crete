@@ -844,10 +844,10 @@ function vueForce() {
   for (const e in H)
     for (const z of H[e]) if (z.d >= lu) G[EXERCICES[e].g] = (G[EXERCICES[e].g] || 0) + z.s.length;
   const muscles = Object.keys(GROUPES).filter((g) => G[g]);
-  return `<section class="sec"><h2>Tes exercices</h2><p class="mut" style="margin:4px 0 10px">À droite, ton maxi estimé, ou tes reps au poids du corps.</p><div class="grp">${(tousExercices ? L : L.slice(0, 5)).map((e) => ligneExercice(e, H)).join('')}</div>${L.length > 5 ? `<button class="nu" data-a="exos">${tousExercices ? 'Réduire' : `Voir les ${L.length} exercices`}</button>` : ''}
+  return `<section class="sec"><h2>Tes exercices</h2><div class="grp">${(tousExercices ? L : L.slice(0, 5)).map((e) => ligneExercice(e, H)).join('')}</div>${L.length > 5 ? `<button class="nu" data-a="exos">${tousExercices ? 'Réduire' : `Voir les ${L.length} exercices`}</button>` : ''}
  ${
    muscles.length
-     ? `<h3 style="margin:26px 0 8px">Séries par muscle, cette semaine</h3>${muscles.map((g) => `<div class="lig"><span>${GROUPES[g]}</span><div><u style="width:${Math.min(100, (G[g] / repere) * 100)}%;background:var(--force)"></u></div><em>${G[g]}</em></div>`).join('')}<p class="mut sm" style="margin-top:6px">${prendre ? 'Repère pour prendre du muscle : 10 à 20 séries par semaine.' : 'Repère pour entretenir : 4 à 6 séries par muscle et par semaine.'}</p>`
+     ? `<h3 style="margin:26px 0 8px">Séries par muscle, cette semaine</h3>${muscles.map((g) => `<div class="lig"><span>${GROUPES[g]}</span><div><u style="width:${Math.min(100, (G[g] / repere) * 100)}%;background:var(--force)"></u></div><em>${G[g]}</em></div>`).join('')}`
      : ''
  }</section>`;
 }

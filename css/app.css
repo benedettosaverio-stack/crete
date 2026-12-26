@@ -4437,7 +4437,7 @@ textarea,
     sans-serif;
 }
 
-/* animation de lancement : le K se construit, puis le fond se lève en marches (tout en CSS) */
+/* lancement : le K se pose, puis on passe à travers pour entrer dans l'appli */
 #lancement {
   position: fixed;
   inset: 0;
@@ -4445,69 +4445,36 @@ textarea,
   display: grid;
   place-items: center;
   overflow: hidden;
-  animation: lancement-fin 0s 1.95s forwards;
+  background: #170b2b;
+  animation:
+    lancement-fond 0.26s ease-out 0.56s forwards,
+    lancement-fin 0s 0.84s forwards;
 }
 .deja-lance #lancement {
   display: none;
 }
-#lancement .lames {
-  position: absolute;
-  inset: 0;
-  display: flex;
+#lancement svg {
+  width: 112px;
+  height: 112px;
+  animation:
+    lancement-pose 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards,
+    lancement-entree 0.3s cubic-bezier(0.6, 0, 0.9, 0.5) 0.5s forwards;
 }
-#lancement .lames i {
-  flex: 1;
-  margin-right: -1px;
-  background: #170b2b;
-  animation: lancement-lame 0.42s cubic-bezier(0.7, 0, 0.84, 0) calc(1.28s + var(--n) * 45ms) forwards;
-}
-#lancement .marque {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  animation: lancement-sortie 0.22s ease-in 1.24s forwards;
-}
-#lancement .lk {
-  width: 132px;
-  height: 132px;
-  overflow: visible;
-}
-#lancement .lm {
-  width: 158px;
-  height: 40px;
-  overflow: visible;
-}
-#lancement .lk g {
-  animation: lancement-bloc 0.42s cubic-bezier(0.3, 1.45, 0.5, 1) var(--d) backwards;
-}
-#lancement .lm g {
-  animation: lancement-lettre 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d) backwards;
-}
-@keyframes lancement-bloc {
+@keyframes lancement-pose {
   from {
-    transform: translateY(-46px);
-    opacity: 0;
-  }
-  45% {
-    opacity: 1;
-  }
-}
-@keyframes lancement-lettre {
-  from {
-    transform: translateY(34px);
+    transform: scale(0.88);
     opacity: 0;
   }
 }
-@keyframes lancement-sortie {
+@keyframes lancement-entree {
   to {
-    transform: translateY(-18px);
+    transform: scale(5);
     opacity: 0;
   }
 }
-@keyframes lancement-lame {
+@keyframes lancement-fond {
   to {
-    transform: translateY(-101%);
+    opacity: 0;
   }
 }
 @keyframes lancement-fin {

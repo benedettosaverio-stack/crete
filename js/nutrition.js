@@ -96,7 +96,7 @@ function vueNutrition() {
   <section class="sec"><div class="tt"><h2>7 jours</h2>${notes.length ? `<span class="mut">${kcalLisible(notes.reduce((a, x) => a + x.k, 0) / notes.length)} kcal par jour noté</span>` : ''}</div><div class="sem nsem">${S.map(({ d, k, o }) => `<button data-a="njour" data-x="${d}" class="${d === jourNut ? 'on' : ''}" aria-label="${dateLisible(d)}, ${k ? kcalLisible(k) + ' kcal' : 'rien de noté'}, objectif ${kcalLisible(o)}"><small>${k ? kcalLisible(k) : ''}</small><div style="height:${(o / max) * 96}px"><i style="height:${k ? Math.max(6, (k / max) * 96) : 0}px"></i></div><span>${JOURS_COURTS[jourSemaine(d)]}</span></button>`).join('')}</div></section>
   ${cartePoids()}
   <button class="ajou" data-a="pg" data-x="nutri">Objectif et allergies</button>
-  <p class="mut sm" style="margin-top:14px">Produits : Open Food Facts (ODbL). Aliments de base : table Ciqual 2025, Anses. Les estimations de l'IA et du sport restent approximatives.</p>`;
+  `;
 }
 const boutonsAjout = () =>
   `<button data-a="nscan">${icone('scan')}<span>Scanner</span></button><label for="frep" role="button" tabindex="0">${icone('photo')}<span>Photo</span></label><button data-a="ndecrire">${icone('crayon')}<span>Décrire</span></button><button data-a="nplus" data-x="">${icone('loupe')}<span>Chercher</span></button>`;
@@ -139,8 +139,8 @@ function pageNutri() {
     libres = N.al.filter((x) => !ALLERGENES[x]);
   return `<div class="grp">${pasa('Jour sans sport', kcalLisible(N.base) + ' kcal', 'npas', 'base|-50', 'base|50')}${pasa('Protéines', N.prot + ' g', 'npas', 'prot|-5', 'prot|5')}</div>
   <h3>Ton but</h3>${pucesNut('but', BUTS_POIDS, N.but)}<p class="mut sm">Kaizen te conseille ${kcalLisible(P.base)} kcal et ${P.prot} g de protéines.${P.base !== N.base || P.prot !== N.prot ? ' <button class="nu sm" data-a="nconseil">Les prendre</button>' : ''}</p>
-  <h3>Ajouter les calories du sport</h3>${pucesNut('comp', COMPENSATIONS, N.comp)}<p class="mut sm">Les jours de séance, ton objectif monte d'autant. La dépense est estimée d'après ton poids, la durée et la distance.</p>
-  <h3>Allergies</h3><p class="mut" style="margin:-4px 0 12px">Kaizen t'alerte quand un produit en contient.</p><div class="mat">${[...Object.keys(ALLERGENES), ...libres].map((x) => `<button data-a="nal" data-x="${echapper(x)}" class="${N.al.includes(x) ? 'on' : ''}" aria-pressed="${N.al.includes(x)}">${echapper(x.replace(/^./, (c) => c.toUpperCase()))}</button>`).join('')}</div>
+  <h3>Ajouter les calories du sport</h3>${pucesNut('comp', COMPENSATIONS, N.comp)}
+  <h3>Allergies</h3><div class="mat">${[...Object.keys(ALLERGENES), ...libres].map((x) => `<button data-a="nal" data-x="${echapper(x)}" class="${N.al.includes(x) ? 'on' : ''}" aria-pressed="${N.al.includes(x)}">${echapper(x.replace(/^./, (c) => c.toUpperCase()))}</button>`).join('')}</div>
   <div class="grp seul">${ligneSaisie('Autre', '<input id="nalib" class="vis" data-c="nalib" maxlength="40" placeholder="Noisette, kiwi…">')}</div>
   <p class="mut sm">L'alerte dépend de ce que les bases connaissent. Une photo ou une description ne révèle pas les allergènes cachés : lis toujours l'étiquette.</p>`;
 }
@@ -351,7 +351,7 @@ function ecranIA({ txt, img, l, note, att, err }) {
     );
   return cadreAjout(
     img ? 'Photo du repas' : 'Décrire',
-    `${img ? `<img class="phr" src="${img}" alt="Ton repas">` : ''}<textarea id="niat" class="libre" maxlength="1500" aria-label="Description du repas" placeholder="${img ? 'Une précision ? (facultatif)' : '150 g de riz, 2 œufs, une compote'}" ${att ? 'disabled' : ''}>${echapper(txt || '')}</textarea><p class="mut sm" style="margin-top:10px">${img ? "La photo est envoyée à l'IA pour l'estimation, puis oubliée. Elle n'est pas enregistrée." : 'Plus tu donnes de quantités, plus c’est juste.'}</p>${err ? `<p class="et ko" role="alert" style="margin-top:12px">${echapper(err)}</p>` : ''}`,
+    `${img ? `<img class="phr" src="${img}" alt="Ton repas">` : ''}<textarea id="niat" class="libre" maxlength="1500" aria-label="Description du repas" placeholder="${img ? 'Une précision ? (facultatif)' : '150 g de riz, 2 œufs, une compote'}" ${att ? 'disabled' : ''}>${echapper(txt || '')}</textarea>${err ? `<p class="et ko" role="alert" style="margin-top:12px">${echapper(err)}</p>` : ''}`,
     `<button class="go gros" data-a="nia" ${att ? 'disabled' : ''}>${att ? 'Kaizen regarde…' : 'Estimer'}</button>`,
     true,
   );

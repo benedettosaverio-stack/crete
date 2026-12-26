@@ -271,7 +271,7 @@ function dessinerKaizen() {
   let corps,
     pied = '';
   if (kzPerso) {
-    corps = `<label class="champ">Ton idée<input id="kzt" data-kz="t" maxlength="70" placeholder="Pas de café après 14 h" value="${echapper(kzPerso.t)}"></label><h3>Quand ?</h3>${puces(Object.entries(QUANDS).map(([k, n]) => ['kzquand', k, n, kzPerso.q === k]))}<label class="champ">Tu veux améliorer quoi ?<input data-kz="m" maxlength="40" placeholder="Mon sommeil" value="${echapper(kzPerso.m)}"></label><p class="mut sm">Tu le noteras de 1 à 5, les jours avec et les jours sans.</p>`;
+    corps = `<label class="champ">Ton idée<input id="kzt" data-kz="t" maxlength="70" placeholder="Pas de café après 14 h" value="${echapper(kzPerso.t)}"></label><h3>Quand ?</h3>${puces(Object.entries(QUANDS).map(([k, n]) => ['kzquand', k, n, kzPerso.q === k]))}<label class="champ">Tu veux améliorer quoi ?<input data-kz="m" maxlength="40" placeholder="Mon sommeil" value="${echapper(kzPerso.m)}"></label>`;
     pied = '<button class="go gros" data-a="kzlancer">Commencer</button>';
   } else if (fini) {
     const r = comparer(c),
@@ -280,11 +280,11 @@ function dessinerKaizen() {
         `<g>${n ? colonne(x, 128, 74, h(v), 14, 22, 110) : `<rect class="vid" x="${x}" y="98" width="74" height="30" rx="5"/>`}<text x="${x + 37}" y="148" text-anchor="middle">${t}</text><text class="v" x="${x + 40}" y="${128 - (n ? h(v) : 30) - 18}" text-anchor="middle">${n ? kgLisible(v) : '–'}</text></g>`;
     corps = `<h2 class="nn">${echapper(c.t)}</h2><p class="mut">${c.m}, sur 5</p><svg class="kbi" viewBox="0 -26 260 180" role="img" aria-label="Avec : ${kgLisible(r.a)} sur ${r.na} jours. Sans : ${kgLisible(r.s)} sur ${r.ns} jours.">${tour(20, r.a, r.na, `Avec, ${r.na} j`)}${tour(150, r.s, r.ns, `Sans, ${r.ns} j`)}</svg><p>${phraseBilan(r)}</p><h3>Tu en fais quoi ?</h3><div class="imp"><button data-a="kzverdict" data-x="oui"><span><b>Je garde</b><small>Une marche de plus à ton escalier</small></span></button><button data-a="kzverdict" data-x="non"><span><b>Je jette</b><small>Ça ne marche pas sur toi, au suivant</small></span></button><button data-a="kzverdict" data-x="encore"><span><b>Je prolonge</b><small>Une semaine de plus pour y voir clair</small></span></button></div>`;
   } else if (c) {
-    corps = `${escalier(G.length)}<h3>Ton test en cours</h3><h2 class="nn">${echapper(c.t)}</h2><p class="mut">Jusqu'au ${dateLisible(c.f)}. ${texteAttente(c)}.</p>${suiviTest(c)}${jour ? questionTest(c, jour) : ''}<p class="mut sm">Un jour sans n'est pas un échec : il sert à comparer. Un seul changement à la fois, sinon tu ne sauras pas ce qui a marché.</p><button class="sup" data-a="kzarret">Arrêter ce test</button>`;
+    corps = `${escalier(G.length)}<h3>Ton test en cours</h3><h2 class="nn">${echapper(c.t)}</h2><p class="mut">Jusqu'au ${dateLisible(c.f)}. ${texteAttente(c)}.</p>${suiviTest(c)}${jour ? questionTest(c, jour) : ''}<button class="sup" data-a="kzarret">Arrêter ce test</button>`;
   } else {
     const L = proposerIdees(),
       trois = [0, 1, 2].map((i) => L[(kzIdees + i) % L.length]).filter((x, i, a) => x && a.indexOf(x) === i);
-    corps = `${escalier(G.length)}<h2 class="nn">Une petite amélioration à la fois</h2><p class="mut">Tu la testes une ou deux semaines, tu compares les jours avec et sans, et tu ne gardes que ce qui marche sur toi.</p>${trois.length ? `<h3>Idées pour toi</h3><div class="imp">${trois.map((i) => `<button data-a="kzchoix" data-x="${i.id}"><span><b>${i.t}</b><small>${i.raison} Test de ${i.q === 'jour' || i.q === 'soir' ? '7 jours' : '2 semaines'}.</small></span></button>`).join('')}</div>` : ''}${L.length > 3 ? '<button class="nu" data-a="kzautres">Voir d\'autres idées</button>' : ''}<button class="ajou" data-a="kzperso">Tester ma propre idée</button>`;
+    corps = `${escalier(G.length)}<h2 class="nn">Une petite amélioration à la fois</h2>${K.l.length ? '' : '<p class="mut">Tu la testes une ou deux semaines, tu compares les jours avec et sans, et tu ne gardes que ce qui marche sur toi.</p>'}${trois.length ? `<h3>Idées pour toi</h3><div class="imp">${trois.map((i) => `<button data-a="kzchoix" data-x="${i.id}"><span><b>${i.t}</b><small>${i.raison} Test de ${i.q === 'jour' || i.q === 'soir' ? '7 jours' : '2 semaines'}.</small></span></button>`).join('')}</div>` : ''}${L.length > 3 ? '<button class="nu" data-a="kzautres">Voir d\'autres idées</button>' : ''}<button class="ajou" data-a="kzperso">Tester ma propre idée</button>`;
   }
   const liste = (T, L) =>
     L.length

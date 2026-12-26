@@ -30,7 +30,7 @@ function vueCalendrierLarge() {
     }).join('');
     h += js + res;
   }
-  return `<div class="tt mo"><h2>${dateLisible(m + '-01', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">${signe('gauche')}</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">${signe('droite')}</button></div><div class="cal">${h}</div><p class="mut sm" style="margin-top:12px">Glisse une séance pour la déplacer. <i class="ri">${icone('sync')}</i>routine. Plein : réalisé. Clair : prévu. Contour rouge : manqué.</p>`;
+  return `<div class="tt mo"><h2>${dateLisible(m + '-01', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">${signe('gauche')}</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">${signe('droite')}</button></div><div class="cal">${h}</div>`;
 }
 const petitEcran = () => innerWidth <= 800;
 
@@ -143,5 +143,5 @@ function vueCalendrierPoche() {
   return `<div class="bande ${moisEntier ? 'large' : ''}" id="bande"><div class="bt"><h2 id="btitre" aria-live="polite">${titreBande()}</h2>${mois === T ? '' : `<button data-a="cjour" data-x="${T}">Aujourd'hui</button>`}<button data-a="cmois" aria-pressed="${moisEntier}">${moisEntier ? 'Semaine' : 'Mois'}</button></div><div class="bh" aria-hidden="true">${JOURS_COURTS.map((n) => `<span>${n}</span>`).join('')}</div><div class="bj ${moisEntier ? 'entier' : ''}" id="bjours">${casesBande()}</div><div class="bf"><button data-a="cdec" data-x="-1" aria-label="${moisEntier ? 'Mois précédent' : 'Semaine précédente'}">${signe('gauche')}</button><button class="pg_" data-a="cmois" aria-label="${moisEntier ? 'Replier' : 'Voir le mois'}"></button><button data-a="cdec" data-x="1" aria-label="${moisEntier ? 'Mois suivant' : 'Semaine suivante'}">${signe('droite')}</button></div></div>
   <section class="cj"><div class="tt"><h2>${mois === T ? "Aujourd'hui" : majuscule(dateLisible(mois))}</h2><button class="rond" data-a="ajout" data-x="${mois}" aria-label="Ajouter une séance">${signe('plus')}</button></div>${cartes || '<p class="mut">Rien de prévu.</p>'}</section>
   ${resteSemaine()}
-  ${deplacable ? '<p class="mut sm" style="margin-top:18px">Garde le doigt sur une séance, puis glisse-la sur un jour en haut pour la déplacer.</p>' : ''}`;
+  ${deplacable ? '' : ''}`;
 }

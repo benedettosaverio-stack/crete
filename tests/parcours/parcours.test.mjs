@@ -310,7 +310,7 @@ test('marquer une séance faite lance la fête, qui disparaît ensuite', async (
 test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
   await p.click('nav [data-x=forme]');
   assert.match(await p.innerText('#vue'), /Cette semaine/);
-  assert.match(await p.innerText('#vue'), /s'ajouteront ici au fil des semaines/);
+  assert.doesNotMatch(await p.innerText('#vue'), /s'ajouteront ici|Bientôt/);
   assert.equal(await p.locator('#pmc, .eff').count(), 0);
 });
 
@@ -1002,6 +1002,7 @@ test('icônes centrées dans leurs boutons, sur tous les écrans', async () => {
 });
 
 test('aucune barre de défilement, mais tout défile', async () => {
+  await p.setViewportSize({ width: 390, height: 560 });
   await p.evaluate("allerA('jour')");
   const r = await p.evaluate(() => {
     const barre = (e) => getComputedStyle(e, '::-webkit-scrollbar').display;
@@ -1013,6 +1014,7 @@ test('aucune barre de défilement, mais tout défile', async () => {
     return { ...o, haut: scrollY };
   });
   assert.deepEqual(r, { page: 'none', fenetre: 'none', y: 20, haut: 50 });
+  await p.setViewportSize({ width: 390, height: 844 });
 });
 
 test('ton du coach : quatre styles, transmis à l’IA avec le garde-fou santé', async () => {

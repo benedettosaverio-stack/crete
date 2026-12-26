@@ -147,7 +147,7 @@ function dessinerBocal() {
       V.length
         ? `<h3>Dedans</h3><div class="grp">${V.map((v) => `<div class="pel"><span>${echapper(v.t)}<small>${v.moi ? 'Écrite par toi' : jourVictoire(v.d)}</small></span><button data-a="vicsup" data-x="${echapper(v.id)}" aria-label="Retirer : ${echapper(v.t)}">${signe('x')}</button></div>`).join('')}</div>`
         : ''
-    }<p class="mut sm">L'idée du « cookie jar » vient de David Goggins, dans son livre Can't Hurt Me.</p>`;
+    }`;
     pied = V.length
       ? `<button class="go gros" data-a="piocher">${pioche ? 'Une autre' : 'Piocher une victoire'}</button>`
       : '';

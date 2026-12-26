@@ -45,8 +45,8 @@ function animerEcran() {
     t = performance.now();
   if (cle !== ecranAnime) {
     ecranAnime = cle;
-    // À la première ouverture, on attend que le rideau de lancement se lève
-    debutAnime = document.documentElement.classList.contains('deja-lance') ? t : Math.max(t, 1450);
+    // À la première ouverture, on attend la fin du lancement
+    debutAnime = document.documentElement.classList.contains('deja-lance') ? t : Math.max(t, 560);
     if (enOb && prepa?.etat === 'pret' && reponses.i > questionsVisibles().length) feter(26);
   }
   const d = debutAnime - t;

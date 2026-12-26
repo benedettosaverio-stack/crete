@@ -95,7 +95,7 @@ function choixReecriture(S, c) {
     },
     choix = (nb, titre, l) =>
       `<button data-a="generer" data-x="${c.d}|${nb}"><span>${titre}<small>${remplacees(l)}</small></span></button>`;
-  return `<div class="choix">${choix(1, 'Cette semaine seulement', [c])}${suite.length > 1 ? choix(0, `Les ${suite.length} semaines jusqu'à l'objectif`, suite) : ''}<p class="mut sm">Tu relis tout avant que ton calendrier change.</p></div>`;
+  return `<div class="choix">${choix(1, 'Cette semaine seulement', [c])}${suite.length > 1 ? choix(0, `Les ${suite.length} semaines jusqu'à l'objectif`, suite) : ''}</div>`;
 }
 // Proposé seulement s'il manque des séances : une prépa déjà écrite n'a pas besoin d'être créée
 function resteAEcrire(S) {
@@ -120,7 +120,7 @@ function vueMaPrepa() {
   semaineChoisie = Math.min(semaineChoisie, Math.max(0, Z.length - 1));
   return `<div class="tt"><h2>Objectifs</h2><button data-a="but">Ajouter</button></div>${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}. ${PRIORITES[g.pr]?.[0] || 'Principal'}${g.o ? ', but : ' + echapper(g.o) : ''}</span></span></button>`).join('') || '<p class="mut">Ajoute une course, un match ou un cap : ta prépa se construit autour.</p>'}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
  ${Z.length ? frisePrepa(Z) : '<p class="mut" style="margin-top:14px">Pour construire ta prépa, il faut au moins un objectif principal à venir.</p>'}
- <section class="sec"><h2>Tes critères</h2><p class="mut sm" style="margin-top:4px">Ton coach ne sort pas de ce cadre.</p><div class="li ico">${['dispo', 'muscu', 'sante', 'seuils'].map(lignePage).join('')}</div></section>`;
+ <section class="sec"><h2>Tes critères</h2><div class="li ico">${['dispo', 'muscu', 'sante', 'seuils'].map(lignePage).join('')}</div></section>`;
 }
 function vueRelecture() {
   const p = prepa;

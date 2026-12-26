@@ -47,9 +47,7 @@ function dessinerTon() {
       ([k, t]) =>
         `<button data-a="tonchoix" data-x="${k}" class="${k === a ? 'on' : ''}" aria-pressed="${k === a}"><b>${t.n}</b><small>${t.d}</small><q>${t.ex}</q></button>`,
     )
-    .join(
-      '',
-    )}</div><p class="mut sm">Le ton change, pas le fond : si tu as mal ou que tu es à bout, il te dira toujours de lever le pied.</p></div></div>`;
+    .join('')}</div></div></div>`;
   if (!dialogue.open) dialogue.showModal();
   dialogue.scrollTop = y;
 }

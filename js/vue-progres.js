@@ -94,7 +94,7 @@ function blocEffort(I) {
   return `<section class="sec"><h2>${t}</h2><p style="margin-top:6px">${d}</p>
     <div class="eff" role="img" aria-label="${t}"><i style="flex:35"></i><i style="flex:30"></i><i style="flex:10"></i><i style="flex:25"></i><b style="left:${pos}%"></b></div>
     <div class="ax"><span>Léger</span><span>Idéal</span><span>Trop</span></div>
-    <p class="mut sm" style="margin-top:8px">Tes 7 derniers jours : ${Math.abs(ec) < 5 ? 'pareil que' : `${Math.abs(ec)} % ${ec > 0 ? 'de plus que' : 'de moins que'}`} ta semaine habituelle, en comptant la durée et l'intensité. C'est un repère : tes sensations passent avant.</p></section>`;
+    <p class="mut sm" style="margin-top:8px">Tes 7 derniers jours : ${Math.abs(ec) < 5 ? 'pareil que' : `${Math.abs(ec)} % ${ec > 0 ? 'de plus que' : 'de moins que'}`} ta semaine habituelle.</p></section>`;
 }
 
 function blocRegularite(I) {
@@ -115,7 +115,7 @@ function blocRegularite(I) {
           }).join('')}</div>`,
       )
       .join('')}</div>
-    <p class="mut sm">Une colonne par semaine, du lundi au dimanche.</p></section>`;
+    </section>`;
 }
 
 function blocVolume(I) {
@@ -154,7 +154,7 @@ function blocVolume(I) {
       return `<button class="${x.k ? '' : 'auj'}" data-a="vol" data-x="${t}" aria-label="${t}">${barres(x.reste, x, 0.38)}${barres(x.sp, x, 1)}</button>`;
     }).join('')}</div>
     <div class="ax"><span>${dateLisible(B[0].d, { day: 'numeric', month: 'short' })}</span><span>${dateLisible(B.at(-1).d, { day: 'numeric', month: 'short' })}</span></div>
-    <div class="act" style="gap:4px 16px">${ty.map((s) => badgeSport(s)).join('')}</div><p class="mut sm" style="margin-top:6px">Couleur pleine : fait. Claire : prévu. Touche une semaine pour le détail.</p></section>`;
+    <div class="act" style="gap:4px 16px">${ty.map((s) => badgeSport(s)).join('')}</div></section>`;
 }
 
 function blocIntensite() {
@@ -230,7 +230,7 @@ function vueProgres() {
         ? `<section class="sec"><h2>${r > 1.5 ? 'Ta forme de fond monte' : r < -1.5 ? 'Ta forme de fond baisse' : 'Ta forme de fond est stable'}</h2><p class="mut" style="margin-top:6px">Sur les 4 dernières semaines.</p><details id="d-courbe" ${detailsOuverts.courbe ? 'open' : ''}><summary>Voir la courbe</summary><div><p class="lec" id="lec"></p><svg class="gr" id="pmc" role="img" aria-label="Forme de fond, fatigue et fraîcheur, passé et projection"></svg>
     <p class="mut sm"><b>Forme de fond</b> : ce que tes 6 dernières semaines ont construit. <b style="color:var(--pink)">Fatigue</b> : le poids de ta dernière semaine. <b>Fraîcheur</b> : positive, tu es reposé ; très négative, tu es dans le dur. Après le trait, c'est la projection si tu suis ton plan.</p></div></details></section>`
         : ''
-    }${I.formeFiable ? '' : '<p class="mut sm" style="margin-top:30px">Ta régularité, ton volume et ta forme s\'ajouteront ici au fil des semaines.</p>'}`;
+    }`;
 }
 let repereCourbe = null;
 function dessinerCourbe() {

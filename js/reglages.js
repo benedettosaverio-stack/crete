@@ -35,7 +35,7 @@ function pageDispo() {
     D = config.dispo[j],
     total = config.dispo.reduce((a, x) => a + x.m, 0),
     max = Math.max(120, ...config.dispo.map((x) => x.m));
-  return `<p class="mut">Touche un jour pour le régler. Ton coach ne dépasse jamais ces durées.</p>
+  return `
   <div class="sem">${config.dispo
     .map(
       (x, i) =>
@@ -56,7 +56,7 @@ function pageMuscu() {
   return `<div class="grp">${lignePas('Séances par semaine', 'force', config.gen.force, 1)}${choix('But', 'but', BUTS_MUSCU)}${choix('Répartition', 'split', SPLIT)}${choix('Matériel', 'mat', MATERIELS_MUSCU)}${choix('Jambes', 'jam', CHOIX_JAMBES)}</div>
   <h3>Durée des exercices</h3>${rang('duree', DUREES_MUSCU)}
   <h3>Footing avant et après</h3>${rang('ef', FOOTINGS_MUSCU)}
-  <p class="mut sm">Ces réglages servent aux prochaines séances créées.</p>
+  
   <h3>Tes maxis</h3><div class="grp">${[
     ['bench', 'Développé couché'],
     ['squat', 'Squat'],
@@ -72,7 +72,7 @@ function pageMuscu() {
     )
     .join(
       '',
-    )}</div><p class="mut sm">Sur une répétition. Ils donnent tes premières charges, ensuite tes séances prennent le relais.</p>${Object.values(seances).some((w) => w.s === 'force' && !w.rt && !w.x && !w.fait && w.d >= aujourdhui()) ? '<div class="act"><button class="go gros" data-a="muprevu">Passer mes séances prévues en guidé</button></div>' : ''}`;
+    )}</div>${Object.values(seances).some((w) => w.s === 'force' && !w.rt && !w.x && !w.fait && w.d >= aujourdhui()) ? '<div class="act"><button class="go gros" data-a="muprevu">Passer mes séances prévues en guidé</button></div>' : ''}`;
 }
 
 const materielActuel = () =>
@@ -83,11 +83,11 @@ const materielActuel = () =>
 function pageSante() {
   const L = materielActuel(),
     perso = L.filter((x) => !MATERIEL.includes(x));
-  return `<p class="mut">Ton coach en tient compte dans chaque séance.</p>
+  return `
   <h3>Blessures et contraintes</h3><textarea id="gnotes" class="libre" data-c="gen" data-k="notes" maxlength="2500" aria-label="Blessures, douleurs, préférences, obligations" placeholder="Une douleur, un jour impossible, ce que tu n'aimes pas…">${echapper(config.gen.notes)}</textarea>
   <h3>Ton matériel<span>${L.length || 'aucun'}</span></h3><div class="mat">${[...MATERIEL, ...perso].map((x) => `<button data-a="mateq" data-x="${echapper(x)}" class="${L.includes(x) ? 'on' : ''}" aria-pressed="${L.includes(x)}">${echapper(x)}</button>`).join('')}</div>
   <div class="grp seul">${ligneSaisie('Autre matériel', '<input id="gmat" class="vis" data-c="matplus" maxlength="60" placeholder="Ajouter">')}</div>
-  <p class="mut sm">Ces informations sont transmises à l'IA.</p>`;
+  `;
 }
 
 const pageMoi = () => {
@@ -101,7 +101,7 @@ const pageMoi = () => {
   return `<div class="phot">${avatar('g')}<div class="act"><label class="lsel" for="fph" role="button" tabindex="0">${photo ? 'Changer la photo' : 'Ajouter une photo'}</label>${photo ? '<button data-a="phsup">Retirer</button>' : ''}</div></div>
   <div class="grp" style="margin-top:22px">${ch('nom', 'Prénom', '', 'maxlength="40" placeholder="Ajouter"')}${ch('ville', 'Ville', '', 'maxlength="60" placeholder="Ajouter"')}${ch('an', 'Année de naissance', '', 'inputmode="numeric" placeholder="Ajouter"')}${ch('poids', 'Poids', 'kg', 'inputmode="decimal" placeholder="Ajouter"')}${ch('taille', 'Taille', 'cm', 'inputmode="numeric" placeholder="Ajouter"')}</div>
   <h3>Présentation</h3><textarea id="p-bio" class="libre" data-c="p" data-k="bio" maxlength="200" aria-label="Présentation" placeholder="Ce que tu pratiques, ce que tu prépares">${echapper(P.bio || '')}</textarea>
-  <p class="mut sm">Toi seul vois ton profil. Ta photo, ta ville et ta présentation ne sont pas envoyées à l'IA.</p>`;
+  `;
 };
 
 /* --- gestes --- */

@@ -82,7 +82,7 @@ const blocJours = (r, w) =>
 function blocDuree(w) {
   if (w.s === 'repos') return '';
   if (w.s === 'force')
-    return `<h3>Durée</h3>${puces([45, 60, 75, 90].map((m) => ['edduree', m, dureeLisible(m), Math.abs((w.m || 0) - m) <= 5]))}<p class="mut sm">Les exercices se remplissent pour tenir dans ce temps.</p><h3>Footing avant et après${w.ef ? `<span>${dureeLisible(minutesSeance(w))} en tout</span>` : ''}</h3>${puces(Object.entries(FOOTINGS_MUSCU).map(([m, t]) => ['edef', m, t, (+w.ef || 0) === +m]))}`;
+    return `<h3>Durée</h3>${puces([45, 60, 75, 90].map((m) => ['edduree', m, dureeLisible(m), Math.abs((w.m || 0) - m) <= 5]))}<h3>Footing avant et après${w.ef ? `<span>${dureeLisible(minutesSeance(w))} en tout</span>` : ''}</h3>${puces(Object.entries(FOOTINGS_MUSCU).map(([m, t]) => ['edef', m, t, (+w.ef || 0) === +m]))}`;
   if (w.e.length) return '';
   return `<h3>Durée</h3><div class="dur"><button data-a="edpas" data-x="-5" aria-label="5 minutes de moins">${signe('moins')}</button><label><input id="em" type="text" inputmode="numeric" data-c="ew" data-k="m" value="${w.m}" aria-label="Durée en minutes" maxlength="4" style="width:${largeurDuree(w.m)}"><span>min</span></label><button data-a="edpas" data-x="5" aria-label="5 minutes de plus">${signe('plus')}</button></div>${puces([30, 45, 60, 90, 120].map((m) => ['edduree', m, dureeLisible(m), +w.m === m]))}`;
 }
@@ -100,7 +100,7 @@ function blocExercices(w) {
         : ''
     }</div>`;
   }).join('')}</div>
-  <label class="ajou">+ Ajouter un exercice<select id="xadd" data-c="xadd" aria-label="Ajouter un exercice"><option value="">Choisir…</option>${optionsExercices()}</select></label>${L.length > 1 ? '<p class="mut sm">Touche un exercice pour le régler. Reste appuyé pour le déplacer.</p>' : ''}`;
+  <label class="ajou">+ Ajouter un exercice<select id="xadd" data-c="xadd" aria-label="Ajouter un exercice"><option value="">Choisir…</option>${optionsExercices()}</select></label>${L.length > 1 ? '' : ''}`;
 }
 
 const modelesPour = (w) =>
