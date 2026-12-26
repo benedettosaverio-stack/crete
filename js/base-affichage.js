@@ -6,6 +6,7 @@ const ICONES = {
   photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.200 3.200 0 1 0 .01 0"/>',
   crayon: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
   balance: '<path d="M4 4h16v16H4zM7.500 11a4.500 4.500 0 0 1 9 0zM12 11l1.500-2.500"/>',
+  marches: '<path d="M4 20v-4.500h5.300V11h5.300V6.500H20V20z"/>',
   alerte: '<path d="M12 4 2.500 20h19zM12 10v4.500M12 17.300v.2"/>',
   lieu: '<path d="M12 21c5-5 7-8 7-11a7 7 0 0 0-14 0c0 3 2 6 7 11zM12 7.500a2.500 2.500 0 1 0 .01 0"/>',
   coeur:

@@ -845,6 +845,225 @@ main {
   color: var(--mut);
   font-size: 20px;
 }
+/* kaizen */
+.cn.ck {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.ck .i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--pink);
+}
+.cn.ck > span {
+  display: block;
+  flex: 1;
+}
+.ck b,
+.ck small {
+  display: block;
+}
+.ck b {
+  line-height: 1.3;
+}
+.ck small {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.cn.pret {
+  background: linear-gradient(115deg, #5b2be0, #a3249f 70%, #d4205f);
+  color: #fff;
+}
+.pret small,
+.pret .i {
+  color: #fff;
+}
+.kc {
+  max-width: 640px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.kc .cn {
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.kc .kq {
+  margin: 0;
+  padding: 0 16px 16px;
+  background: none;
+}
+.kq {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.kq p {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.oui {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.oui button {
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 700;
+}
+.oui .on {
+  background: var(--btn);
+  color: #fff;
+}
+.oui + p {
+  margin-top: 16px;
+}
+.cinq {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.cinq button {
+  display: flex;
+  align-items: flex-end;
+  height: 62px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: none;
+}
+.cinq i {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--t) 34%, var(--bg));
+}
+.cinq button:nth-child(1) i {
+  height: 26px;
+}
+.cinq button:nth-child(2) i {
+  height: 34px;
+}
+.cinq button:nth-child(3) i {
+  height: 43px;
+}
+.cinq button:nth-child(4) i {
+  height: 52px;
+}
+.cinq button:nth-child(5) i {
+  height: 62px;
+}
+.cinq .on i,
+.cinq button:active i {
+  background: var(--t);
+}
+.kq .bornes {
+  margin: 8px 2px 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+.esc,
+.kbi {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+}
+.esc {
+  margin: 4px 0 14px;
+}
+.esc .vid,
+.kbi .vid {
+  fill: var(--soft);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.esc .proch {
+  stroke: var(--acc);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.kbi {
+  max-width: 300px;
+  margin: 12px auto;
+}
+.kbi text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--mut);
+}
+.kbi .v {
+  font: 700 20px var(--titre);
+  fill: var(--ink);
+}
+.kzf .nn {
+  margin: 4px 0;
+}
+.kzf .imp .on .i,
+.kzf .imp .i {
+  display: none;
+}
+.kzf .sup {
+  margin: 10px 0 0;
+}
+.kzf .ajou {
+  margin-top: 10px;
+}
+.ktr {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.ktr button {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 1;
+}
+.ktr i {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.ktr .avec i {
+  background: var(--btn);
+  color: #fff;
+}
+.ktr .sans i {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.ktr .ici i {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.pel small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+.pel span {
+  padding: 10px 0;
+  line-height: 1.35;
+}
 /* objectif */
 .jj {
   position: relative;

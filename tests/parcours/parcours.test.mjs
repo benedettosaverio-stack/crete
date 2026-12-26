@@ -892,6 +892,78 @@ test('nutrition : décrire un repas, rien ne déborde', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
+test('kaizen : choisir, noter chaque jour, bilan, garder', async () => {
+  const lire = () => a.base.get('cfg')?.kz;
+  await p.evaluate("majConfig((c) => delete c.kz); allerA('jour')");
+  await p.click('[data-a=kaizen]');
+  assert.equal(await p.locator('[data-a=kzchoix]').count(), 3);
+  await p.click('[data-a=kzperso]');
+  await p.fill('[data-kz=t]', 'Pas de café après 14 h');
+  await p.fill('[data-kz=m]', 'mon sommeil');
+  await p.click('[data-a=kzquand][data-x=jour]');
+  assert.equal(await p.inputValue('[data-kz=t]'), 'Pas de café après 14 h');
+  await p.click('[data-a=kzlancer]');
+  await attendre(() => lire()?.c?.t === 'Pas de café après 14 h', 'test lancé');
+  assert.equal(await p.locator('.ktr button').count(), 7);
+  await p.click('dialog [data-a=fermer]');
+  // Depuis l'accueil : deux touches
+  await p.click('.kc [data-a=kzfait] >> nth=0');
+  await p.click('.kc [data-a=kznote] >> nth=3');
+  const T = await p.evaluate('jourRepas()');
+  await attendre(() => JSON.stringify(lire()?.c?.n[T]) === '[1,4]', 'jour noté');
+  assert.equal(await p.locator('.kc .kq').count(), 0, 'plus rien à noter');
+  // Huit jours plus tard : bilan honnête
+  await p.evaluate(`majKaizen((K) => {
+    const T = jourRepas();
+    Object.assign(K.c, { d: ajouterJours(T, -8), f: ajouterJours(T, -2), n: {} });
+    [[1, 5], [1, 4], [0, 2], [1, 5], [0, 3]].forEach((n, i) => (K.c.n[ajouterJours(T, i - 8)] = n));
+  })`);
+  assert.match(await p.innerText('main'), /heure du bilan/);
+  await p.click('[data-a=kaizen]');
+  assert.match(await p.innerText('dialog'), /4,7[\s\S]*2,5[\s\S]*un indice, pas une preuve/);
+  await p.click('[data-a=kzverdict][data-x=oui]');
+  await attendre(() => lire()?.l?.[0]?.v === 'oui' && !lire().c, 'amélioration gardée');
+  assert.match(await p.innerText('dialog'), /Ce qui marche sur toi/);
+  // Trop peu de jours : aucune conclusion
+  assert.match(await p.evaluate('phraseBilan({ a: 5, na: 1, s: 1, ns: 1 })'), /Pas assez/);
+  assert.match(await p.evaluate('phraseBilan({ a: 5, na: 6, s: 0, ns: 0 })'), /manque des jours sans/);
+  // Un soir se note le lendemain seulement
+  assert.deepEqual(
+    await p.evaluate("[0, -1].map((i) => notable({ q: 'soir' }, ajouterJours(jourRepas(), i)))"),
+    [false, true],
+  );
+  // Une séance manquée ne compte ni pour ni contre
+  assert.deepEqual(
+    await p.evaluate(`(() => {
+      const T = jourRepas(), hier = ajouterJours(T, -1), av = ajouterJours(T, -2);
+      seances.kz1 = { d: hier, s: 'swim', t: 'Manquée', m: 30, e: [] };
+      seances.kz2 = { d: av, s: 'swim', t: 'Faite', m: 30, e: [], fait: { m: 30, t: 20 } };
+      recalculer();
+      const r = joursTest({ q: 'swim', d: av, f: hier, n: {} });
+      delete seances.kz1; delete seances.kz2; recalculer();
+      return r.map((d) => ecartJours(d, T));
+    })()`),
+    [2],
+  );
+  await p.click('[data-a=kzchoix] >> nth=0');
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert.deepEqual(
+      await p.evaluate(() =>
+        [...document.querySelectorAll('dialog *')]
+          .filter((e) => !e.closest('.chips') && e.getBoundingClientRect().right > innerWidth + 1)
+          .map((e) => e.outerHTML.slice(0, 80)),
+      ),
+      [],
+      `kaizen en ${width}`,
+    );
+  }
+  await p.click('[data-a=kzarret]');
+  await p.click('#bul button');
+  await attendre(() => !!lire()?.c, 'arrêt annulé');
+  await p.evaluate('majConfig((c) => delete c.kz)');
+});
+
 test('poids : se peser, tendance, poids visé, annuler', async () => {
   const garde = await p.evaluate('structuredClone(config.p)'),
     T = await p.evaluate('aujourdhui()'),
