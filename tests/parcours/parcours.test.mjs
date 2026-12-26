@@ -918,14 +918,18 @@ test('poids : se peser, tendance, poids visé, annuler', async () => {
     pesees = {};
     for (let i = 0; i <= 42; i += 3) pesees[ajouterJours(aujourdhui(), i - 42)] = Math.round((82 - i / 14 + (i % 2 ? 0.4 : -0.4)) * 10) / 10;
     afficher();
-    return [rythmePoids(), tendancePoids().at(-1).t];
+    return [rythmePoids(), tendancePoids().at(-1).t, $('vue').innerText];
   })()`);
   assert.ok(Math.abs(r[0] + 0.5) < 0.12, 'rythme ' + r[0]);
   assert.ok(Math.abs(r[1] - 79.2) < 0.6, 'tendance ' + r[1]);
-  assert.match(await p.innerText('main'), /Tu perds environ 0,[45] kg par semaine/);
-  // Perte trop rapide : l'appli le dit. Poids visé trop bas : refusé
-  await p.evaluate('Object.keys(pesees).sort().forEach((d, i) => (pesees[d] = 90 - i * 0.6)), afficher()');
-  assert.match(await p.innerText('main'), /C'est rapide/);
+  assert.match(r[2], /Tu perds environ 0,[45] kg par semaine/);
+  // Perte trop rapide : l'appli le dit. Dernière pesée trop vieille aussi. Poids visé trop bas : refusé
+  const phrases = await p.evaluate(`(() => {
+    const suite = (pas, fin) => [...Array(15)].map((_, i) => ({ d: ajouterJours(aujourdhui(), fin - 42 + i * 3), v: 90 - i * pas, t: 90 - i * pas }));
+    return [phrasePoids(suite(0.6, 0)), phrasePoids(suite(0.1, -20))];
+  })()`);
+  assert.match(phrases[0], /C'est rapide/);
+  assert.match(phrases[1], /Dernière pesée le/);
   assert.equal(
     await p.evaluate('((config.p.vise = 64), ACTIONS.peser(), ACTIONS.pevise(-0.5), config.p.vise)'),
     64,

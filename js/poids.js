@@ -31,6 +31,8 @@ function phrasePoids(L) {
   const r = rythmePoids(L),
     t = L.at(-1).t,
     vise = +config.p.vise;
+  if (ecartJours(L.at(-1).d, aujourdhui()) > 14)
+    return `Dernière pesée le ${dateLisible(L.at(-1).d, { day: 'numeric', month: 'long' })}. Pèse-toi pour remettre la tendance à jour.`;
   if (r === null) return 'Pèse-toi une à trois fois par semaine, le matin à jeun : la tendance se précisera.';
   const allureP =
     Math.abs(r) < 0.1
@@ -113,7 +115,7 @@ function dessinerPesee() {
       ? `<div class="grp">${pasa('Objectif', kilos(vise) + ' kg', 'pevise', -0.5, 0.5)}</div><button class="nu" data-a="pevise" data-x="0">Ne plus viser de poids</button>`
       : `<button class="ajou" data-a="pevise" data-x="-0.5">Fixer un poids visé</button>`
   }
-  ${der.length ? `<h3>Dernières pesées</h3><div class="grp">${der.map((x) => `<div class="pel"><span>${dateLisible(x, { weekday: 'short', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}</span><b>${kgLisible(pesees[x])} kg</b><button data-a="pesup" data-x="${x}" aria-label="Supprimer la pesée du ${dateLisible(x)}">×</button></div>`).join('')}</div>` : ''}
+  ${der.length ? `<h3>Dernières pesées</h3><div class="grp">${der.map((x) => `<div class="pel"><span>${dateLisible(x, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/^./, (c) => c.toUpperCase())}</span><b>${kgLisible(pesees[x])} kg</b><button data-a="pesup" data-x="${x}" aria-label="Supprimer la pesée du ${dateLisible(x)}">×</button></div>`).join('')}</div>` : ''}
   </div><footer class="act"><button class="go gros" data-a="pegarder">Enregistrer</button></footer></div>`;
   dialogue.scrollTop = y;
 }
