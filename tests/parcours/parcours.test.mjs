@@ -964,6 +964,72 @@ test('kaizen : choisir, noter chaque jour, bilan, garder', async () => {
   await p.evaluate('majConfig((c) => delete c.kz)');
 });
 
+test('ton du coach : quatre styles, transmis à l’IA avec le garde-fou santé', async () => {
+  await p.evaluate("mot = 'Ancien mot'; allerA('coach')");
+  await p.click('main [data-a=ton]');
+  assert.equal(await p.locator('[data-a=tonchoix]').count(), 4);
+  await p.click('[data-a=tonchoix][data-x=cash]');
+  await attendre(() => a.base.get('cfg')?.gen?.ton === 'cash', 'ton enregistré');
+  assert.equal(await p.getAttribute('[data-a=tonchoix][data-x=cash]', 'aria-pressed'), 'true');
+  assert.equal(await p.evaluate('mot'), '');
+  const r = await p.evaluate('resumeProfil()');
+  assert.match(r, /TON VOULU : cash et sans excuses/);
+  assert.match(r, /ne fais parler aucune personne réelle[\s\S]*douleur[\s\S]*sans reproche/);
+  await p.click('dialog [data-a=fermer]');
+  assert.match(await p.innerText('main [data-a=ton]'), /Sans excuses/);
+});
+
+test('bocal : écrire une victoire, piocher, retirer, rappel avant une séance dure', async () => {
+  const lire = () => a.base.get('cfg')?.bo;
+  await p.evaluate("majConfig((c) => delete c.bo); allerA('forme')");
+  await p.click('main [data-a=bocal]');
+  await p.click('[data-a=vicplus]');
+  await p.click('[data-a=vicok]');
+  assert.equal(lire()?.l?.length || 0, 0, 'rien de vide dans le bocal');
+  await p.fill('#vicx', 'Fini <b>sous la pluie</b>');
+  await p.click('[data-a=vicok]');
+  await attendre(() => lire()?.l?.[0]?.t === 'Fini <b>sous la pluie</b>', 'victoire gardée');
+  await p.click('[data-a=piocher]');
+  assert.equal(await p.locator('.vic').count(), 1);
+  const auto = await p.evaluate(`(() => {
+    const T = aujourdhui(), av = ajouterJours(T, -3);
+    seances.bo1 = { d: av, s: 'run', t: 'Côtes', m: 50, e: [], rpe: 9, fait: { m: 50, t: 60 } };
+    seances.bo2 = { d: av, s: 'run', t: 'Forcée', m: 50, e: [], rpe: 9, com: 'douleur au genou', fait: { m: 50, t: 60 } };
+    recalculer();
+    const t = victoires().map((v) => v.t).join('|'),
+      dure = { d: T, s: 'run', t: 'VMA', e: [{ n: 'x', r: 6, m: 3, p: 108, rm: 2, rp: 60 }] },
+      o = { t, r: rappelVictoire(dure), f: rappelVictoire({ ...dure, e: [{ n: 'x', r: 1, m: 40, p: 72, rm: 0, rp: 0 }] }) };
+    delete seances.bo1; delete seances.bo2; recalculer();
+    return o;
+  })()`);
+  assert.match(auto.t, /Côtes/);
+  assert.doesNotMatch(auto.t, /Forcée/, 'une séance finie dans la douleur ne se célèbre pas');
+  assert.match(auto.r, /Quand ça devient dur/);
+  assert.doesNotMatch(auto.r, /<b>sous/, 'texte échappé');
+  assert.equal(auto.f, '', 'rien avant un footing facile');
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    for (const x of ['bocal', 'ton']) {
+      await p.evaluate(`ACTIONS.${x}()`);
+      assert.deepEqual(
+        await p.evaluate(() =>
+          [...document.querySelectorAll('dialog *')]
+            .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+            .map((e) => e.outerHTML.slice(0, 80)),
+        ),
+        [],
+        `${x} en ${width}`,
+      );
+    }
+  }
+  await p.evaluate('ACTIONS.bocal()');
+  await p.click('[data-a=vicsup] >> nth=0');
+  await attendre(() => lire()?.l?.length === 0, 'retirée');
+  await p.click('#bul button');
+  await attendre(() => lire()?.l?.length === 1, 'retrait annulé');
+  await p.evaluate("majConfig((c) => { delete c.bo; c.gen.ton = 'equilibre'; }); dialogue.close()");
+});
+
 test('poids : se peser, tendance, poids visé, annuler', async () => {
   const garde = await p.evaluate('structuredClone(config.p)'),
     T = await p.evaluate('aujourdhui()'),

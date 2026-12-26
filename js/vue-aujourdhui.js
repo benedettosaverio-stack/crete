@@ -52,7 +52,7 @@ function entete() {
         ? '. Ta charge est élevée, vas-y doucement.'
         : z === 'frais'
           ? '. Tu es frais, profites-en.'
-          : '')
+          : tonActuel().go && '. ' + tonActuel().go)
     : suite.length
       ? nommerJour(suite[0].d) + ' : ' + detail(suite)
       : vide
@@ -154,5 +154,5 @@ function vueAujourdhui() {
       ? `<div class="tt"><h2>Aujourd'hui</h2><button data-a="ajout" data-x="${T}">Ajouter</button></div>${jour || '<p class="mut">Rien de prévu. Profite, ou demande une séance au coach.</p>'}`
       : ''
   }${suite.length ? `<div class="tt" ${jour ? 'style="margin-top:26px"' : ''}><h2>${nommerJour(suite[0].d)}</h2>${jour ? '' : `<button data-a="ajout" data-x="${suite[0].d}">Ajouter</button>`}</div>${suite.map(carteSeance).join('')}` : ''}</section>
- <section class="sec">${carteKaizen()}${carteNutrition()}<div class="tt"><h2>Le mot du coach</h2></div><p class="txt" id="mot">${echapper(mot) || '<span class="mut">Ton coach lit tes derniers jours et te dit quoi faire maintenant.</span>'}</p><div class="act"><button class="${mot ? '' : 'go'}" data-a="mot">${mot ? 'Actualiser' : 'Demander au coach'}</button></div></section></div>`;
+ <section class="sec">${carteBocal()}${carteKaizen()}${carteNutrition()}<div class="tt"><h2>Le mot du coach</h2>${boutonTon()}</div><p class="txt" id="mot">${echapper(mot) || '<span class="mut">Ton coach lit tes derniers jours et te dit quoi faire maintenant.</span>'}</p><div class="act"><button class="${mot ? '' : 'go'}" data-a="mot">${mot ? 'Actualiser' : 'Demander au coach'}</button></div></section></div>`;
 }

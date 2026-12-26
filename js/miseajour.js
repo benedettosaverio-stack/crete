@@ -13,7 +13,7 @@ const auRepos = () =>
   !coachOccupe &&
   !saisie.trim() &&
   !attente &&
-  $('bul').hidden &&
+  $('bul')?.hidden !== false &&
   document.body.dataset.v !== 'ob' &&
   !document.activeElement?.matches('input, textarea, select');
 

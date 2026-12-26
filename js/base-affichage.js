@@ -7,6 +7,8 @@ const ICONES = {
   crayon: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
   balance: '<path d="M4 4h16v16H4zM7.500 11a4.500 4.500 0 0 1 9 0zM12 11l1.500-2.500"/>',
   marches: '<path d="M4 20v-4.500h5.300V11h5.300V6.500H20V20z"/>',
+  bocal:
+    '<path d="M7 3.500h10v3H7zM8 6.500c0 2-3 2.500-3 5.500v6.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V12c0-3-3-3.500-3-5.500M8.500 16.500h3M13 16.500h2.500M10.500 13h3"/>',
   alerte: '<path d="M12 4 2.500 20h19zM12 10v4.500M12 17.300v.2"/>',
   lieu: '<path d="M12 21c5-5 7-8 7-11a7 7 0 0 0-14 0c0 3 2 6 7 11zM12 7.500a2.500 2.500 0 1 0 .01 0"/>',
   coeur:
@@ -75,9 +77,13 @@ function bandeauInfo(t) {
   e.hidden = !t;
   e.firstElementChild.textContent = t;
 }
-let minuteurBulle;
+let minuteurBulle, laBulle;
 function bulle(t, f) {
-  const b = $('bul');
+  const b = (laBulle ??= $('bul')),
+    d = $('dlg');
+  // Une fenêtre ouverte passe devant la page et la bloque : le message doit être dedans
+  (d.open ? d : document.body).append(b);
+  d.onclose = () => document.body.append(b);
   b.replaceChildren(document.createTextNode(t));
   if (f) {
     const x = document.createElement('button');

@@ -486,11 +486,10 @@ const QUESTIONS = [
     id: 'ton',
     t: 'Quel coach te fait avancer ?',
     h: () =>
-      boutonsChoix('ton', [
-        ['doux', 'Bienveillant', 'Il rassure et explique'],
-        ['equilibre', 'Équilibré', 'Direct, avec le sourire'],
-        ['exigeant', 'Exigeant', 'Il ne laisse rien passer'],
-      ]),
+      boutonsChoix(
+        'ton',
+        Object.entries(TONS).map(([k, x]) => [k, x.n, x.d]),
+      ),
   },
 ];
 const lireTemps = (t) => {

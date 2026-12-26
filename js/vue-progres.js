@@ -224,7 +224,7 @@ function vueProgres() {
   const I = indicateurs(),
     c = I.formeFiable ? courbeCharge() : null,
     r = c ? c.at(-1).c - (c.at(-28) || c[0]).c : 0;
-  return `${blocSemaine(I)}${blocPrepa()}${blocPoids()}${blocMaxis()}${blocEffort(I)}${blocPerformances()}${vueForce()}${blocRegularite(I)}${blocVolume(I)}${blocIntensite()}
+  return `${blocSemaine(I)}${blocPrepa()}${blocBocal()}${blocPoids()}${blocMaxis()}${blocEffort(I)}${blocPerformances()}${vueForce()}${blocRegularite(I)}${blocVolume(I)}${blocIntensite()}
     ${
       c
         ? `<section class="sec"><h2>${r > 1.5 ? 'Ta forme de fond monte' : r < -1.5 ? 'Ta forme de fond baisse' : 'Ta forme de fond est stable'}</h2><p class="mut" style="margin-top:6px">Sur les 4 dernières semaines.</p><details id="d-courbe" ${detailsOuverts.courbe ? 'open' : ''}><summary>Voir la courbe</summary><div><p class="lec" id="lec"></p><svg class="gr" id="pmc" role="img" aria-label="Forme de fond, fatigue et fraîcheur, passé et projection"></svg>
