@@ -964,6 +964,20 @@ test('kaizen : choisir, noter chaque jour, bilan, garder', async () => {
   await p.evaluate('majConfig((c) => delete c.kz)');
 });
 
+test('aucune barre de défilement, mais tout défile', async () => {
+  await p.evaluate("allerA('jour')");
+  const r = await p.evaluate(() => {
+    const barre = (e) => getComputedStyle(e, '::-webkit-scrollbar').display;
+    ACTIONS.ton();
+    dialogue.scrollTop = 20;
+    const o = { page: barre(document.documentElement), fenetre: barre(dialogue), y: dialogue.scrollTop };
+    dialogue.close();
+    scrollTo(0, 50);
+    return { ...o, haut: scrollY };
+  });
+  assert.deepEqual(r, { page: 'none', fenetre: 'none', y: 20, haut: 50 });
+});
+
 test('ton du coach : quatre styles, transmis à l’IA avec le garde-fou santé', async () => {
   await p.evaluate("mot = 'Ancien mot'; allerA('coach')");
   await p.click('main [data-a=ton]');

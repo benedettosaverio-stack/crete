@@ -10,6 +10,13 @@
   font-weight: 200 800;
   font-display: swap;
 }
+/* Comme une appli : on fait défiler, mais aucune barre ne s'affiche */
+* {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
 :root {
   --haut: env(safe-area-inset-top, 0px);
   --bas: env(safe-area-inset-bottom, 0px);
