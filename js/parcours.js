@@ -589,7 +589,12 @@ function profilDepuis() {
     p: {
       ...CONFIG_DEFAUT.p,
       ...(refaitQuestionnaire
-        ? { bio: config.p.bio || '', ville: config.p.ville || '', taille: config.p.taille || '' }
+        ? {
+            bio: config.p.bio || '',
+            ville: config.p.ville || '',
+            taille: config.p.taille || '',
+            refs: config.p.refs || [],
+          }
         : {}),
       nom: reponses.nom.trim(),
       poids: +reponses.poids || '',

@@ -351,6 +351,57 @@ test('rapport de mission : relevé, mesures corrigées, records, fusée, puis to
   }, garde);
 });
 
+test('trajectoire : un temps estimé, un chrono ajouté au doigt, annulé, et rien sans objectif', async () => {
+  const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    majConfig((c) => { c.goals = [{ id: 'gt', n: 'Semi', d: ajouterJours(T, 70), k: 'semi', pr: 'A', o: '1:59:00', max: '' }]; delete c.p.refs; });
+    appliquerSeances([...Object.keys(seances).map((id) => [id, null]),
+      ['t0', { d: ajouterJours(T, -3), s: 'run', t: 'Footing', m: 45, e: [], o: '', fait: { m: 45, t: 40, km: 7, hr: Math.round(config.p.ltR * 0.87) } }]]);
+    allerA('prepa');
+  })()`);
+  const carte = () => p.innerText('.ctj');
+  assert.match(
+    await carte(),
+    /Semi, si tu courais[\s\S]*\d\sh\s\d\d\sà\s\d\sh\s\d\d[\s\S]*À confirmer[\s\S]*Ajouter un chrono/,
+  );
+  await p.click('[data-a=chronos]');
+  await p.click('[data-a=chkm][data-x="10"]');
+  await p.fill('[data-ch=h]', '0');
+  await p.fill('[data-ch=m]', '10');
+  await p.fill('[data-ch=s]', '00');
+  await p.click('[data-a=chgarder]');
+  assert.match(await p.innerText('#chal'), /impossible/);
+  await p.fill('[data-ch=m]', '54');
+  assert.match(await p.innerText('#chal'), /5:24/);
+  await p.click('[data-a=chgarder]');
+  await attendre(() => a.base.get('cfg')?.p?.refs?.[0]?.t === 3240, 'chrono enregistré');
+  assert.match(await carte(), /Tes chronos/);
+  assert.ok(await p.evaluate('trajectoire().precision > 1'));
+  assert.match(await p.evaluate('resumeProfil()'), /TRAJECTOIRE CALCULÉE/);
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert.ok(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), `tient en ${width}`);
+  }
+  await p.click('[data-a=chronos]');
+  await p.click('[data-a=chsup]');
+  await attendre(() => a.base.get('cfg')?.p?.refs?.length === 0, 'chrono supprimé');
+  await p.click('#bul button');
+  await attendre(() => a.base.get('cfg')?.p?.refs?.length === 1, 'suppression annulée');
+  await p.click('dialog [data-a=fermer]');
+  await p.evaluate('majConfig((c) => { c.goals = []; })');
+  assert.equal(await p.locator('.ctj').count(), 0);
+  await p.evaluate(([L, c]) => {
+    appliquerSeances(Object.keys(seances).map((id) => [id, null]));
+    appliquerSeances(L);
+    majConfig((x) => {
+      delete x.p.refs;
+      Object.assign(x, c);
+    });
+    allerA('jour');
+  }, garde);
+});
+
 test('changer de prépa : l’ancienne part avec ses séances, la nouvelle mission repart de zéro', async () => {
   const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
   await p.evaluate(`(() => {

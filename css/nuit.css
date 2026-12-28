@@ -461,3 +461,89 @@ dialog {
 .choix_ .nu {
   justify-self: center;
 }
+/* --- trajectoire --- */
+.ctj {
+  margin: 8px 0 26px;
+  padding: 20px;
+}
+.ctj h2 {
+  padding: 0;
+}
+.tjn {
+  margin-top: 14px;
+  color: #cbbbe6;
+}
+.tjt {
+  margin-top: 2px;
+  font: 800 clamp(25px, 8.2vw, 38px)/1.15 var(--titre);
+  word-spacing: 0.1em;
+  letter-spacing: -0.06em;
+}
+.tj {
+  display: block;
+  width: 100%;
+  margin: 10px 0 14px;
+  overflow: visible;
+}
+.tj text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #cbbbe6;
+}
+.tj .tjv {
+  fill: #ffc258;
+}
+.tjb {
+  stroke: #ffc258;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.tjc {
+  fill: url(#tjg);
+}
+.tji circle {
+  fill: #ffffff2e;
+}
+.ctj h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.tjx {
+  margin: 5px 0 16px;
+  color: #cbbbe6;
+}
+.ctj .volw {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff1a;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+}
+.volw em {
+  display: flex;
+  gap: 3px;
+}
+.volw em i {
+  width: 7px;
+  height: 16px;
+  border-radius: 2px;
+  background: #ffffff24;
+}
+.volw em .ok {
+  background: #ff7a4d;
+}
+@media (prefers-color-scheme: dark) {
+  .ctj {
+    padding-inline: 0;
+  }
+}
+[data-theme='dark'] .ctj {
+  padding-inline: 0;
+}
