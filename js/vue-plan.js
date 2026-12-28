@@ -1,4 +1,4 @@
-// Écran Plan : objectifs, frise de la prépa, écriture et relecture de la prépa.
+// Écran Plan : objectifs, cadran de la prépa, écriture et relecture de la prépa.
 const ongletsPlan = () =>
   `<div class="seg" role="tablist">${[
     ['prepa', 'Ma prépa'],
@@ -9,16 +9,6 @@ const ongletsPlan = () =>
         `<button role="tab" data-a="plan" data-x="${k}" aria-selected="${plan === k}" class="${plan === k ? 'on' : ''}">${l}</button>`,
     )
     .join('')}</div>`;
-const COULEURS_PHASE = {
-  Volume: '--z2',
-  Intensité: '--z4',
-  Transition: '--z1',
-  Préparation: '--swim',
-  Base: '--z2',
-  Spécifique: '--z4',
-  Affûtage: '--z5',
-  'Jour J': '--comp',
-};
 function vuePlan() {
   return ongletsPlan() + (plan === 'routines' ? vueRoutines() : prepa ? vueRelecture() : vueMaPrepa());
 }
@@ -32,60 +22,19 @@ function semainePrepa(x) {
     m: l.length ? l.reduce((a, w) => a + minutesSeance(w), 0) : x.h * 60,
   };
 }
-function frisePrepa(Z) {
-  const S = Z.map(semainePrepa),
-    lu = lundi(aujourdhui()),
-    c = S[semaineChoisie],
-    n = S.length,
-    L = Math.max(343, n * 22),
-    pas = L / n,
-    p = Math.min(9, pas * 0.26),
-    l = Math.min(44, pas - p - 3),
-    sol = 176,
-    haut = 122,
-    max = Math.max(60, ...S.map((x) => x.m)),
-    // Légère : nettement moins que la semaine d'avant, d'après les séances écrites
-    legere = (x, i) => (x.ecrite && S[i - 1]?.ecrite ? x.m < S[i - 1].m * 0.9 : !x.ecrite && x.t === 'Récup');
-  const phases = [];
-  S.forEach((x, i) => (phases.at(-1)?.ph === x.ph ? phases.at(-1).n++ : phases.push({ ph: x.ph, i, n: 1 })));
-  const couleur = (ph) => COULEURS_PHASE[ph].slice(2);
-  const barres = S.map((x, i) => {
-    const X = i * pas + (pas - l - p) / 2,
-      h = Math.max(6, (x.m / max) * haut),
-      cx = X + l / 2 + p / 2,
-      y = sol - h - p * 0.35;
-    return `<g class="sp_" data-a="sem" data-x="${i}" role="button" tabindex="0" aria-pressed="${x === c}" aria-label="Semaine du ${dateLisible(x.d, { day: 'numeric', month: 'long' })}, ${x.ph}, ${dureeLisible(x.m)}">${x === c ? `<rect class="sel" x="${i * pas}" y="0" width="${pas}" height="${sol + 8}" rx="9"/>` : `<rect x="${i * pas}" y="0" width="${pas}" height="${sol + 8}" fill="transparent"/>`}<g ${x.ecrite ? '' : 'opacity=".4"'}>${blocSport(X, sol, l, h, p, couleur(x.ph))}</g>${x.g && x.ph === 'Jour J' ? `<path d="M${cx},${y}v-26" stroke="currentColor" stroke-width="2.500"/><path d="M${cx + 1},${y - 26}l-15,5.500 15,5.500z" fill="var(--pink)"/>` : ''}</g>`;
-  }).join('');
-  const bandes = phases
-    .map(({ ph, i, n: k }) => {
-      const a = i * pas + 2,
-        w = k * pas - 4;
-      return `<rect x="${a}" y="${sol + 16}" width="${w}" height="4" rx="2" fill="var(${COULEURS_PHASE[ph]})"/>${w > ph.length * 6.6 ? `<text x="${a + w / 2}" y="${sol + 37}" text-anchor="middle">${ph}</text>` : ''}`;
-    })
-    .join('');
-  const compte = [
-      ['run', 'course'],
-      ['force', 'muscu'],
-      ['bike', 'vélo'],
-      ['swim', 'natation'],
-    ]
-      .map(([k, nom]) => [c.l.filter((w) => w.s === k).length, nom])
-      .filter(([k]) => k),
-    reste = c.l.length - compte.reduce((a, [k]) => a + k, 0),
-    detail = [
-      ...compte.map(([k, nom]) => `${k} ${nom}${k > 1 ? 's' : ''}`),
-      ...(reste
-        ? [
-            c.l.some((w) => w.s === 'comp') && reste === 1
-              ? 'la course'
-              : reste + ' autre' + (reste > 1 ? 's' : ''),
-          ]
-        : []),
-    ].join(', ');
-  return `<section class="sec"><div class="tt"><h2>Ta prépa</h2><span class="mut">${n} semaine${n > 1 ? 's' : ''}</span></div><div class="frise"><svg viewBox="0 0 ${L} ${sol + 42}" ${L > 343 ? `style="width:${L}px"` : ''} role="group" aria-label="Temps d'entraînement par semaine">${barres}${bandes}</svg></div>
-  <div class="grp detail"><div><b>${c.d === lu ? 'Cette semaine' : 'Semaine du ' + dateLisible(c.d, { day: 'numeric', month: 'long' })}</b><span class="mut">${c.ph}${legere(c, semaineChoisie) ? ', semaine légère' : ''}</span></div><div class="big">${dureeLisible(c.m)}</div><p>${c.ecrite ? detail : 'Durée visée, séances pas encore écrites'}</p><div class="actions">${c.ecrite ? `<button data-a="aller" data-x="${c.d}">Voir les séances</button>` : ''}<button data-a="reecrire" aria-expanded="${reecriture}">${reecriture ? 'Annuler' : c.ecrite ? 'Réécrire' : 'Écrire'}</button></div>${reecriture ? choixReecriture(S, c) : ''}</div>${resteAEcrire(S)}</section>`;
+// Sous le cadran, quand on touche une semaine à venir : sa phase, et de quoi l'ouvrir ou la réécrire
+function outilsSemaine(d) {
+  const S = saison().map(semainePrepa),
+    i = S.findIndex((x) => x.d === d),
+    c = S[i],
+    avant = S[i - 1];
+  if (!c)
+    return `<div class="osem"><div class="actions"><button data-a="aller" data-x="${d}">Voir au calendrier</button></div></div>`;
+  // Légère : nettement moins que la semaine d'avant, d'après les séances écrites
+  const legere = c.ecrite && avant?.ecrite ? c.m < avant.m * 0.9 : !c.ecrite && c.t === 'Récup';
+  return `<div class="osem"><p>${c.ph}${legere ? ', semaine légère' : ''}</p><div class="actions">${c.ecrite ? `<button data-a="aller" data-x="${d}">Voir au calendrier</button>` : ''}<button data-a="reecrire" aria-expanded="${reecriture}">${reecriture ? 'Annuler' : c.ecrite ? 'Réécrire' : 'Écrire'}</button></div>${reecriture ? choixReecriture(S, c) : ''}</div>`;
 }
-// Réécrire part de la semaine touchée sur la frise : elle seule, ou toute la suite
+// Réécrire part de la semaine touchée : elle seule, ou toute la suite
 function choixReecriture(S, c) {
   const suite = S.filter((x) => x.d >= c.d && x.d <= c.but.d),
     T = aujourdhui(),
@@ -118,9 +67,8 @@ function vueMaPrepa() {
     but = Z[0]?.but,
     fu = G.filter((g) => g.d >= T && g !== but),
     pa = G.filter((g) => g.d < T);
-  semaineChoisie = Math.min(semaineChoisie, Math.max(0, Z.length - 1));
-  return `${blocCadran()}${blocTrajectoire()}${but && !fu.length ? '' : `<div class="tt"><h2>${but ? 'Tes autres objectifs' : 'Objectifs'}</h2>${but ? '' : '<button data-a="but">Ajouter</button>'}</div>`}${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}. ${PRIORITES[g.pr]?.[0] || 'Principal'}${g.o ? ', but : ' + echapper(g.o) : ''}</span></span></button>`).join('') || (but ? '' : '<p class="mut">Ajoute une course, un match ou un cap : ta prépa se construit autour.</p>')}${but ? '<button class="ajou" data-a="but">Ajouter un objectif</button>' : ''}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
- ${Z.length ? frisePrepa(Z) : '<p class="mut" style="margin-top:14px">Pour construire ta prépa, il faut au moins un objectif principal à venir.</p>'}
+  return `${blocCadran()}${Z.length ? resteAEcrire(Z.map(semainePrepa)) : ''}${blocTrajectoire()}${but && !fu.length ? '' : `<div class="tt"><h2>${but ? 'Tes autres objectifs' : 'Objectifs'}</h2>${but ? '' : '<button data-a="but">Ajouter</button>'}</div>`}${fu.map((g) => `<button class="gl" data-a="but" data-x="${echapper(g.id)}"><span class="big">${ecartJours(T, g.d)}<span class="sm" style="font-weight:600"> j</span></span><span><b>${echapper(g.n)}</b><span class="mut">${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long', year: 'numeric' })}. ${PRIORITES[g.pr]?.[0] || 'Principal'}${g.o ? ', but : ' + echapper(g.o) : ''}</span></span></button>`).join('') || (but ? '' : '<p class="mut">Ajoute une course, un match ou un cap : ta prépa se construit autour.</p>')}${but ? '<button class="ajou" data-a="but">Ajouter un objectif</button>' : ''}${pa.length ? `<p class="mut sm" style="margin-top:10px">Passés : ${pa.map((g) => `<button class="nu sm" data-a="but" data-x="${echapper(g.id)}">${echapper(g.n)}</button>`).join(' ')}</p>` : ''}
+ ${Z.length ? '' : '<p class="mut" style="margin-top:14px">Pour construire ta prépa, il faut au moins un objectif principal à venir.</p>'}
  <section class="sec"><h2>Tes critères</h2><div class="li ico">${['dispo', 'muscu', 'sante', 'seuils'].map(lignePage).join('')}</div></section>`;
 }
 function vueRelecture() {

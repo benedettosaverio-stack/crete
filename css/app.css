@@ -4131,81 +4131,57 @@ body[data-v='coach'] main {
 .jauge + p {
   margin-top: 10px;
 }
-.frise {
-  overflow-x: auto;
-  margin-top: 14px;
-  max-width: 640px;
-  scrollbar-width: none;
+.osem {
+  margin-bottom: 12px;
 }
-.frise svg {
+.dblf .osem {
   display: block;
-  width: 100%;
-  font-size: 12.5px;
-  font-weight: 600;
-  fill: currentColor;
+  padding: 0;
+  border: 0;
 }
-.sp_ {
-  cursor: pointer;
-  outline: 0;
+.osem p {
+  margin: -8px 0 12px;
+  text-align: center;
 }
-.sp_ .sel {
-  fill: light-dark(#ece4f9, #38255e);
-}
-.sp_:focus-visible > rect {
-  stroke: var(--acc);
-  stroke-width: 2;
-}
-main .grp.detail {
+.dblf .osem > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  align-items: center;
-  padding: 15px 16px;
-  margin-top: 14px;
-}
-.detail b,
-.detail .mut {
-  display: block;
-}
-.detail .big {
-  font-size: 25px;
-  text-align: right;
-}
-.detail p {
-  margin: 0;
-}
-.detail > :is(.actions, .choix) {
-  grid-column: 1 / -1;
-}
-.detail .actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 4px 0 -8px;
-}
-.detail .choix {
-  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
+  padding: 0;
+  border: 0;
+}
+.osem button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff1a;
+  box-shadow: none;
+  color: inherit;
+}
+.dblf .osem .choix {
+  grid-auto-flow: row;
   margin-top: 8px;
 }
-.detail .choix button {
-  width: 100%;
+.osem .choix button {
   min-height: 60px;
   padding: 9px 16px;
-  border-radius: 14px;
-  background: light-dark(#fff, #37245a);
-  color: var(--ink);
+  background: linear-gradient(100deg, #5b2be0, #c22fd0);
   text-align: left;
 }
-.detail .choix small {
+.dblf .osem .choix span {
+  color: #fff;
+  font-weight: 600;
+}
+.osem .choix small {
   display: block;
-  color: var(--mut);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
+  color: #ead9ff;
 }
 main .grp.reste {
   padding: 16px;
-  margin-top: 12px;
+  margin: 0 0 30px;
 }
 .reste p {
   margin: 4px 0 0;
@@ -4213,14 +4189,6 @@ main .grp.reste {
 .reste .go {
   width: 100%;
   min-height: 54px;
-}
-.detail button {
-  background: none;
-  box-shadow: none;
-  border: 0;
-  padding: 0;
-  min-height: 44px;
-  color: var(--acc);
 }
 /* fiche d'une séance */
 .fs .nn {

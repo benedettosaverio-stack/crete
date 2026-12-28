@@ -87,7 +87,6 @@ let vue = 'jour',
   mois = aujourdhui(),
   edition = null,
   ouverte = null,
-  semaineChoisie = 0,
   saisie = '',
   mot = null,
   periodePrepa = ['', 0], // début, nombre de semaines (0 : jusqu'à l'objectif)

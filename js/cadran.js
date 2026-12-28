@@ -151,10 +151,7 @@ function ficheCadran(M) {
         `<div class="relw faite"><span><b>${echapper(a.t)}</b><small>${majuscule(dateLisible(a.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(a.m))}</small></span>${signe('coche')}</div>`,
       ]),
     ].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    return (
-      l.map((x) => x[1]).join('') ||
-      `<p>${c.vide ? 'Séances pas encore écrites' : 'Aucune séance cette semaine'}</p>`
-    );
+    return `${outilsSemaine(c.d)}${l.map((x) => x[1]).join('') || `<p>${c.vide ? 'Séances pas encore écrites' : 'Aucune séance cette semaine'}</p>`}`;
   }
   const faites = M.L.filter((x) => x.ok),
     minutes = (l) => l.reduce((a, x) => a + (realise(x)?.m || minutesSeance(x)), 0),
@@ -202,6 +199,7 @@ Object.assign(ACTIONS, {
   cadsem: (d) => {
     const M = etatPrepa();
     semTouche = semTouche === d ? '' : d;
+    reecriture = false;
     $('cad').innerHTML = dessinCadran(M);
     $('relf').innerHTML = ficheCadran(M);
     $('relf')

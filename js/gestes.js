@@ -13,8 +13,7 @@ function afficher() {
   renduEnAttente = false;
   const v = $('vue'),
     y = scrollY,
-    foc = a?.id === 'msg' ? [a.selectionStart, a.selectionEnd] : null,
-    sx = v.querySelector('.frise')?.scrollLeft;
+    foc = a?.id === 'msg' ? [a.selectionStart, a.selectionEnd] : null;
   const enOb = sansCompte() || refaitQuestionnaire;
   document.body.dataset.v = enOb ? 'ob' : vue;
   entete();
@@ -39,7 +38,6 @@ function afficher() {
     $('msg').focus({ preventScroll: true });
     $('msg').setSelectionRange(...foc);
   }
-  if (sx) v.querySelector('.frise').scrollLeft = sx;
   if (enOb) {
     if (reponses.i === 0 || reponses.i > questionsVisibles().length)
       document.documentElement.dataset.ciel = 'stable';
@@ -72,6 +70,7 @@ function allerA(v) {
   fermerDiscussion();
   vue = v;
   reecriture = false;
+  semTouche = '';
   try {
     history.replaceState(null, '', '#' + v);
   } catch {}
@@ -201,11 +200,6 @@ const ACTIONS = {
   vol: (x) => {
     $('lvol').textContent = x;
   },
-  sem: (x) => {
-    reecriture = false;
-    semaineChoisie = +x;
-    afficher();
-  },
   but: (id) => ouvrirObjectif(id),
   // Ses séances à venir partent avec lui si on veut, pour repartir de zéro avec une autre prépa
   butsup: () => {
@@ -220,7 +214,6 @@ const ACTIONS = {
       L = tout ? seancesDeLaPrepa(g).map((id) => [id, seances[id]]) : [];
     dialogue.close();
     prepa = null;
-    semaineChoisie = 0;
     majConfig((c) => {
       c.goals = c.goals.filter((g) => g.id !== i);
     });

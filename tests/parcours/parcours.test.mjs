@@ -480,7 +480,10 @@ test('prépa course et muscu : muscu entière, courses personnalisées, puis san
     c.mu = { ...MUSCU_DEFAUT, duree: 60 };
     c.rout = [];
   }), allerA('prepa'), ACTIONS.plan('prepa')`);
-  if (!(await p.$('.reste [data-a=generer]'))) await p.click('[data-a=reecrire]');
+  if (!(await p.$('.reste [data-a=generer]'))) {
+    await p.evaluate('semTouche || ACTIONS.cadsem(saison()[0].d)');
+    await p.click('[data-a=reecrire]');
+  }
   await p.click('[data-a=generer] >> nth=-1');
   await p.waitForSelector('[data-a=accepter]');
   const l = await p.evaluate(
@@ -495,7 +498,10 @@ test('prépa course et muscu : muscu entière, courses personnalisées, puis san
   await p.click('[data-a=jeter]');
   // IA en panne : la prépa calculée reste utilisable
   await p.route('**/api/coach', (r) => r.fulfill({ status: 402, body: '{"code":"credit"}' }));
-  if (!(await p.$('.reste [data-a=generer]'))) await p.click('[data-a=reecrire]');
+  if (!(await p.$('.reste [data-a=generer]'))) {
+    await p.evaluate('semTouche || ACTIONS.cadsem(saison()[0].d)');
+    await p.click('[data-a=reecrire]');
+  }
   await p.click('[data-a=generer] >> nth=-1');
   await p.waitForSelector('[data-a=accepter]');
   assert.match(await p.innerText('#vue'), /construit cette prépa seule/);
@@ -514,7 +520,7 @@ test("Plan : créer n'est proposé que s'il manque des séances", async () => {
     seances['t' + i] = { id: 't' + i, d, s: 'run', t: 'Footing', m: 40 };
   }); recalculer(); allerA('prepa')`);
   assert.equal(await bloc(), '');
-  await p.click('[data-a=sem][data-x="2"]');
+  await p.evaluate('ACTIONS.cadsem(saison()[2].d)');
   await p.click('[data-a=reecrire]');
   assert.match(await p.innerText('.choix'), /Cette semaine seulement\s+1 séance à remplacer/);
   await p.click('.choix [data-a=generer] >> nth=0');
@@ -600,20 +606,14 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
   });
   assert.ok(haut.d > 100 && haut.y === 0, JSON.stringify(haut));
   assert.doesNotMatch(haut.c, /rgba|\/|transparent/);
-  // Plan : la frise montre les séances écrites, et rien n'est coupé
+  // Plan : toucher une semaine du cadran montre ses séances et ses boutons
   await p.evaluate("allerA('prepa')");
-  assert.equal(await p.locator('.sp_').count(), 4);
-  await p.locator('.sp_').nth(1).click();
-  assert.match(await p.textContent('.detail'), /40 min.*1 course/s);
-  assert.ok(
-    await p.evaluate(() => {
-      const c = document.querySelector('.frise').getBoundingClientRect();
-      return [...document.querySelectorAll('.sp_')].every((e) => {
-        const r = e.getBoundingClientRect();
-        return r.left >= c.left - 1 && r.right <= c.right + 1;
-      });
-    }),
-  );
+  assert.equal(await p.locator('.cads').count(), 4);
+  await p.evaluate('ACTIONS.cadsem(saison()[1].d)');
+  assert.match(await p.textContent('#cad .cadc'), /40 min/);
+  assert.match(await p.innerText('#relf'), /Voir au calendrier\s+Réécrire[\s\S]*40 min/);
+  await p.click('.osem [data-a=aller]');
+  assert.equal(await p.evaluate('vue'), 'calendrier');
   await p.evaluate("allerA('jour')");
   // Rien n'a été enregistré : recharger remet le carnet d'origine
   await p.reload();
