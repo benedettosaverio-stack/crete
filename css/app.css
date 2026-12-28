@@ -1169,6 +1169,11 @@ main {
   width: 21px;
   height: 21px;
 }
+@media (max-width: 359px) {
+  .dtete .pav {
+    display: none;
+  }
+}
 .quand {
   margin: 6px 0 -6px;
   text-align: center;

@@ -1055,7 +1055,9 @@ test('discussions : une par sujet, séparées, ouvertes sur le dernier message',
     c = await p.locator('#saisie > div').boundingBox();
   assert.ok(v.y + v.height <= c.y + 1, 'le dernier message n’est pas caché par le champ');
   await p.setViewportSize({ width: 320, height: 640 });
-  await p.evaluate("ACTIONS.disc('entrainement')");
+  await p.evaluate(
+    "discussions.entrainement = [{ r: 'user', t: 'Salut', q: Date.now() }]; ACTIONS.disc('entrainement')",
+  );
   assert.ok(
     await p.evaluate(
       "document.querySelector('.dtete h2').scrollWidth <= document.querySelector('.dtete h2').clientWidth",
