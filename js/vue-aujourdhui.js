@@ -108,7 +108,7 @@ function routeObjectif() {
   if (!g) return '';
   const n = Math.round(ecartJours(lu, lundi(g.d)) / 7) + 1,
     j = ecartJours(T, g.d),
-    tete = `<div class="ro"><b>${echapper(g.n)}</b><span>${j ? 'J-' + j : "C'est aujourd'hui"}</span></div>`;
+    tete = `<button class="ro" data-a="vue" data-x="prepa"><b>${echapper(g.n)}</b><span>${j ? 'J-' + j : "C'est aujourd'hui"}</span></button>`;
   if (n < 2 || n > 30) return tete;
   const S = [...Array(n)].map((_, i) => {
       const l = ajouterJours(lu, 7 * i),

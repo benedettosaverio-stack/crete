@@ -1130,6 +1130,52 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('mission : un bloc par séance, la fusée avance avec les séances faites', async () => {
+  const M = await p.evaluate(`(() => {
+    const T = aujourdhui(), L = lundi(T);
+    config.goals = [{ id: 'mi', n: 'Semi de test', d: ajouterJours(L, 34), k: 'semi', pr: 'A', o: '1:59:00', max: '' }];
+    seances = {}; activites = {};
+    for (let i = 1; i <= 12; i++) seances['v' + i] = { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30 } } : {}) };
+    recalculer(); memoireLocale.s('vol', null); mvol && (mvol.M = null);
+    const M = etatMission();
+    return { f: M.faites, r: M.route.length, t: M.total, e: M.etages, s: M.suivante.t };
+  })()`);
+  // Une faite, une manquée hier : la manquée sort de la route, le vol peut toujours arriver
+  assert.equal(M.f, 1);
+  assert.equal(M.r, 11);
+  assert.ok(M.t > M.r, 'les semaines pas encore écrites comptent aussi');
+  assert.equal(M.s, 'Vol 3');
+  assert.equal(M.e.length, 3);
+  await p.evaluate("allerA('prepa')");
+  assert.match(
+    await p.innerText('.cvol'),
+    /Semi de test[\s\S]*J-\d+[\s\S]*Prochain bloc[\s\S]*Vol 3, aujourd/,
+  );
+  if (await p.evaluate('!!mvol')) {
+    await p.waitForFunction(() => mvol.t === mvol.M.faites / mvol.M.total);
+    const t = await p.evaluate('mvol.t');
+    // Une séance de plus : la fusée repart de là où elle était
+    await p.evaluate("ouverte = 'v3'; seances.v3.fait = { m: 40, t: 30 }; recalculer(); afficher()");
+    await p.waitForFunction((t) => mvol.t > t && mvol.t === mvol.M.faites / mvol.M.total, t);
+    await p.evaluate(
+      'mvol.tour = mvol.v = 0; (() => { const [x, y] = mvol.projeter(mvol.points[6].p); toucherVol(mvol, x, y); })()',
+    );
+    assert.match(await p.innerText('.volw'), /Vol \d+/);
+    await p.click('.volw');
+    assert.ok(await p.evaluate('dialogue.open'));
+    await p.evaluate('dialogue.close(); blocTouche = ""');
+  }
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.evaluate("allerA('prepa')");
+  assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  // Aucun objectif : pas de mission, l'écran invite à en ajouter un
+  await p.evaluate("config.goals = []; allerA('prepa')");
+  assert.equal(await p.locator('.cvol').count(), 0);
+  assert.match(await p.innerText('main'), /Ajoute une course/);
+  await p.evaluate("allerA('jour')");
+});
+
 test('discussions : une par sujet, séparées, ouvertes sur le dernier message', async () => {
   await p.evaluate("discussions = {}; allerA('coach')");
   assert.equal(await p.locator('[data-a=disc]').count(), 5);
@@ -1338,7 +1384,6 @@ test('progrès : la semaine, la prépa et les charges, sans zéros ni promesses'
   })()`);
   const texte = () => p.innerText('main');
   assert.match(await texte(), /1\s+sur 2 séances/);
-  assert.match(await texte(), /Vers Semi\s+Semaine 1 sur 5/);
   assert.doesNotMatch(await texte(), /Bientôt|régulari.*tenues|\b0 (km|séance)/);
   // Le maxi des réglages, dépassé par une vraie série
   assert.match(await p.innerText('.maxi'), /Développé couché\s+93,5\s?kg\s*\+13,5 kg/);

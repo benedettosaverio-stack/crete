@@ -47,43 +47,6 @@ function blocSemaine(I) {
     <p class="mut">${[s.fm && dureeLisible(s.fm) + ' faites', reste && dureeLisible(reste) + ' à venir'].filter(Boolean).join(', ') || 'Semaine terminée'}</p></section>`;
 }
 
-// Où en est la prépa : tout ce qui est déjà derrière, jusqu'à la course
-function blocPrepa() {
-  const T = aujourdhui(),
-    but = saison()[0]?.but,
-    avant = config.goals.filter((g) => g.d < T).reduce((m, g) => (g.d > m ? g.d : m), '');
-  if (!but) return '';
-  const L = Object.entries(seances)
-    .map(([id, w]) => ({ ...w, id }))
-    .filter((w) => w.s !== 'repos' && estDate(w.d) && w.d > avant && w.d <= but.d)
-    .sort((a, b) => (a.d < b.d ? -1 : 1));
-  if (L.length < 5) return '';
-  const l0 = lundi(L[0].d),
-    n = Math.round(ecartJours(l0, lundi(but.d)) / 7) + 1,
-    ici = Math.round(ecartJours(l0, lundi(T)) / 7),
-    faites = L.filter(realise),
-    minutes = (l) => l.reduce((a, w) => a + (realise(w)?.m || minutesSeance(w)), 0),
-    km = (l) => Math.round(l.reduce((a, w) => a + (kmFaits(w) || (w.s === 'run' ? kmEstimes(w) : 0)), 0)),
-    kf = km(faites),
-    kt = km(L),
-    h = (m) => (m < 60 ? dureeLisible(m) : Math.round(m / 60) + ' h');
-  return `<section class="sec"><div class="tt"><h2>Vers ${echapper(but.n)}</h2></div><p class="mut" style="margin:4px 0 14px">Semaine ${borner(ici + 1, 1, n)} sur ${n}</p>
-    <div class="etapes_" role="img" aria-label="${faites.length} séances faites sur ${L.length}">${[
-      ...Array(n),
-    ]
-      .map((_, k) => {
-        const l = L.filter((w) => lundi(w.d) === ajouterJours(l0, 7 * k)),
-          f = l.length ? l.filter(realise).length / l.length : 0;
-        return `<i class="${k === ici ? 'ici' : ''}"><u style="width:${Math.round(f * 100)}%;background:${enRgb(teinte(k / Math.max(1, n - 1)))}"></u></i>`;
-      })
-      .join('')}</div>
-    ${cellules([
-      [`${faites.length}<small> / ${L.length}</small>`, 'séances'],
-      [`${h(minutes(faites))}<small> / ${h(minutes(L))}</small>`, 'de sport'],
-      kt && (kf ? [`${kf}<small> / ${kt}</small>`, 'km courus'] : [kt + ' km', 'à courir']),
-    ])}</section>`;
-}
-
 function blocEffort(I) {
   if (!I.effort) return '';
   const { ratio, niveau } = I.effort,
@@ -224,7 +187,7 @@ function vueProgres() {
   const I = indicateurs(),
     c = I.formeFiable ? courbeCharge() : null,
     r = c ? c.at(-1).c - (c.at(-28) || c[0]).c : 0;
-  return `${blocDouble()}${blocSemaine(I)}${blocPrepa()}${blocBocal()}${blocPoids()}${blocMaxis()}${blocEffort(I)}${blocPerformances()}${vueForce()}${blocRegularite(I)}${blocVolume(I)}${blocIntensite()}
+  return `${blocDouble()}${blocSemaine(I)}${blocBocal()}${blocPoids()}${blocMaxis()}${blocEffort(I)}${blocPerformances()}${vueForce()}${blocRegularite(I)}${blocVolume(I)}${blocIntensite()}
     ${
       c
         ? `<section class="sec"><h2>${r > 1.5 ? 'Ta forme de fond monte' : r < -1.5 ? 'Ta forme de fond baisse' : 'Ta forme de fond est stable'}</h2><p class="mut" style="margin-top:6px">Sur les 4 dernières semaines.</p><details id="d-courbe" ${detailsOuverts.courbe ? 'open' : ''}><summary>Voir la courbe</summary><div><p class="lec" id="lec"></p><svg class="gr" id="pmc" role="img" aria-label="Forme de fond, fatigue et fraîcheur, passé et projection"></svg>
