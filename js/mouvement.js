@@ -72,7 +72,10 @@ function animerEcran() {
           d + i * 45,
         );
     });
-    if (vue === 'prepa' && d > -50) animerTrajectoire();
+    if (vue === 'prepa' && d > -50) {
+      animerCadran();
+      animerTrajectoire();
+    }
     if (vue === 'jour') {
       document
         .querySelectorAll('#semaine svg > g, #route svg > g')

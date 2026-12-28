@@ -424,22 +424,8 @@ dialog {
   min-height: 62px;
   font-size: 19px;
 }
-.rpv .rel3 {
-  height: clamp(220px, 50dvh, 480px);
-}
-.rel3 canvas {
-  -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-.rpv .rel3 canvas {
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
-    linear-gradient(#000 80%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
-    linear-gradient(#000 80%, transparent);
-  mask-composite: intersect;
+.rpv .cad {
+  width: min(100%, 46dvh);
 }
 .rpt {
   text-wrap: balance;
@@ -560,43 +546,78 @@ dialog {
 [data-theme='dark'] .ctj {
   padding-inline: 0;
 }
-/* --- relief de la prépa --- */
-.crel .rel3 {
-  height: min(92vw, 430px);
-  margin-top: 0;
+/* --- cadran de la prépa --- */
+.cad {
+  display: block;
+  width: min(100%, 440px);
+  margin: 10px auto 18px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.relr {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  font: 700 13px/1.3 var(--titre);
-  white-space: nowrap;
-  text-shadow: 0 1px 8px #12062a;
-  transition: opacity 0.4s;
+.cads {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.25s;
 }
-.relr.or {
-  color: #ffc75c;
+.cads path {
+  fill: none;
+  stroke: #ffffff12;
+  stroke-width: 4.2;
 }
-.dblf .rell {
-  justify-content: center;
-  gap: 16px;
-  padding: 0 0 14px;
-  border: 0;
+.cads .zone {
+  stroke: transparent;
+  stroke-width: 74;
+  pointer-events: stroke;
+}
+.cads .ok {
+  stroke: var(--c);
+}
+.cads .aven {
+  stroke: color-mix(in srgb, var(--c) 54%, #1a0d38);
+}
+.cads .vide {
+  stroke: #ffffff2b;
+}
+.choix_c .cads:not(.on) {
+  opacity: 0.35;
+}
+.choix_c .on .aven {
+  stroke: var(--c);
+}
+.cads:focus-visible .zone {
+  stroke: #ffffff24;
+}
+:is(.cadi, .cadb) {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.cadb {
+  stroke: #ffc258;
+}
+.cadr {
+  opacity: 0;
+}
+.cadr path {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.cad text {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #cbbbe6;
+}
+.cad .big_ {
+  font-family: var(--titre);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  fill: #f6effc;
+}
+.cad .pt_ {
   font-size: 14px;
-}
-.dblf .rell span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.rell i {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-}
-.crel .dblf h3 {
-  margin-bottom: 10px;
 }
 .crel .dblf .relw {
   justify-content: flex-start;
@@ -604,6 +625,9 @@ dialog {
 }
 .crel .relw span {
   color: inherit;
+}
+.crel .faite .sg {
+  color: #5fd9a4;
 }
 .tjd path {
   fill: none;

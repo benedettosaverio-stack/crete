@@ -302,7 +302,7 @@ test('aucune page ne déborde, même sur un petit téléphone', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
-test('rapport de séance : relevé, mesures corrigées, records, relief, puis tout se referme', async () => {
+test('rapport de séance : relevé, mesures corrigées, records, cadran, puis tout se referme', async () => {
   const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
   await p.evaluate(`(() => {
     const T = aujourdhui();
@@ -335,10 +335,10 @@ test('rapport de séance : relevé, mesures corrigées, records, relief, puis to
     assert.ok(await p.locator('.rpp .go').isVisible());
   }
   await p.click('[data-a=rpsuite]');
-  assert.match(await ecran(), /2 séances faites[\s\S]*avant Trail des crêtes, J-40/);
+  assert.match(await ecran(), /J-40[\s\S]*2 séances faites[\s\S]*avant Trail des crêtes/);
   await p.click('.rpp [data-a=rpferme]');
   assert.equal(await p.evaluate("$('rap').open || !!rapport"), false);
-  // On le revoit depuis la fiche ; sans objectif, il reste entier et sans relief
+  // On le revoit depuis la fiche ; sans objectif, il reste entier et sans cadran
   await p.evaluate("majConfig((c) => { c.goals = []; }); ouvrirFiche('r1')");
   await p.click('[data-a=rapport]');
   assert.match(await ecran(), /cette semaine|Semaine complète/);
@@ -431,7 +431,7 @@ test('changer de prépa : l’ancienne part avec ses séances, la nouvelle repar
       allerA('prepa');
     }, k);
     const M = await p.evaluate(
-      '(({ faites, total, but, phase }) => ({ faites, total, n: but.n, e: !!phase, c: donneesRelief(etatPrepa()).D.some((x) => x.t) }))(etatPrepa())',
+      '(({ faites, total, but, phase }) => ({ faites, total, n: but.n, e: !!phase, c: semainesPrepa(etatPrepa()).S.some((x) => x.reste) }))(etatPrepa())',
     );
     assert.equal(M.faites, 0, k);
     assert.ok(M.total > 5 && M.e && M.c, k);
@@ -1279,7 +1279,7 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
-test('relief : une colonne par jour, pleine quand c’est fait, et le jour touché s’ouvre', async () => {
+test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine touchée montre ses séances', async () => {
   const M = await p.evaluate(`(() => {
     const T = aujourdhui(), L = lundi(T);
     config.goals = [{ id: 'mi', n: 'Semi de test', d: ajouterJours(L, 34), k: 'semi', pr: 'A', o: '1:59:00', max: '' }];
@@ -1287,38 +1287,38 @@ test('relief : une colonne par jour, pleine quand c’est fait, et le jour touch
     for (let i = 1; i <= 12; i++) seances['v' + i] = { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30 } } : {}) };
     recalculer();
     const M = etatPrepa();
-    const D = donneesRelief(M).D, un = (n) => D.find((x) => x.d === ajouterJours(T, n));
-    return { f: M.faites, t: M.total, s: M.suivante.t, n: D.length, a: un(-2).fait.length, b: [un(-1).fait.length, un(-1).manque], c: un(0).reste.length };
+    const P = semainesPrepa(M);
+    return { f: M.faites, t: M.total, s: M.suivante.t, n: P.n, ici: P.S[P.ici].d === L, fait: P.S.reduce((a, x) => a + x.fait, 0), reste: P.S[P.ici].reste > 0, vide: P.S.at(-2).vide };
   })()`);
   // Une faite, une manquée hier : la manquée ne compte plus dans ce qui reste
   assert.equal(M.f, 1);
   assert.ok(M.t > 11, 'les semaines pas encore écrites comptent aussi');
   assert.equal(M.s, 'Vol 3');
-  assert.equal(M.n % 7, 0);
-  assert.deepEqual([M.a, M.b, M.c], [1, [0, true], 1]);
+  assert.deepEqual([M.fait, M.ici, M.reste, M.vide], [30, true, true, true]);
   await p.evaluate("allerA('prepa')");
   assert.match(
     await p.innerText('.crel'),
     /Semi de test[\s\S]*J-\d+[\s\S]*Prochaine séance[\s\S]*Vol 3, aujourd/,
   );
-  if (await p.evaluate('!!rel3')) {
-    await p.waitForFunction(() => rel3.x === 1);
-    // Une séance de plus : sa colonne devient pleine
-    await p.evaluate("ouverte = 'v3'; seances.v3.fait = { m: 40, t: 30 }; recalculer(); afficher()");
-    assert.equal(await p.evaluate('rel3.R.D.find((x) => x.d === aujourdhui()).fait.length'), 1);
-    await p.evaluate(
-      'rel3.tour = rel3.v = 0; (() => { const j = rel3.R.D.find((x) => x.d === aujourdhui()), [x, y] = rel3.projeter(rel3.R.pos(j)); toucherRelief(rel3, x, y); })()',
-    );
-    assert.match(await p.innerText('#relf'), /Vol \d+[\s\S]*charge \d+/);
-    await p.click('#relf .relw');
-    assert.ok(await p.evaluate('dialogue.open'));
-    await p.evaluate('dialogue.close(); jourTouche = ""');
-  }
+  assert.equal(await p.locator('#cad .cads').count(), M.n);
+  assert.match(await p.innerHTML('#cad'), /J-\d+/);
+  // Une séance de plus allume au moins un bloc ; toucher la semaine montre ses séances
+  await p.evaluate("ouverte = 'v3'; seances.v3.fait = { m: 40, t: 30 }; recalculer(); afficher()");
+  assert.ok((await p.locator('#cad .ok').count()) > 0);
+  const semaine = await p.evaluate('lundi(aujourdhui())');
+  await p.evaluate((d) => ACTIONS.cadsem(d), semaine);
+  assert.match(await p.innerText('#relf'), /Vol 3/);
+  assert.equal(await p.locator('#cad .on').count(), 1);
+  await p.click('#relf .relw >> nth=0');
+  assert.ok(await p.evaluate('dialogue.open'));
+  await p.evaluate('dialogue.close()');
+  await p.click('#cad .cadc');
+  assert.equal(await p.locator('#cad .on').count(), 0);
   await p.setViewportSize({ width: 320, height: 640 });
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
   await p.setViewportSize({ width: 390, height: 844 });
-  // Aucun objectif : pas de relief, l'écran invite à en ajouter un
+  // Aucun objectif : pas de cadran, l'écran invite à en ajouter un
   await p.evaluate("config.goals = []; allerA('prepa')");
   assert.equal(await p.locator('.crel').count(), 0);
   assert.match(await p.innerText('main'), /Ajoute une course/);

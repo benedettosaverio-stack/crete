@@ -1168,13 +1168,9 @@ main {
   text-align: right;
   overflow-wrap: anywhere;
 }
-/* la prépa en relief */
+/* le cadran de la prépa */
 .crel {
   margin: 20px auto 26px 0;
-}
-.crel .rel3 {
-  height: min(106vw, 500px);
-  margin-top: -10px;
 }
 .crel .relt {
   position: relative;
@@ -1204,13 +1200,9 @@ main {
   font-weight: 500;
   color: #cbbbe6;
 }
-.relt strong {
+.relt .sg {
   flex: none;
-  font: 800 clamp(24px, 7.4vw, 32px)/1 var(--titre);
-  background: linear-gradient(100deg, #ff3d7f, #ff9a3c);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  margin: 4px 0 0;
 }
 .dblf .cel {
   display: grid;

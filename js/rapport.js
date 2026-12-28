@@ -1,4 +1,4 @@
-// Rapport de séance : ce que la séance a donné, puis sa colonne se remplit dans le relief de la prépa.
+// Rapport de séance : ce que la séance a donné, puis la semaine se remplit sur le cadran de la prépa.
 // Tout part de la séance et de la saison : rien n'est propre à une course.
 let rapport = null; // { id, page: 0 | 1, apres }
 const rapportOuvert = () => !!rapport;
@@ -149,9 +149,9 @@ function semaineRapport(w) {
     )}</div><p>${n === S.length ? 'Semaine complète' : `<b>${n} sur ${S.length}</b> cette semaine`}</p></div>`;
 }
 function pageVol(w, M) {
-  const reste = M.total - M.faites,
-    j = ecartJours(aujourdhui(), M.but.d);
-  return `<div class="rpv"><div id="rpvol"></div></div><h2>${reste ? (M.faites > 1 ? `${M.faites} séances faites` : 'Première séance faite') : 'Prépa terminée'}</h2><p class="rpt">${reste ? `Encore ${reste} avant ${echapper(M.but.n)}${j ? `, <span>J-${j}</span>` : ''}` : echapper(M.but.n)}</p>${semaineRapport(w)}`;
+  const reste = M.total - M.faites;
+  semTouche = '';
+  return `<div class="rpv">${dessinCadran(M, undefined, lundi(w.d) === lundi(aujourdhui()) ? realise(w).t : 0)}</div><h2>${reste ? (M.faites > 1 ? `${M.faites} séances faites` : 'Première séance faite') : 'Prépa terminée'}</h2><p class="rpt">${reste ? `Encore ${reste} avant ${echapper(M.but.n)}` : echapper(M.but.n)}</p>${semaineRapport(w)}`;
 }
 function dessinerRapport(entree) {
   const w = seanceRapport(),
@@ -160,7 +160,6 @@ function dessinerRapport(entree) {
   const M = prepaDe(w),
     vol = rapport.page && M;
   d.innerHTML = `<div class="rph"><button class="ecr" data-a="rpferme" aria-label="Fermer">${signe('x')}</button><div><b>${vol ? 'Ta prépa' : 'Rapport de séance'}</b><span>${vol ? echapper(M.but.n) : sousTitreRapport(w)}</span></div><i></i></div><div class="rpz ${vol ? 'envol' : ''}">${vol ? pageVol(w, M) : pageReleve(w) + (M ? '' : semaineRapport(w))}</div><div class="rpp"><button class="go gros" data-a="${M && !vol ? 'rpsuite' : 'rpferme'}">${M && !vol ? 'Voir ma prépa' : 'Terminé'}</button></div>`;
-  if (vol) monterReliefRapport(M, w.d);
   if (entree) animerRapport(vol);
 }
 // Sous le titre : le nom de la séance quand un record a pris sa place, sinon la date
@@ -170,10 +169,20 @@ function animerRapport(vol) {
     tout = (q) => d.querySelectorAll(q);
   d.querySelector('.rpz').scrollTop = 0;
   if (vol) {
-    tout('.rpz > :not(.rpv)').forEach((e, i) =>
-      anime(e, [{ opacity: 0, transform: 'translateY(16px)' }, {}], 420, 2300 + i * 160),
+    animerCadran(d);
+    // Les blocs gagnés aujourd'hui poussent en blanc, puis prennent leur couleur
+    tout('.neuf').forEach((e, i) =>
+      anime(
+        e,
+        [{ opacity: 0, stroke: '#fff', strokeWidth: 12 }, { opacity: 1, stroke: '#fff', offset: 0.4 }, {}],
+        900,
+        1350 + i * 170,
+      ),
     );
-    anime(d.querySelector('.rps .ici'), [{ transform: 'scaleY(.2)', opacity: 0 }, {}], 600, 2900, REBOND);
+    tout('.rpz > :not(.rpv)').forEach((e, i) =>
+      anime(e, [{ opacity: 0, transform: 'translateY(16px)' }, {}], 420, 1500 + i * 160),
+    );
+    anime(d.querySelector('.rps .ici'), [{ transform: 'scaleY(.2)', opacity: 0 }, {}], 600, 2100, REBOND);
     return;
   }
   // L'anneau s'allume bloc par bloc, puis les relevés tombent un à un
@@ -194,23 +203,10 @@ function animerRapport(vol) {
   anime(d.querySelector('.rpe_'), [{ opacity: 0 }, {}], 400, 1150 + n.length * 150);
   if (d.querySelector('.record')) setTimeout(() => rapport && feter(40), 1000 + n.length * 150);
 }
-function monterReliefRapport(M, d) {
-  const h = $('rpvol');
-  if (!creerRelief(M)) return h.parentElement.remove();
-  h.replaceWith(rel3.el);
-  jourTouche = '';
-  // Les colonnes sont déjà dressées : seule la journée suivie se remplit
-  rel3.x = 1;
-  rel3.ang = -0.95;
-  rel3.tour = CALME.matches ? 0 : 0.35;
-  rel3.suivi = { x: 0, d };
-  chargerRelief(rel3, M);
-}
 function fermerRapport() {
   if (!rapport) return;
   const f = rapport.apres;
   rapport = null;
-  if (rel3) rel3.suivi = null;
   $('rap').close();
   $('rap').innerHTML = '';
   afficher();
