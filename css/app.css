@@ -1168,19 +1168,15 @@ main {
   text-align: right;
   overflow-wrap: anywhere;
 }
-/* mission : la prépa en vol */
-.cvol {
+/* la prépa en relief */
+.crel {
   margin: 20px auto 26px 0;
 }
-.cvol .mvol {
+.crel .rel3 {
   height: min(106vw, 500px);
   margin-top: -10px;
 }
-.mvol canvas {
-  -webkit-mask: linear-gradient(#000 88%, transparent);
-  mask: linear-gradient(#000 88%, transparent);
-}
-.cvol .volt {
+.crel .relt {
   position: relative;
   z-index: 1;
   display: flex;
@@ -1196,19 +1192,19 @@ main {
   color: inherit;
   text-align: left;
 }
-.volt :is(b, small) {
+.relt :is(b, small) {
   display: block;
 }
-.volt b {
+.relt b {
   font: 700 clamp(15px, 4.4vw, 19px)/1.3 var(--titre);
 }
-.volt small {
+.relt small {
   margin-top: 4px;
   font-size: 14px;
   font-weight: 500;
   color: #cbbbe6;
 }
-.volt strong {
+.relt strong {
   flex: none;
   font: 800 clamp(24px, 7.4vw, 32px)/1 var(--titre);
   background: linear-gradient(100deg, #ff3d7f, #ff9a3c);
@@ -1231,7 +1227,7 @@ main {
 .dblf .cel b {
   text-align: left;
 }
-.dblf .volw {
+.dblf .relw {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1244,20 +1240,20 @@ main {
   color: inherit;
   text-align: left;
 }
-.volw > span {
+.relw > span {
   flex: 1;
   min-width: 0;
 }
-.volw :is(b, small) {
+.relw :is(b, small) {
   display: block;
   text-align: left;
 }
-.volw small {
+.relw small {
   margin-top: 2px;
   font-size: 14px;
   color: #cbbbe6;
 }
-.volw .sg {
+.relw .sg {
   flex: none;
   margin: 0;
 }

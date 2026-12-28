@@ -180,7 +180,7 @@ Object.assign(ACTIONS, {
               ? g.o.trim()
               : '',
         max: +g.max || '',
-        // Le jour où la prépa commence : la mission compte à partir de là
+        // Le jour où la prépa commence : la prépa compte à partir de là
         ...(objectifEdite ? {} : { cr: aujourdhui() }),
       };
     if (g.k === 'autre') but.sn = nettoyerNom(g.sn);

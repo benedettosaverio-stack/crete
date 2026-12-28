@@ -44,7 +44,7 @@ function afficher() {
     if (reponses.i === 0 || reponses.i > questionsVisibles().length)
       document.documentElement.dataset.ciel = 'stable';
   } else {
-    if (vue === 'prepa') monterVol();
+    if (vue === 'prepa') monterRelief();
     if (vue === 'forme') {
       monterDouble();
       dessinerCourbe();

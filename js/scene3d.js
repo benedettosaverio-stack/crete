@@ -1,11 +1,11 @@
 // Petites scènes en blocs 3D : des cubes par paquets, que l'on tourne du doigt. WebGL, sans bibliothèque.
 const VS_SCENE = `#version 300 es
 in vec3 a;in vec3 n;in vec2 t;in vec4 p;in vec4 c;
-uniform mat3 R;uniform vec3 O,K;uniform float ang,asp,ech,zoom;
+uniform vec3 F,K;uniform float ang,asp,zoom,pente;
 out vec4 C;out vec3 N;out vec2 T;
 void main(){
-  vec3 w=R*(p.xyz+a*p.w*ech)+O-K,m=R*n;
-  float k=cos(ang),s=sin(ang),b=.13,cb=cos(b),sb=sin(b);
+  vec3 w=p.xyz+a*p.w*F-K,m=n;
+  float k=cos(ang),s=sin(ang),b=pente,cb=cos(b),sb=sin(b);
   vec3 v=vec3(w.x*k+w.z*s,w.y,-w.x*s+w.z*k);
   N=vec3(m.x*k+m.z*s,m.y,-m.x*s+m.z*k);
   v=vec3(v.x,v.y*cb-v.z*sb,v.y*sb+v.z*cb);
@@ -24,8 +24,7 @@ void main(){
   float bord=smoothstep(0.,.12,min(e.x,e.y)),r=pow(1.-max(0.,n.z),2.5);
   vec3 k=C.rgb*l*mix(.7,1.,bord)+vec3(.42,.2,.95)*r*.3+C.rgb*max(0.,n.y)*.25;
   o=vec4(mix(k,C.rgb,C.a),1.);
-}`,
-  DROIT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+}`;
 function creerScene3d({ classe, nom, dessiner, toucher }) {
   const el = document.createElement('div');
   el.className = classe;
@@ -33,7 +32,20 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
   const cv = el.firstChild,
     gl = cv.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return null;
-  const S = { el, cv, ang: 0, v: 0, tour: 0, L: 0, H: 0, vu: false, paquets: {}, K: [0, 0, 0], zoom: 1 };
+  const S = {
+    el,
+    cv,
+    ang: 0,
+    v: 0,
+    tour: 0,
+    L: 0,
+    H: 0,
+    vu: false,
+    paquets: {},
+    K: [0, 0, 0],
+    zoom: 1,
+    pente: 0.13,
+  };
   let u,
     P,
     image = 0,
@@ -105,7 +117,7 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
       0,
     );
     u = Object.fromEntries(
-      ['R', 'O', 'K', 'ang', 'asp', 'ech', 'zoom'].map((k) => [k, gl.getUniformLocation(P, k)]),
+      ['F', 'K', 'ang', 'asp', 'zoom', 'pente'].map((k) => [k, gl.getUniformLocation(P, k)]),
     );
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
@@ -115,7 +127,8 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
   S.poser = (k, l) => {
     S.paquets[k] = { d: new Float32Array(l), n: l.length / 8, b: S.paquets[k]?.b, neuf: true };
   };
-  S.tracer = (k, O = [0, 0, 0], R = DROIT, ech = 1) => {
+  // F étire tous les blocs du paquet en largeur, hauteur et profondeur
+  S.tracer = (k, F = [1, 1, 1]) => {
     const q = S.paquets[k];
     if (!q?.n) return;
     if (!q.b || q.neuf) {
@@ -133,9 +146,7 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
       8,
       1,
     );
-    gl.uniformMatrix3fv(u.R, false, R);
-    gl.uniform3fv(u.O, O);
-    gl.uniform1f(u.ech, ech);
+    gl.uniform3fv(u.F, F);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, q.n);
   };
   // Même projection que la carte graphique, pour le doigt et les étiquettes
@@ -145,8 +156,8 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
       s = Math.sin(S.ang),
       X = x * C + z * s,
       Z = -x * s + z * C,
-      cb = Math.cos(0.13),
-      sb = Math.sin(0.13),
+      cb = Math.cos(S.pente),
+      sb = Math.sin(S.pente),
       p = 430 - (y * sb + Z * cb);
     return [
       S.L / 2 + ((X * 4.2 * S.zoom) / p) * (S.H / 2),
@@ -187,6 +198,7 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
     gl.uniform1f(u.asp, S.L / S.H);
     gl.uniform3fv(u.K, S.K);
     gl.uniform1f(u.zoom, S.zoom);
+    gl.uniform1f(u.pente, S.pente);
     if (dessiner(S, dt)) encore = true;
     if (encore) image = requestAnimationFrame(imager);
   };

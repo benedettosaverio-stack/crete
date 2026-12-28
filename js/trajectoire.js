@@ -195,7 +195,7 @@ function trajectoireForme(g) {
     n = A.prevues,
     [titre, texte] =
       n < 3
-        ? ['Prêt au décollage', 'Tes premières séances dessineront la suite de la courbe.']
+        ? ['Prêt à démarrer', 'Tes premières séances dessineront la suite de la courbe.']
         : A.part >= 0.85 || A.tenues >= n - 1
           ? ['Dans la cible', 'Tu tiens ton plan : ta forme suit la courbe prévue.']
           : A.part >= 0.6
@@ -296,7 +296,7 @@ function dessinTrajectoire(R) {
   ${R.but ? `<path class="tjb" d="M14,${f(yBut)}H${f(x1 - 20)}"/><text x="14" y="${f(x0 < 140 && Math.abs(Y(R.ici.v) - yBut + 8) < 30 && Y(R.ici.v) < yBut ? yBut + 18 : yBut - 8)}" class="tjv">${echapper(R.butNom)} visé</text>` : ''}
   ${cone}<g class="tjf">${semer(futur, 9, ([x, y]) => (x < x1 - 20 || R.but ? carre(x, y, 3.4, 'fill="#b9a2ea"') : ''))}</g>
   <g class="tjp">${semer(passe, 7, ([x, y], i, l) => carre(x, y, 5.4, `fill="${enRgb(teinte(0.15 + (0.75 * i) / Math.max(1, l.length)))}"`))}</g>
-  <g class="tjd" transform="translate(${f(x1)} ${f(yBut)})"><circle r="12" fill="#e0304f"/><path d="M-11.500-3.500h23M-11.300 4h22.600" stroke="#ff7a4d" stroke-width="3"/><ellipse rx="20" ry="5.500" transform="rotate(-14)" fill="none" stroke="#ffc258" stroke-width="2.800"/></g>
+  <g class="tjd" transform="translate(${f(x1)} ${f(yBut)})"><path d="M-15-8v-7h7M8-15h7v7M15 8v7h-7M-8 15h-7v-7"/>${carre(0, 0, 10, 'fill="#ffc258"')}</g>
   <g class="tji" transform="translate(${f(x0)} ${f(Y(R.ici.v))})"><circle r="13"/>${carre(0, 0, 11, 'fill="#fff"')}</g>
   <text x="${f(borner(x0, 36, L - 110))}" y="${h - 6}" text-anchor="middle">Aujourd'hui</text><text x="${L - 6}" y="${h - 6}" text-anchor="end">${jour(R.fin.d)}</text></svg>`;
 }
@@ -306,7 +306,7 @@ function blocTrajectoire() {
   const court = R.km > 0;
   return `<section class="cdbl ctj"><h2>Ta trajectoire</h2><p class="tjn">${R.nom}</p><div class="tjt">${R.grand}</div>${dessinTrajectoire(R)}<h3>${R.titre}</h3><p class="tjx">${echapper(R.texte)}</p>${
     court
-      ? `<button class="volw" data-a="chronos"><span><b>${config.p.refs?.length ? 'Tes chronos' : 'Ajouter un chrono'}</b><small>${R.precision ? 'Précision du calcul' : "Pour estimer ton temps d'arrivée"}</small></span>${R.precision ? `<em role="img" aria-label="${R.precision} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= R.precision ? 'ok' : ''}"></i>`).join('')}</em>` : ''}${signe('droite')}</button>`
+      ? `<button class="relw" data-a="chronos"><span><b>${config.p.refs?.length ? 'Tes chronos' : 'Ajouter un chrono'}</b><small>${R.precision ? 'Précision du calcul' : "Pour estimer ton temps d'arrivée"}</small></span>${R.precision ? `<em role="img" aria-label="${R.precision} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= R.precision ? 'ok' : ''}"></i>`).join('')}</em>` : ''}${signe('droite')}</button>`
       : ''
   }</section>`;
 }

@@ -1,4 +1,4 @@
-// Rapport de mission : ce que la séance a donné, puis la fusée avance d'un bloc vers l'objectif en cours.
+// Rapport de séance : ce que la séance a donné, puis sa colonne se remplit dans le relief de la prépa.
 // Tout part de la séance et de la saison : rien n'est propre à une course.
 let rapport = null; // { id, page: 0 | 1, apres }
 const rapportOuvert = () => !!rapport;
@@ -115,9 +115,9 @@ const seanceRapport = () => {
   const s = seances[rapport?.id];
   return s && journee(s.d).w.find((x) => x.id === rapport.id);
 };
-// La mission en cours, si cette séance en fait partie
-function missionDe(w) {
-  const M = etatMission();
+// La prépa en cours, si cette séance en fait partie
+function prepaDe(w) {
+  const M = etatPrepa();
   return M?.L.some((x) => x.id === w.id && x.ok) ? M : null;
 }
 const champRapport = (k, nom, v, u, aide) =>
@@ -151,16 +151,16 @@ function semaineRapport(w) {
 function pageVol(w, M) {
   const reste = M.total - M.faites,
     j = ecartJours(aujourdhui(), M.but.d);
-  return `<div class="rpv"><div id="rpvol"></div></div><h2>${reste ? (M.faites > 1 ? `${M.faites} séances dans les jambes` : 'Décollage') : 'Destination atteinte'}</h2><p class="rpt">${reste ? `Encore ${reste} avant ${echapper(M.but.n)}${j ? `, <span>J-${j}</span>` : ''}` : echapper(M.but.n)}</p>${semaineRapport(w)}`;
+  return `<div class="rpv"><div id="rpvol"></div></div><h2>${reste ? (M.faites > 1 ? `${M.faites} séances faites` : 'Première séance faite') : 'Prépa terminée'}</h2><p class="rpt">${reste ? `Encore ${reste} avant ${echapper(M.but.n)}${j ? `, <span>J-${j}</span>` : ''}` : echapper(M.but.n)}</p>${semaineRapport(w)}`;
 }
 function dessinerRapport(entree) {
   const w = seanceRapport(),
     d = $('rap');
   if (!w || !realise(w)) return fermerRapport();
-  const M = missionDe(w),
+  const M = prepaDe(w),
     vol = rapport.page && M;
-  d.innerHTML = `<div class="rph"><button class="ecr" data-a="rpferme" aria-label="Fermer">${signe('x')}</button><div><b>${vol ? 'Ta mission' : 'Rapport de mission'}</b><span>${vol ? echapper(M.but.n) : sousTitreRapport(w)}</span></div><i></i></div><div class="rpz ${vol ? 'envol' : ''}">${vol ? pageVol(w, M) : pageReleve(w) + (M ? '' : semaineRapport(w))}</div><div class="rpp"><button class="go gros" data-a="${M && !vol ? 'rpsuite' : 'rpferme'}">${M && !vol ? 'Voir ma fusée avancer' : 'Terminé'}</button></div>`;
-  if (vol) monterVolRapport(M);
+  d.innerHTML = `<div class="rph"><button class="ecr" data-a="rpferme" aria-label="Fermer">${signe('x')}</button><div><b>${vol ? 'Ta prépa' : 'Rapport de séance'}</b><span>${vol ? echapper(M.but.n) : sousTitreRapport(w)}</span></div><i></i></div><div class="rpz ${vol ? 'envol' : ''}">${vol ? pageVol(w, M) : pageReleve(w) + (M ? '' : semaineRapport(w))}</div><div class="rpp"><button class="go gros" data-a="${M && !vol ? 'rpsuite' : 'rpferme'}">${M && !vol ? 'Voir ma prépa' : 'Terminé'}</button></div>`;
+  if (vol) monterReliefRapport(M, w.d);
   if (entree) animerRapport(vol);
 }
 // Sous le titre : le nom de la séance quand un record a pris sa place, sinon la date
@@ -194,30 +194,23 @@ function animerRapport(vol) {
   anime(d.querySelector('.rpe_'), [{ opacity: 0 }, {}], 400, 1150 + n.length * 150);
   if (d.querySelector('.record')) setTimeout(() => rapport && feter(40), 1000 + n.length * 150);
 }
-function monterVolRapport(M) {
+function monterReliefRapport(M, d) {
   const h = $('rpvol');
-  if (!creerVol(M)) return h.parentElement.remove();
-  h.replaceWith(mvol.el);
-  mvol.M = M;
-  mvol.largue = null;
-  mvol.allume = 0;
-  mvol.tour = CALME.matches ? 0 : 0.5;
-  const but = M.faites / M.total,
-    de = Math.max(0, (M.faites - 1) / M.total);
-  mvol.suivi = { x: CALME.matches ? 1 : 0, de, but };
-  mvol.t = CALME.matches ? but : de;
-  blocTouche = '';
-  // Le plan reprendra d'ici ; un étage fini s'y détachera
-  const vu = memoireLocale.g('vol');
-  memoireLocale.s('vol', { id: M.but.id, n: M.faites, e: vu?.id === M.but.id ? vu.e : M.etages });
-  poserRoute(mvol, M, mvol.t);
-  mvol.animer();
+  if (!creerRelief(M)) return h.parentElement.remove();
+  h.replaceWith(rel3.el);
+  jourTouche = '';
+  // Les colonnes sont déjà dressées : seule la journée suivie se remplit
+  rel3.x = 1;
+  rel3.ang = -0.95;
+  rel3.tour = CALME.matches ? 0 : 0.35;
+  rel3.suivi = { x: 0, d };
+  chargerRelief(rel3, M);
 }
 function fermerRapport() {
   if (!rapport) return;
   const f = rapport.apres;
   rapport = null;
-  if (mvol) mvol.suivi = null;
+  if (rel3) rel3.suivi = null;
   $('rap').close();
   $('rap').innerHTML = '';
   afficher();
@@ -228,7 +221,7 @@ function ouvrirRapport(id, apres) {
   if (!d) {
     d = document.createElement('dialog');
     d.id = 'rap';
-    d.setAttribute('aria-label', 'Rapport de mission');
+    d.setAttribute('aria-label', 'Rapport de séance');
     document.body.append(d);
     d.addEventListener('close', fermerRapport);
   }

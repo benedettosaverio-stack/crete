@@ -302,7 +302,7 @@ test('aucune page ne déborde, même sur un petit téléphone', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
-test('rapport de mission : relevé, mesures corrigées, records, fusée, puis tout se referme', async () => {
+test('rapport de séance : relevé, mesures corrigées, records, relief, puis tout se referme', async () => {
   const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
   await p.evaluate(`(() => {
     const T = aujourdhui();
@@ -335,10 +335,10 @@ test('rapport de mission : relevé, mesures corrigées, records, fusée, puis to
     assert.ok(await p.locator('.rpp .go').isVisible());
   }
   await p.click('[data-a=rpsuite]');
-  assert.match(await ecran(), /2 séances dans les jambes[\s\S]*avant Trail des crêtes, J-40/);
+  assert.match(await ecran(), /2 séances faites[\s\S]*avant Trail des crêtes, J-40/);
   await p.click('.rpp [data-a=rpferme]');
   assert.equal(await p.evaluate("$('rap').open || !!rapport"), false);
-  // On le revoit depuis la fiche ; sans objectif, il reste entier et sans fusée
+  // On le revoit depuis la fiche ; sans objectif, il reste entier et sans relief
   await p.evaluate("majConfig((c) => { c.goals = []; }); ouvrirFiche('r1')");
   await p.click('[data-a=rapport]');
   assert.match(await ecran(), /cette semaine|Semaine complète/);
@@ -402,7 +402,7 @@ test('trajectoire : un temps estimé, un chrono ajouté au doigt, annulé, et ri
   }, garde);
 });
 
-test('changer de prépa : l’ancienne part avec ses séances, la nouvelle mission repart de zéro', async () => {
+test('changer de prépa : l’ancienne part avec ses séances, la nouvelle repart de zéro', async () => {
   const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
   await p.evaluate(`(() => {
     const T = aujourdhui(), S = (d, x) => ({ d: ajouterJours(T, d), s: 'run', t: 'Footing', m: 40, e: [], o: '', ...x });
@@ -411,7 +411,7 @@ test('changer de prépa : l’ancienne part avec ses séances, la nouvelle missi
       ['f1', S(-3, { fait: { m: 40, t: 30 } })], ['v1', S(2)], ['v2', S(30)], ['v3', S(80)]]);
     ouvrirObjectif('vieux');
   })()`);
-  assert.equal(await p.evaluate('etatMission().faites'), 1);
+  assert.equal(await p.evaluate('etatPrepa().faites'), 1);
   await p.click('[data-a=butsup]');
   assert.match(await p.innerText('dialog[open]'), /2 séances/);
   await p.click('[data-a=butsup2][data-x="1"]');
@@ -421,7 +421,7 @@ test('changer de prépa : l’ancienne part avec ses séances, la nouvelle missi
   await p.evaluate("ouvrirObjectif('vieux')");
   await p.click('[data-a=butsup]');
   await p.click('[data-a=butsup2][data-x="1"]');
-  // Toutes les sortes d'objectif donnent une mission, avec ou sans course
+  // Toutes les sortes d'objectif donnent une prépa, avec ou sans course
   for (const k of ['marathon', '70.3', 'hyrox', 'velo', 'force', 'forme', 'autre']) {
     await p.evaluate((k) => {
       ouvrirObjectif();
@@ -431,10 +431,10 @@ test('changer de prépa : l’ancienne part avec ses séances, la nouvelle missi
       allerA('prepa');
     }, k);
     const M = await p.evaluate(
-      '(({ faites, total, but, etages }) => ({ faites, total, n: but.n, e: etages.some(Boolean) }))(etatMission())',
+      '(({ faites, total, but, phase }) => ({ faites, total, n: but.n, e: !!phase, c: donneesRelief(etatPrepa()).D.some((x) => x.t) }))(etatPrepa())',
     );
     assert.equal(M.faites, 0, k);
-    assert.ok(M.total > 5 && M.e, k);
+    assert.ok(M.total > 5 && M.e && M.c, k);
     assert.equal(M.n, 'Cap ' + k);
     assert.match(
       await p.innerText('main'),
@@ -1279,48 +1279,48 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
-test('mission : un bloc par séance, la fusée avance avec les séances faites', async () => {
+test('relief : une colonne par jour, pleine quand c’est fait, et le jour touché s’ouvre', async () => {
   const M = await p.evaluate(`(() => {
     const T = aujourdhui(), L = lundi(T);
     config.goals = [{ id: 'mi', n: 'Semi de test', d: ajouterJours(L, 34), k: 'semi', pr: 'A', o: '1:59:00', max: '' }];
     seances = {}; activites = {};
     for (let i = 1; i <= 12; i++) seances['v' + i] = { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30 } } : {}) };
-    recalculer(); memoireLocale.s('vol', null); mvol && (mvol.M = null);
-    const M = etatMission();
-    return { f: M.faites, r: M.route.length, t: M.total, e: M.etages, s: M.suivante.t };
+    recalculer();
+    const M = etatPrepa();
+    const D = donneesRelief(M).D, un = (n) => D.find((x) => x.d === ajouterJours(T, n));
+    return { f: M.faites, t: M.total, s: M.suivante.t, n: D.length, a: un(-2).fait.length, b: [un(-1).fait.length, un(-1).manque], c: un(0).reste.length };
   })()`);
-  // Une faite, une manquée hier : la manquée sort de la route, le vol peut toujours arriver
+  // Une faite, une manquée hier : la manquée ne compte plus dans ce qui reste
   assert.equal(M.f, 1);
-  assert.equal(M.r, 11);
-  assert.ok(M.t > M.r, 'les semaines pas encore écrites comptent aussi');
+  assert.ok(M.t > 11, 'les semaines pas encore écrites comptent aussi');
   assert.equal(M.s, 'Vol 3');
-  assert.equal(M.e.length, 3);
+  assert.equal(M.n % 7, 0);
+  assert.deepEqual([M.a, M.b, M.c], [1, [0, true], 1]);
   await p.evaluate("allerA('prepa')");
   assert.match(
-    await p.innerText('.cvol'),
-    /Semi de test[\s\S]*J-\d+[\s\S]*Prochain bloc[\s\S]*Vol 3, aujourd/,
+    await p.innerText('.crel'),
+    /Semi de test[\s\S]*J-\d+[\s\S]*Prochaine séance[\s\S]*Vol 3, aujourd/,
   );
-  if (await p.evaluate('!!mvol')) {
-    await p.waitForFunction(() => mvol.t === mvol.M.faites / mvol.M.total);
-    const t = await p.evaluate('mvol.t');
-    // Une séance de plus : la fusée repart de là où elle était
+  if (await p.evaluate('!!rel3')) {
+    await p.waitForFunction(() => rel3.x === 1);
+    // Une séance de plus : sa colonne devient pleine
     await p.evaluate("ouverte = 'v3'; seances.v3.fait = { m: 40, t: 30 }; recalculer(); afficher()");
-    await p.waitForFunction((t) => mvol.t > t && mvol.t === mvol.M.faites / mvol.M.total, t);
+    assert.equal(await p.evaluate('rel3.R.D.find((x) => x.d === aujourdhui()).fait.length'), 1);
     await p.evaluate(
-      'mvol.tour = mvol.v = 0; (() => { const [x, y] = mvol.projeter(mvol.points[6].p); toucherVol(mvol, x, y); })()',
+      'rel3.tour = rel3.v = 0; (() => { const j = rel3.R.D.find((x) => x.d === aujourdhui()), [x, y] = rel3.projeter(rel3.R.pos(j)); toucherRelief(rel3, x, y); })()',
     );
-    assert.match(await p.innerText('.volw'), /Vol \d+/);
-    await p.click('.volw');
+    assert.match(await p.innerText('#relf'), /Vol \d+[\s\S]*charge \d+/);
+    await p.click('#relf .relw');
     assert.ok(await p.evaluate('dialogue.open'));
-    await p.evaluate('dialogue.close(); blocTouche = ""');
+    await p.evaluate('dialogue.close(); jourTouche = ""');
   }
   await p.setViewportSize({ width: 320, height: 640 });
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
   await p.setViewportSize({ width: 390, height: 844 });
-  // Aucun objectif : pas de mission, l'écran invite à en ajouter un
+  // Aucun objectif : pas de relief, l'écran invite à en ajouter un
   await p.evaluate("config.goals = []; allerA('prepa')");
-  assert.equal(await p.locator('.cvol').count(), 0);
+  assert.equal(await p.locator('.crel').count(), 0);
   assert.match(await p.innerText('main'), /Ajoute une course/);
   await p.evaluate("allerA('jour')");
 });
