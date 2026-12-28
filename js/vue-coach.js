@@ -11,7 +11,7 @@ const ATTENTE_COACH =
   signature = '<svg class="kb" aria-hidden="true"><use href="#kz"/></svg>';
 function propositionHtml(p, i) {
   const off = coachOccupe ? 'disabled' : '';
-  return `<div class="prop ${p.etat}"><b>${{ attente: 'Je te propose', oui: '✓ Appliqué', non: 'Refusé' }[p.etat]}</b><ul>${p.txt.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>${p.etat === 'attente' ? `<div class="act"><button class="go" data-a="oui" data-x="${i}" ${off}>Appliquer</button><button data-a="non" data-x="${i}" ${off}>Refuser</button></div>` : ''}</div>`;
+  return `<div class="prop ${p.etat}"><b>${(p.k === 'fait' ? { attente: 'Je note ça ?', oui: 'Noté dans ton calendrier', non: 'Pas noté' } : { attente: 'Je te propose', oui: 'Appliqué', non: 'Refusé' })[p.etat]}</b><ul>${p.txt.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>${p.etat === 'attente' ? `<div class="act"><button class="go" data-a="oui" data-x="${i}" ${off}>${p.k === 'fait' ? 'Noter' : 'Appliquer'}</button><button data-a="non" data-x="${i}" ${off}>${p.k === 'fait' ? 'Non' : 'Refuser'}</button></div>` : ''}</div>`;
 }
 function vueCoach() {
   if (!sujet) return vueListeDiscussions();

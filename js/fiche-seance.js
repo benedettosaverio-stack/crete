@@ -109,9 +109,9 @@ function ouvrirFiche(id) {
           ? '<button class="go gros" data-a="fait">Marquer faite</button>'
           : '';
   const corps = `<div class="fs"><div class="tt" style="margin:0">${badgeSport(w)}<span class="et ${c}">${l}</span></div><h2 class="nn">${echapper(w.t)}</h2>${routine ? `<p class="mut">Routine : ${joursLisibles(routine).toLowerCase()}</p>` : ''}
-  ${f ? `<h3>Réalisé</h3>${cellules([[dureeLisible(f.m), 'durée'], w.act?.km && [km(w.act.km), 'distance'], w.act?.al && [echapper(w.act.al), 'allure'], w.act?.hr && [w.act.hr, 'FC moyenne'], w.act?.mx && [w.act.mx, 'FC max'], [Math.round(f.t), 'charge']])}<h3>Prévu</h3>` : ''}
+  ${f ? `<h3>Réalisé</h3>${cellules([[dureeLisible(f.m), 'durée'], kmFaits(w) && [km(kmFaits(w)), 'distance'], (w.act?.al || allureFaite(w.s, f.m, w.fait?.km)) && [echapper(w.act?.al || allureFaite(w.s, f.m, w.fait.km)), w.s === 'bike' ? 'vitesse' : 'allure'], (w.act?.hr || w.fait?.hr) && [w.act?.hr || w.fait.hr, 'FC moyenne'], w.act?.mx && [w.act.mx, 'FC max'], [Math.round(f.t), 'charge']])}${w.hp ? '' : '<h3>Prévu</h3>'}` : ''}
   ${C.length && !f ? `${w.e?.length > 1 && cle ? `<p class="mut coeur_">Le cœur de la séance : ${echapper(nomEtape(cle))}</p>` : ''}<div class="cib">${C.map(([n, v, u]) => `<div><span>${n}</span><b>${echapper(v)}</b><small>${u}</small></div>`).join('')}</div>` : ''}
-  ${w.s === 'repos' ? '' : cellules([[dureeLisible(minutesSeance(w)), 'durée'], k && ['≈ ' + km(k.toFixed(1)), 'distance'], [Math.round(chargePrevue(w)), 'charge']])}
+  ${w.s === 'repos' || (w.hp && f) ? '' : cellules([[dureeLisible(minutesSeance(w)), 'durée'], k && ['≈ ' + km(k.toFixed(1)), 'distance'], [Math.round(chargePrevue(w)), 'charge']])}
   ${w.e?.length > 1 ? `<h3>Déroulé</h3>${profilSeance(w, 84)}<div class="grp etapes">${listeEtapes(w)}</div>` : ''}
   ${w.x ? `<h3>${w.fait ? 'Tes séries' : 'Exercices'}</h3><div class="grp etapes">${listeExercices(w)}</div>` : ''}
   ${consignes(w.o)}

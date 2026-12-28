@@ -923,23 +923,23 @@ main {
   margin: 0 0 8px;
   font-weight: 600;
 }
-.oui {
+.kq .oui {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.oui button {
+.kq .oui button {
   min-height: 48px;
   border-radius: 14px;
   background: var(--bg);
   color: var(--ink);
   font-weight: 700;
 }
-.oui .on {
+.kq .oui .on {
   background: var(--btn);
   color: #fff;
 }
-.oui + p {
+.kq .oui + p {
   margin-top: 16px;
 }
 .cinq {

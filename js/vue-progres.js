@@ -63,7 +63,7 @@ function blocPrepa() {
     ici = Math.round(ecartJours(l0, lundi(T)) / 7),
     faites = L.filter(realise),
     minutes = (l) => l.reduce((a, w) => a + (realise(w)?.m || minutesSeance(w)), 0),
-    km = (l) => Math.round(l.reduce((a, w) => a + (w.act?.km || (w.s === 'run' ? kmEstimes(w) : 0)), 0)),
+    km = (l) => Math.round(l.reduce((a, w) => a + (kmFaits(w) || (w.s === 'run' ? kmEstimes(w) : 0)), 0)),
     kf = km(faites),
     kt = km(L),
     h = (m) => (m < 60 ? dureeLisible(m) : Math.round(m / 60) + ' h');

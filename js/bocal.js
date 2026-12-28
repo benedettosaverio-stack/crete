@@ -38,7 +38,7 @@ function victoiresAuto() {
     ['bike', 'Ta plus longue sortie vélo', 20],
     ['swim', 'Ta plus longue nage', 0.4],
   ]) {
-    const a = toutesActivites()
+    const a = [...toutesActivites(), ...faites.map((w) => ({ s: w.s, km: w.fait?.km || 0, d: w.d }))]
       .filter((x) => x.s === s && x.km >= min)
       .sort((x, y) => y.km - x.km)[0];
     if (a)

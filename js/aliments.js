@@ -99,7 +99,7 @@ function kcalSport(d) {
       const f = Math.min(min, minutesFooting(w));
       t +=
         kcalSeance('force', min - f) + (f ? kcalSeance('run', f, (f * EF_MUSCU * 0.6) / config.p.pace) : 0);
-    } else t += kcalSeance(w.s, min, w.act?.km || kmEstimes(w));
+    } else t += kcalSeance(w.s, min, kmFaits(w) || kmEstimes(w));
   }
   for (const a of j.a) if (!a.pris) t += kcalSeance(a.s, a.m, a.km);
   return Math.round(t);

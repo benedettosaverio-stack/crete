@@ -56,8 +56,8 @@ const resumeSeance = (w) => {
         Math.round(f.m) +
         ' min, charge ' +
         Math.round(f.t) +
-        (w.act?.hr ? ', FC moy ' + w.act.hr : '') +
-        (w.act?.km ? ', ' + w.act.km + ' km' : '') +
+        (w.act?.hr || w.fait?.hr ? ', FC moy ' + (w.act?.hr || w.fait.hr) : '') +
+        (kmFaits(w) ? ', ' + kmFaits(w) + ' km' : '') +
         (w.act?.al ? ', ' + w.act.al : '')
       : w.d < aujourdhui()
         ? ' → MANQUÉE'
@@ -608,12 +608,14 @@ async function envoyerAuCoach(txt) {
           R: [...(m.p?.R || []), ...Rt],
           L: [...(m.p?.L || []), ...L],
           txt: [...(m.p?.txt || []), ...txt],
+          k: '',
           etat: 'attente',
         };
         afficher();
         return "Proposition affichée sous ta réponse. Elle attend la validation de l'athlète.";
       },
     },
+    outilNoter(m),
   ];
   try {
     const c = await obtenirIA(),
@@ -641,7 +643,7 @@ async function envoyerAuCoach(txt) {
           .slice(0, 6)
           .map((s) => s.d + ' ' + s.ph + ' (' + s.t + ') ' + dureeLisible(s.h * 60))
           .join('\n') || 'aucune'
-      }\n\n${FORMAT}\n\n${contexteSujet(s)}SUJET DE CETTE DISCUSSION : ${SUJETS[s].ia} S'il change de sujet, réponds en une ou deux phrases et rappelle qu'une discussion ${s === 'entrainement' ? 'dédiée existe dans cet onglet' : '« Entraînement » existe pour le plan'}.\nDans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus. Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation.\n\nMESSAGE : ${h[0].content}`,
+      }\n\n${FORMAT}\n\n${contexteSujet(s)}SUJET DE CETTE DISCUSSION : ${SUJETS[s].ia} S'il change de sujet, réponds en une ou deux phrases et rappelle qu'une discussion ${s === 'entrainement' ? 'dédiée existe dans cet onglet' : '« Entraînement » existe pour le plan'}.\nDans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus. Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation. ${CONSIGNE_NOTER}\n\nMESSAGE : ${h[0].content}`,
     };
     const r = await c(h, {
       tools,

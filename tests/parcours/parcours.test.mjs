@@ -1018,6 +1018,76 @@ test('aucune barre de défilement, mais tout défile', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
+test('raconter une séance au coach la note, après une touche', async () => {
+  const T = await p.evaluate('aujourdhui()'),
+    notees = () => [...a.base].filter(([k, v]) => k.startsWith('w/') && v?.fait?.km === 8.2);
+  await p.evaluate(
+    `(() => { config.goals = []; seances = {}; activites = {}; discussions = {}; brouillons = {}; recalculer(); allerA('coach'); ACTIONS.disc('entrainement'); })()`,
+  );
+  await p.fill('#msg', "J'ai couru 45 min ce matin, 8,2 km, 148 de moyenne");
+  await p.click('#saisie .env');
+  await p.waitForSelector('[data-a=oui]');
+  assert.match(
+    await p.innerText('.prop'),
+    /Je note ça[\s\S]*45 min, 8,2 km, 5:29\/km, FC 148[\s\S]*Effort 4[\s\S]*Bonnes jambes/,
+  );
+  assert.equal(notees().length, 0, 'rien avant validation');
+  await p.click('[data-a=oui]');
+  await attendre(() => notees().length === 1, 'séance notée');
+  assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.prop.oui')).display"), 'block');
+  // Annuler retire la séance et rend la carte
+  await p.click('#bul button');
+  await attendre(() => notees().length === 0, 'annulée');
+  await p.click('[data-a=oui]');
+  await attendre(() => notees().length === 1, 'notée de nouveau');
+  const w = notees()[0][1];
+  assert.deepEqual([w.d, w.s, w.fait.m, w.fait.hr, w.rpe], [T, 'run', 45, 148, 4]);
+  await p.evaluate(`ouvrirFiche(${JSON.stringify(notees()[0][0].slice(2))})`);
+  assert.match(await p.innerText('dialog'), /Faite[\s\S]*5:29\/km/);
+  await p.evaluate('dialogue.close()');
+  const r = await p.evaluate(`(() => {
+    const T = aujourdhui(), H = ajouterJours(T, -1), o = {}, essai = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
+    // La même course une deuxième fois : refusée sans précision
+    o.double = essai(() => preparerNote({ sport: 'run', minutes: 45 }));
+    o.plus = preparerNote({ sport: 'run', minutes: 20, en_plus: true }).w.fait.m;
+    o.futur = essai(() => preparerNote({ sport: 'run', minutes: 20, date: ajouterJours(T, 2) }));
+    o.duree = essai(() => preparerNote({ sport: 'bike' }));
+    // Une muscu prévue hier est reconnue, ses séries remplies, les autres exercices gardés
+    seances.mu = { d: H, s: 'force', t: 'Push', mt: 'push', m: 60, e: [], x: normaliserExercices([{ e: 'bench', n: 3, lo: 5, hi: 8 }, { e: 'dips', n: 3, lo: 8, hi: 12 }]) };
+    recalculer();
+    const n = preparerNote({ sport: 'force', date: H, exercices: [{ exercice: 'Développé couché', series: [{ kg: 100, reps: 6 }, { kg: 100, reps: 5 }] }, { exercice: 'plank', series: [{ kg: 20, reps: 60 }] }] });
+    o.id = n.id; o.m = n.w.fait.m; o.x = n.w.x.map((x) => [x.e, x.f || null]);
+    o.inconnu = essai(() => preparerNote({ id: 'mu', exercices: [{ exercice: 'zzz', series: [{ reps: 5 }] }] }));
+    o.intact = !seances.mu.fait;
+    seances.mu = n.w; recalculer();
+    o.histo = historiqueExercices().bench.find((z) => z.id === 'mu').s.length;
+    ouvrirFiche('mu'); o.fiche = dialogue.innerText; dialogue.close();
+    return o;
+  })()`);
+  assert.match(r.double, /déjà enregistrée/);
+  assert.equal(r.plus, 20);
+  assert.match(r.futur, /futur/);
+  assert.match(r.duree, /Durée manquante/);
+  assert.equal(r.id, 'mu');
+  assert.equal(r.m, 60);
+  assert.deepEqual(r.x, [
+    [
+      'bench',
+      [
+        { k: 100, r: 6 },
+        { k: 100, r: 5 },
+      ],
+    ],
+    ['dips', null],
+    ['plank', [{ k: 0, r: 60 }]],
+  ]);
+  assert.match(r.inconnu, /Exercice inconnu/);
+  assert.ok(r.intact, 'rien ne change avant validation');
+  assert.equal(r.histo, 2, 'compte pour les prochaines charges');
+  assert.match(r.fiche, /100 × 6/);
+  await p.evaluate("discussions = {}; allerA('jour')");
+});
+
 test('discussions : une par sujet, séparées, ouvertes sur le dernier message', async () => {
   await p.evaluate("discussions = {}; allerA('coach')");
   assert.equal(await p.locator('[data-a=disc]').count(), 5);

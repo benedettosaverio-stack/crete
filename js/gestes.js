@@ -244,7 +244,9 @@ const ACTIONS = {
   dire: (x) => envoyerAuCoach(x),
   taire: () => arretCoach?.abort(),
   oui: (x) => {
-    const p = filDe(sujet)[x].p;
+    const fil = sujet,
+      p = filDe(fil)[x].p,
+      avant = p.L.map(([id]) => [id, seances[id] || null]);
     p.etat = 'oui';
     if (p.R?.length)
       majConfig((c) => {
@@ -253,8 +255,17 @@ const ACTIONS = {
     if (!p.L.length) {
       bulle('Routine ajoutée au calendrier');
       afficher();
-    } else appliquerSeances(p.L, 'Calendrier mis à jour');
-    enregistrerFil();
+    } else {
+      appliquerSeances(p.L);
+      // Annuler remet aussi la carte en attente
+      bulle(p.k === 'fait' ? 'Séance notée' : 'Calendrier mis à jour', () => {
+        if (!p.R?.length) p.etat = 'attente';
+        appliquerSeances(avant);
+        enregistrerFil(fil);
+      });
+    }
+    enregistrerFil(fil);
+    if (p.k === 'fait') feter(16);
   },
   non: (x) => {
     filDe(sujet)[x].p.etat = 'non';

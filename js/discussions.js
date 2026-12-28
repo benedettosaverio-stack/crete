@@ -7,6 +7,7 @@ const SUJETS = {
     d: 'Ton plan, tes séances, ta semaine',
     acc: 'Demande-moi un changement : rien ne bouge sans ton accord.',
     idees: [
+      ['coche', "J'ai fait une séance, je te raconte"],
       ['calme', 'Adapte ma semaine, je suis fatigué'],
       ['calendrier', "Je ne peux pas m'entraîner demain"],
       ['forme', 'Analyse mes 4 dernières semaines'],

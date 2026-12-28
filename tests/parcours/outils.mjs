@@ -159,7 +159,28 @@ export async function ouvrirAppli() {
         .map((delta) => 'data: ' + JSON.stringify({ choices: [{ delta, finish_reason: null }] }) + '\n\n')
         .join('') + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
     let body;
-    if (d.tools && der.role === 'user')
+    if (d.tools && der.role === 'user' && /J'ai couru/.test(der.content))
+      body = flux({
+        tool_calls: [
+          {
+            index: 0,
+            id: 'n',
+            function: {
+              name: 'noter_seance_faite',
+              arguments: JSON.stringify({
+                sport: 'run',
+                titre: 'Footing',
+                minutes: 45,
+                km: 8.2,
+                fc_moyenne: 148,
+                effort: 4,
+                ressenti: 'Bonnes jambes',
+              }),
+            },
+          },
+        ],
+      });
+    else if (d.tools && der.role === 'user')
       body = flux({
         tool_calls: [
           {

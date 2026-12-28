@@ -206,6 +206,7 @@ function parJour() {
   return (cacheJours = J);
 }
 const journee = (d) => parJour()[d] || { w: [], a: [] };
+const kmFaits = (w) => w.act?.km || w.fait?.km || 0;
 const realise = (w) =>
   w.act
     ? { m: w.act.m, t: chargeActivite(w.act) }
@@ -219,6 +220,7 @@ function etatSeance(w) {
   if (w.s === 'repos') return ['pr', 'Repos'];
   const f = realise(w);
   if (!f) return w.d < aujourdhui() ? ['ko', 'Manquée'] : ['pr', 'Prévue'];
+  if (w.hp) return ['ok', 'Faite'];
   const r = f.m / Math.max(1, minutesSeance(w));
   return r >= 0.8 && r <= 1.2
     ? ['ok', 'Conforme']
