@@ -1437,6 +1437,8 @@ test('poids : se peser, tendance, poids visé, annuler', async () => {
 });
 
 test('progrès : la semaine, la prépa et les charges, sans zéros ni promesses', async () => {
+  // Une écriture encore en route remettrait le carnet par-dessus les séances du test
+  await p.waitForFunction(() => !attente);
   const garde = await p.evaluate('structuredClone([seances, config])');
   await p.evaluate(`(() => {
     const T = aujourdhui();
