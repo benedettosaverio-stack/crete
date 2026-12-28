@@ -1078,6 +1078,115 @@ main {
   padding: 10px 0;
   line-height: 1.35;
 }
+/* ton double : toujours sur fond de nuit */
+.cdbl {
+  color-scheme: dark;
+  max-width: 640px;
+  margin-bottom: 34px;
+  padding: 20px 0 8px;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 46% at 50% 74%, #6d2bd64d, transparent 72%),
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 50% 0 / 34px 100%,
+    linear-gradient(#1d0f3d, #0d0520);
+  color: #f6effc;
+}
+.cdbl h2 {
+  padding: 0 20px;
+}
+.dbl {
+  position: relative;
+  height: min(118vw, 520px);
+}
+.dbl canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.dbl svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dbl svg path {
+  fill: none;
+  stroke: #ffffffa6;
+  stroke-width: 1.3;
+}
+.dbl svg circle {
+  fill: #fff;
+}
+.dbl > :is(svg, .etq) {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.dbl.pret > :is(svg, .etq) {
+  opacity: 1;
+}
+.etq button {
+  position: absolute;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f6effc;
+  text-align: left;
+  line-height: 1.25;
+}
+.etq .g {
+  left: 16px;
+}
+.etq .d {
+  right: 16px;
+  text-align: right;
+}
+.etq :is(b, span) {
+  display: block;
+}
+.etq b {
+  font: 700 14px/1.3 var(--titre);
+}
+.etq span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffb98a;
+}
+.dblf {
+  min-height: 92px;
+  padding: 4px 20px 14px;
+}
+.dblf h3 {
+  margin: 0;
+  font: 700 22px/1.25 var(--titre);
+}
+.dblf p {
+  margin: 2px 0 8px;
+  color: #cbbbe6;
+}
+.dblf div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid #ffffff1f;
+}
+.dblf span {
+  flex: none;
+  color: #cbbbe6;
+}
+.dblf b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 /* discussions */
 .pav {
   flex: none;

@@ -1088,6 +1088,48 @@ test('raconter une séance au coach la note, après une touche', async () => {
   await p.evaluate("discussions = {}; allerA('jour')");
 });
 
+test('ton double : les zones suivent les séances faites, et se touchent', async () => {
+  const Z = await p.evaluate(`(() => {
+    const T = aujourdhui(), A = (j) => ajouterJours(T, -j), F = (e, k, r, n) => ({ e, n, lo: 6, hi: 8, rir: 2, rs: 90, c: 1, f: [...Array(n)].map(() => ({ k, r })) });
+    activites = {};
+    seances = {
+      a: { d: A(1), s: 'force', t: 'Push', m: 55, e: [], x: [F('bench', 100, 6, 4), { ...F('dead', 180, 3, 3), f: undefined }], fait: { m: 55, t: 30 } },
+      b: { d: A(8), s: 'force', t: 'Pull', m: 55, e: [], x: [F('row', 80, 8, 4)], fait: { m: 55, t: 30 } },
+      c: { d: A(2), s: 'force', t: 'Jambes', m: 55, e: [], x: [F('squat', 100, 6, 4)] },
+    };
+    recalculer();
+    return etatCorps();
+  })()`);
+  assert.equal(Z.pec.series, 4);
+  assert.equal(Z.pec.der.j, 1);
+  assert.ok(Z.pec.h > Z.dos.h, 'le plus récent est le plus allumé');
+  assert.equal(Z.ischio.der, null, 'un exercice prévu mais non fait ne compte pas');
+  assert.equal(Z.quad.der, null, 'une séance non faite ne compte pas');
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.evaluate("zoneChoisie = ''; allerA('forme')");
+    // Un navigateur sans WebGL n'affiche pas la section, sans erreur
+    if (!(await p.evaluate('!!double_'))) {
+      assert.equal(await p.locator('.cdbl').count(), 0);
+      continue;
+    }
+    await p.waitForSelector('.dbl.pret');
+    await p.evaluate('double_.tour = 0; double_.v = 0; double_.ang = 0; animerDouble()');
+    await p.waitForTimeout(200);
+    const b = await p.locator('.dbl canvas').boundingBox(),
+      [x, y] = await p.evaluate('projeter(double_, ANCRES.pec)');
+    await p.mouse.click(b.x + x, b.y + y);
+    assert.equal(await p.evaluate('zoneChoisie'), 'pec');
+    assert.match(await p.innerText('#dblf'), /Pectoraux[\s\S]*4 séries[\s\S]*Push, hier[\s\S]*100.kg/);
+    // L'affichage peut être refait : la même scène revient, sans rejouer l'arrivée
+    await p.evaluate('window.C = double_.cv; afficher()');
+    assert.ok(await p.evaluate("document.querySelector('.dbl canvas') === C && double_.scan >= 200"));
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate("zoneChoisie = ''; allerA('jour')");
+});
+
 test('discussions : une par sujet, séparées, ouvertes sur le dernier message', async () => {
   await p.evaluate("discussions = {}; allerA('coach')");
   assert.equal(await p.locator('[data-a=disc]').count(), 5);
