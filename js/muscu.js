@@ -555,6 +555,8 @@ function fermerSeance() {
   verrouEcran?.release?.().catch(() => {});
   verrouEcran = null;
   ecranSeance().hidden = true;
+  ecranSeance().classList.remove('ck');
+  etapeCockpit = '';
   document.body.style.overflow = '';
   afficher();
 }
@@ -581,6 +583,7 @@ function rafraichirHorloge() {
   if (!live) return;
   const t = $('l-t');
   if (t) t.textContent = minuteSeconde((Date.now() - live.deb) / 1000);
+  if (enCockpit()) return horlogeCockpit();
   const r = live.repos,
     b = $('l-r');
   if (!r || !b) return;
@@ -645,11 +648,12 @@ const carteFooting = (L, k) => {
     : '';
 };
 function dessinerSeance() {
+  if (enCockpit()) return dessinerCockpit();
   const L = live,
     fa = L.x.reduce((a, x) => a + x.v.filter((s) => s.ok).length, 0),
     to = L.x.reduce((a, x) => a + x.v.length, 0),
     y = ecranSeance().scrollTop;
-  ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">${signe('gauche')}</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa} / ${to} séries</span></div><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
+  ecranSeance().innerHTML = `<div class="lh"><div class="in"><button class="x" data-a="lquit" aria-label="Mettre en pause et fermer">${signe('gauche')}</button><div><b>${echapper(seances[L.id].t)}</b><span><i id="l-t"></i> · ${fa}\u00a0/\u00a0${to}</span></div><button class="ecr" data-a="ckretour" aria-label="Revenir au cockpit">${icone('cadran')}</button><button class="go" data-a="lfin">Terminer</button></div><div class="pro"><i style="width:${to ? (fa / to) * 100 : 0}%"></i></div></div>
  <div class="in lb">${carteFooting(L, 0)}<div data-tri="seance">${L.x
    .map((x, i) => {
      const E = EXERCICES[x.e],
@@ -742,6 +746,8 @@ function terminerSeance() {
   recalculer();
   ecrire([['w/' + id, w]]).catch(() => {});
   live.repos = null;
+  live.vue = 'liste';
+  ecranSeance().classList.remove('ck');
   clearInterval(horloge);
   ecranSeance().innerHTML = `<div class="in lfi"><h1>${R.length ? (R.length > 1 ? R.length + ' records battus' : 'Record battu') : 'Séance terminée'}</h1><div class="trio"><div><div class="big">${m}</div><span>minutes</span></div><div><div class="big">${n}</div><span>séries</span></div>${ton ? `<div><div class="big">${kilos(Math.round(ton / 100) / 10)}</div><span>tonnes soulevées</span></div>` : ''}</div>
  ${R.map((r) => `<div class="rec">${`<svg viewBox="0 0 60 44" aria-hidden="true">${colonne(4, 42, 13, 12, 6, 12, 36)}${colonne(20, 42, 13, 22, 6, 12, 36)}${colonne(36, 42, 13, 34, 6, 12, 36)}</svg>`}<div><b>${r.n}</b><span>${kilos(r.k)} kg × ${r.r}, soit un maxi estimé à ${kilos(Math.round(r.b * 2) / 2)} kg (avant : ${kilos(Math.round(r.a * 2) / 2)})</span></div></div>`).join('')}
@@ -917,10 +923,11 @@ Object.assign(ACTIONS, {
       X = live.x[i],
       s = X.v[j];
     if (!s.ok && s.k == null && !EXERCICES[X.e].u) {
-      $('l' + i + '-' + j + 'k').focus();
+      $('l' + i + '-' + j + 'k')?.focus();
       return;
     }
     s.ok = s.ok ? 0 : 1;
+    live.derniere = s.ok ? { i, j } : null;
     sauverSeance(1);
     if (s.ok) {
       const reste = live.x.some((q) => q.v.some((z) => !z.ok));
@@ -946,10 +953,12 @@ Object.assign(ACTIONS, {
       live.repos.fin += x * 1000;
       live.repos.d = Math.max(5, live.repos.d + +x);
       live.repos.fini = 0;
+      if (enCockpit()) return rafraichirHorloge();
       $('l-r').classList.remove('z');
       rafraichirHorloge();
     } else {
       live.repos = null;
+      if (enCockpit()) return dessinerSeance();
       $('l-r').hidden = true;
     }
   },

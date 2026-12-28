@@ -80,6 +80,7 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
     `(() => { const d = aujourdhui(), id = nouvelId(); return appliquerSeances([[id, { ...construireMuscu('push', d, 50), d, id }]]), ouvrirFiche(id); })()`,
   );
   await p.click('[data-a=lgo]');
+  await p.click('[data-a=ckliste]');
   await p.fill('#l0-0k', '60');
   await p.press('#l0-0k', 'Tab');
   await p.click('[data-a=lok] >> nth=0');
@@ -87,6 +88,7 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
   await p.reload();
   await p.click('nav [data-x=jour]');
   await p.click('[data-a=lgo]');
+  await p.click('[data-a=ckliste]');
   assert.equal(await p.locator('.ls.ok').count(), 1);
   await p.click('[data-a=lfin]');
   await p.click('[data-a=lferme]');
@@ -146,6 +148,7 @@ test('la muscu se remplit pour la durée choisie', async () => {
   await p.evaluate(`ouvrirFiche('${id}')`);
   assert.equal(await p.locator('dialog .ep', { hasText: 'Footing facile' }).count(), 2);
   await p.click('[data-a=lgo]');
+  await p.click('[data-a=ckliste]');
   await p.click('[data-a=lef][data-x="0"]');
   assert.equal(await p.locator('.lef.f').count(), 1);
   await attendre(() => a.base.get('w/' + id).efv?.[0] === 1, 'footing coché');
@@ -250,6 +253,7 @@ test('réordonner pendant la séance : les séries validées suivent leur exerci
   await p.evaluate(
     `(() => { const d = aujourdhui(), id = 'tri1'; appliquerSeances([[id, { ...construireMuscu('pull', d, 50), d }]]); demarrerSeance(id); })()`,
   );
+  await p.click('[data-a=ckliste]');
   await p.fill('#l0-0k', '50');
   await p.press('#l0-0k', 'Tab');
   await p.click('[data-a=lok] >> nth=0');
@@ -1173,6 +1177,74 @@ test('mission : un bloc par séance, la fusée avance avec les séances faites',
   await p.evaluate("config.goals = []; allerA('prepa')");
   assert.equal(await p.locator('.cvol').count(), 0);
   assert.match(await p.innerText('main'), /Ajoute une course/);
+  await p.evaluate("allerA('jour')");
+});
+
+test('cockpit : une série à la fois, repos en anneau, correction, gainage tenu', async () => {
+  await p.evaluate(`(() => {
+    const T = aujourdhui(), X = (e, n, k) => ({ e, n, lo: 5, hi: 8, rir: 2, rs: 90, c: 1, ...(k ? { f: [{ k, r: 6 }] } : {}) });
+    seances = {
+      av1: { d: ajouterJours(T, -9), s: 'force', t: 'Push', m: 50, e: [], x: [X('bench', 1, 90)], fait: { m: 50, t: 30 } },
+      av2: { d: ajouterJours(T, -4), s: 'force', t: 'Push', m: 50, e: [], x: [X('bench', 1, 95)], fait: { m: 50, t: 30 } },
+      ck: { d: T, s: 'force', t: 'Push', m: 50, e: [], ef: 10, x: [X('bench', 2), { ...X('plank', 1), lo: 30, hi: 45 }] },
+    };
+    appliquerSeances(Object.entries(seances)); demarrerSeance('ck');
+  })()`);
+  const ecran = () => p.innerText('#live');
+  assert.match(await ecran(), /Footing facile/);
+  await p.click('[data-a=ckfoot][data-x="0"]');
+  assert.match(await ecran(), /Développé couché\s+Série 1 sur 2/);
+  await p.fill('#l0-0k', '110');
+  await p.press('#l0-0k', 'Tab');
+  assert.match(await ecran(), /Record en vue/);
+  await p.fill('#l0-0k', '107,5');
+  await p.press('#l0-0k', 'Tab');
+  await p.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await p.evaluate("$('l0-0k').scrollWidth <= $('l0-0k').clientWidth"), 'charge à virgule entière');
+  await p.fill('#l0-0k', '110');
+  await p.press('#l0-0k', 'Tab');
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height });
+    assert.ok(
+      await p.evaluate(
+        "$('live').scrollHeight <= $('live').clientHeight + 1 && $('live').scrollWidth <= innerWidth",
+      ),
+      `tient en ${width}`,
+    );
+  }
+  await p.click('.ckp [data-a=lok]');
+  await attendre(() => a.base.get('w/ck')?.x[0].f?.[0]?.k === 110, 'série enregistrée');
+  assert.match(await ecran(), /Repos[\s\S]*Ensuite, série 2 sur 2/);
+  assert.ok((await p.locator('.ann .on').count()) > 50);
+  // Une rep de moins que prévu : on corrige pendant le repos
+  await p.click('[data-a=ckcorr]');
+  assert.match(await ecran(), /Série 1 sur 2/);
+  await p.click('.ckr.r [aria-label=Moins]');
+  await p.click('.ckp [data-a=lok]');
+  await attendre(() => a.base.get('w/ck')?.x[0].f?.[0]?.r === 7, 'correction enregistrée');
+  // Les trois dernières secondes, puis on repart tout seul
+  await p.evaluate('live.repos.fin = Date.now() + 2600');
+  await p.waitForSelector('.cka.trois');
+  await p.waitForFunction(() => !live.repos);
+  assert.match(await ecran(), /Série 2 sur 2/);
+  await p.click('.ckp [data-a=lok]');
+  await p.click('.ckb [data-x="0"]');
+  assert.match(await ecran(), /Gainage[\s\S]*Démarrer 45/);
+  await p.click('[data-a=cktenir]');
+  await p.evaluate('live.tenir.deb -= 20000');
+  await p.click('[data-a=cklache]');
+  await attendre(() => [20, 21].includes(a.base.get('w/ck')?.x[1].f?.[0]?.r), 'temps tenu noté');
+  assert.match(await ecran(), /Toutes tes séries sont faites/);
+  // La liste reste accessible, et l'on revient au cockpit
+  await p.click('[data-a=ckliste]');
+  assert.equal((await p.locator('#live .lx').count()) >= 2, true);
+  await p.click('[data-a=ckretour]');
+  await p.click('.ckp [data-a=lfin]');
+  assert.match(await ecran(), /Record battu/);
+  await p.click('[data-a=lferme]');
   await p.evaluate("allerA('jour')");
 });
 
