@@ -3290,36 +3290,6 @@ label[hidden] {
 .lr.z b {
   font-size: 17px;
 }
-.lfi {
-  max-width: 640px;
-  padding-top: calc(34px + var(--haut));
-}
-.lfi h1 {
-  font-size: clamp(28px, 8vw, 40px);
-}
-.rec {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 14px;
-  margin-top: 12px;
-}
-.rec svg {
-  width: 62px;
-  height: 46px;
-  flex: none;
-}
-.rec b {
-  display: block;
-  font: 700 15px var(--titre);
-  letter-spacing: -0.035em;
-}
-.rec span {
-  font-size: 14px;
-  color: var(--mut);
-}
 .gfo {
   display: block;
   width: 100%;

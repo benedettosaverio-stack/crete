@@ -91,7 +91,7 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
   await p.click('[data-a=ckliste]');
   assert.equal(await p.locator('.ls.ok').count(), 1);
   await p.click('[data-a=lfin]');
-  await p.click('[data-a=lferme]');
+  await p.click('#rap .rph [data-a=rpferme]');
 });
 
 test('créer une séance au doigt : sport, jour, durée, modèle, étape', async () => {
@@ -302,14 +302,103 @@ test('aucune page ne déborde, même sur un petit téléphone', async () => {
   await p.setViewportSize({ width: 390, height: 844 });
 });
 
-test('marquer une séance faite lance la fête, qui disparaît ensuite', async () => {
-  await p.evaluate(
-    `(() => { const d = aujourdhui(), id = nouvelId(); appliquerSeances([[id, { d, s: 'run', t: 'Footing', m: 30, e: [], o: '' }]]); ouvrirFiche(id); })()`,
-  );
+test('rapport de mission : relevé, mesures corrigées, records, fusée, puis tout se referme', async () => {
+  const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    majConfig((c) => { c.goals = [{ id: 'gg', n: 'Trail des crêtes', d: ajouterJours(T, 40), k: 'trail', pr: 'A', o: '', max: '', cr: ajouterJours(T, -20) }]; });
+    appliquerSeances([...Object.keys(seances).map((id) => [id, null]),
+      ['r0', { d: ajouterJours(T, -7), s: 'run', t: 'Footing', m: 30, e: [], o: '', fait: { m: 30, t: 25, km: 5 } }],
+      ['r1', { d: T, s: 'run', t: 'Footing', m: 30, o: '', e: [{ n: 'Facile', m: 30, r: 1, p: 72, rm: 0, rp: 0 }] }]]);
+    ouvrirFiche('r1');
+  })()`);
   await p.click('[data-a=fait]');
-  assert.equal(await p.locator('.fete').count(), 1);
-  await attendre(async () => !(await p.locator('.fete').count()), 'blocs retirés');
-  await p.click('#dlg [data-a=fermer]');
+  const ecran = () => p.innerText('#rap');
+  assert.match(await ecran(), /30 min[\s\S]*Prévu 30 min\s+Tenu/);
+  assert.equal(await p.locator('#rap .ann rect').count(), 60);
+  // Vraie distance : l'allure apparaît, et c'est un record
+  await p.fill('#rp-km', '6,2');
+  await p.press('#rp-km', 'Tab');
+  await attendre(() => a.base.get('w/r1')?.fait?.km === 6.2, 'distance enregistrée');
+  assert.match(await ecran(), /Record battu[\s\S]*4:50\/km[\s\S]*Ta plus longue course\s+6,2 km/);
+  await p.fill('#rp-hr', '999');
+  await p.press('#rp-hr', 'Tab');
+  assert.equal(await p.inputValue('#rp-hr'), '');
+  await p.click('[data-a=rpnote][data-x="7"]');
+  await attendre(() => a.base.get('w/r1')?.rpe === 7, 'effort enregistré');
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height });
+    assert.ok(await p.evaluate("$('rap').scrollWidth <= innerWidth"), `tient en ${width}`);
+    assert.ok(await p.locator('.rpp .go').isVisible());
+  }
+  await p.click('[data-a=rpsuite]');
+  assert.match(await ecran(), /2 séances dans les jambes[\s\S]*avant Trail des crêtes, J-40/);
+  await p.click('.rpp [data-a=rpferme]');
+  assert.equal(await p.evaluate("$('rap').open || !!rapport"), false);
+  // On le revoit depuis la fiche ; sans objectif, il reste entier et sans fusée
+  await p.evaluate("majConfig((c) => { c.goals = []; }); ouvrirFiche('r1')");
+  await p.click('[data-a=rapport]');
+  assert.match(await ecran(), /cette semaine|Semaine complète/);
+  assert.equal(await p.locator('[data-a=rpsuite]').count(), 0);
+  await p.click('.rpp [data-a=rpferme]');
+  await p.evaluate(([L, c]) => {
+    appliquerSeances(Object.keys(seances).map((id) => [id, null]));
+    appliquerSeances(L);
+    majConfig((x) => Object.assign(x, c));
+  }, garde);
+});
+
+test('changer de prépa : l’ancienne part avec ses séances, la nouvelle mission repart de zéro', async () => {
+  const garde = await p.evaluate('[Object.entries(seances), structuredClone(config)]');
+  await p.evaluate(`(() => {
+    const T = aujourdhui(), S = (d, x) => ({ d: ajouterJours(T, d), s: 'run', t: 'Footing', m: 40, e: [], o: '', ...x });
+    majConfig((c) => { c.goals = [{ id: 'vieux', n: 'Vieux semi', d: ajouterJours(T, 60), k: 'semi', pr: 'A', o: '', max: '' }]; });
+    appliquerSeances([...Object.keys(seances).map((id) => [id, null]),
+      ['f1', S(-3, { fait: { m: 40, t: 30 } })], ['v1', S(2)], ['v2', S(30)], ['v3', S(80)]]);
+    ouvrirObjectif('vieux');
+  })()`);
+  assert.equal(await p.evaluate('etatMission().faites'), 1);
+  await p.click('[data-a=butsup]');
+  assert.match(await p.innerText('dialog[open]'), /2 séances/);
+  await p.click('[data-a=butsup2][data-x="1"]');
+  assert.deepEqual(await p.evaluate('Object.keys(seances).sort()'), ['f1', 'v3']);
+  await p.click('#bul button');
+  assert.equal(await p.evaluate('Object.keys(seances).length + config.goals.length'), 5);
+  await p.evaluate("ouvrirObjectif('vieux')");
+  await p.click('[data-a=butsup]');
+  await p.click('[data-a=butsup2][data-x="1"]');
+  // Toutes les sortes d'objectif donnent une mission, avec ou sans course
+  for (const k of ['marathon', '70.3', 'hyrox', 'velo', 'force', 'forme', 'autre']) {
+    await p.evaluate((k) => {
+      ouvrirObjectif();
+      objectif.g.k = k;
+      objectif.g.n = 'Cap ' + k;
+      ACTIONS.obgarder();
+      allerA('prepa');
+    }, k);
+    const M = await p.evaluate(
+      '(({ faites, total, but, etages }) => ({ faites, total, n: but.n, e: etages.some(Boolean) }))(etatMission())',
+    );
+    assert.equal(M.faites, 0, k);
+    assert.ok(M.total > 5 && M.e, k);
+    assert.equal(M.n, 'Cap ' + k);
+    assert.match(
+      await p.innerText('main'),
+      new RegExp('Cap ' + k + '[\\s\\S]*(Ta prépa reste|Encore .+) à écrire'),
+    );
+    await p.evaluate('ouvrirObjectif(config.goals[0].id)');
+    await p.click('[data-a=butsup]');
+    if (await p.locator('[data-a=butsup2]').count()) await p.click('[data-a=butsup2][data-x=""]');
+  }
+  await p.evaluate(([L, c]) => {
+    appliquerSeances(Object.keys(seances).map((id) => [id, null]));
+    appliquerSeances(L);
+    majConfig((x) => Object.assign(x, c));
+    allerA('jour');
+  }, garde);
 });
 
 test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
@@ -685,6 +774,7 @@ test('objectif : créer, viser un temps, modifier, supprimer', async () => {
   assert.equal(await p.evaluate('config.goals[1].n'), 'HYROX');
   await p.evaluate('ouvrirObjectif(config.goals[1].id)');
   await p.click('[data-a=butsup]');
+  if (await p.locator('[data-a=butsup2]').count()) await p.click('[data-a=butsup2][data-x=""]');
   assert.equal(await p.evaluate('config.goals.length'), 1);
   assert.deepEqual(
     await p.evaluate(
@@ -1039,12 +1129,15 @@ test('raconter une séance au coach la note, après une touche', async () => {
   assert.equal(notees().length, 0, 'rien avant validation');
   await p.click('[data-a=oui]');
   await attendre(() => notees().length === 1, 'séance notée');
+  // Son rapport s'ouvre ; l'annulation est proposée une fois refermé
+  await p.click('#rap .rph [data-a=rpferme]');
   assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.prop.oui')).display"), 'block');
   // Annuler retire la séance et rend la carte
   await p.click('#bul button');
   await attendre(() => notees().length === 0, 'annulée');
   await p.click('[data-a=oui]');
   await attendre(() => notees().length === 1, 'notée de nouveau');
+  await p.click('#rap .rph [data-a=rpferme]');
   const w = notees()[0][1];
   assert.deepEqual([w.d, w.s, w.fait.m, w.fait.hr, w.rpe], [T, 'run', 45, 148, 4]);
   await p.evaluate(`ouvrirFiche(${JSON.stringify(notees()[0][0].slice(2))})`);
@@ -1244,8 +1337,8 @@ test('cockpit : une série à la fois, repos en anneau, correction, gainage tenu
   assert.equal((await p.locator('#live .lx').count()) >= 2, true);
   await p.click('[data-a=ckretour]');
   await p.click('.ckp [data-a=lfin]');
-  assert.match(await ecran(), /Record battu/);
-  await p.click('[data-a=lferme]');
+  assert.match(await p.innerText('#rap'), /Record battu/);
+  await p.click('#rap .rph [data-a=rpferme]');
   await p.evaluate("allerA('jour')");
 });
 

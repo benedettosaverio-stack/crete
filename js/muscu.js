@@ -710,30 +710,7 @@ function terminerSeance() {
     return;
   }
   clearTimeout(minuteurSauvegarde);
-  const R = [];
-  for (const x of f) {
-    const E = EXERCICES[x.e],
-      s = x.f.filter((s) => s && s.r),
-      b = Math.max(0, ...s.map((s) => maxiEstime(s.k, s.r))),
-      a = meilleurMaxi(x.e, id);
-    if (E.u || !b || !a || b <= a * 1.002) continue;
-    const t = s.find((s) => maxiEstime(s.k, s.r) === b);
-    R.push({ n: E.n, k: t.k, r: t.r, b, a });
-  }
-  const ton = f.reduce(
-      (a, x) =>
-        a +
-        x.f.reduce(
-          (q, s) =>
-            q +
-            (s
-              ? s.k * s.r * (EXERCICES[x.e].mt === 'h' && !/goblet|dbrow|pullover|^ext/.test(x.e) ? 2 : 1)
-              : 0),
-          0,
-        ),
-      0,
-    ),
-    m = borner(Math.round((Date.now() - live.deb) / 60000), 5, 240),
+  const m = borner(Math.round((Date.now() - live.deb) / 60000), 5, 240),
     footing = (+seances[id].ef || 0) * (seances[id].efv || []).filter(Boolean).length,
     w = {
       ...seances[id],
@@ -745,15 +722,8 @@ function terminerSeance() {
   seances[id] = w;
   recalculer();
   ecrire([['w/' + id, w]]).catch(() => {});
-  live.repos = null;
-  live.vue = 'liste';
-  ecranSeance().classList.remove('ck');
-  clearInterval(horloge);
-  ecranSeance().innerHTML = `<div class="in lfi"><h1>${R.length ? (R.length > 1 ? R.length + ' records battus' : 'Record battu') : 'Séance terminée'}</h1><div class="trio"><div><div class="big">${m}</div><span>minutes</span></div><div><div class="big">${n}</div><span>séries</span></div>${ton ? `<div><div class="big">${kilos(Math.round(ton / 100) / 10)}</div><span>tonnes soulevées</span></div>` : ''}</div>
- ${R.map((r) => `<div class="rec">${`<svg viewBox="0 0 60 44" aria-hidden="true">${colonne(4, 42, 13, 12, 6, 12, 36)}${colonne(20, 42, 13, 22, 6, 12, 36)}${colonne(36, 42, 13, 34, 6, 12, 36)}</svg>`}<div><b>${r.n}</b><span>${kilos(r.k)} kg × ${r.r}, soit un maxi estimé à ${kilos(Math.round(r.b * 2) / 2)} kg (avant : ${kilos(Math.round(r.a * 2) / 2)})</span></div></div>`).join('')}
- <h2 style="margin:26px 0 10px">C'était dur ?</h2><p class="sm mut" style="margin-bottom:8px">De 1 facile à 10 maximal</p><div class="rpe">${[...Array(10)].map((_, i) => `<button data-a="lrpe" data-x="${i + 1}">${i + 1}</button>`).join('')}</div><div class="act" style="margin-top:24px"><button class="go gros" data-a="lferme">Terminé</button></div></div>`;
-  ecranSeance().scrollTop = 0;
-  animerFin(R.length);
+  fermerSeance();
+  ouvrirRapport(id);
 }
 
 /* --- affichages dans l'appli --- */
@@ -885,18 +855,12 @@ Object.assign(ACTIONS, {
     if (n) bulle("Séance en pause, elle t'attend dans Aujourd'hui");
   },
   lfin: () => terminerSeance(),
-  lferme: () => fermerSeance(),
   lef: (k) => {
     const v = [...(seances[live.id].efv || [0, 0])];
     v[k] = v[k] ? 0 : 1;
     seances[live.id] = { ...seances[live.id], efv: v };
     ecrire([['w/' + live.id, seances[live.id]]]).catch(() => {});
     dessinerSeance();
-  },
-  lrpe: (x, b) => {
-    seances[live.id] = { ...seances[live.id], rpe: +x };
-    ecrire([['w/' + live.id, seances[live.id]]]).catch(() => {});
-    b.parentElement.querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b));
   },
   louv: (x) => {
     live.ouv = live.ouv === +x ? -1 : +x;

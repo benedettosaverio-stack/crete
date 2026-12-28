@@ -42,6 +42,20 @@ const kmObjectif = (g) =>
   (g.k === '10k' && +(/\b(5|10)\s?km/i.exec(g.n) || [])[1]) ||
   0;
 
+// Séances à venir jusqu'à cet objectif, hors routines ; l'objectif principal d'avant garde les siennes
+function seancesDeLaPrepa(g) {
+  const T = aujourdhui(),
+    debut = config.goals
+      .filter((x) => x.id !== g.id && x.pr === 'A' && x.d >= T && x.d < g.d)
+      .reduce((m, x) => (x.d > m ? x.d : m), '');
+  // Une petite course n'emporte pas la prépa de l'objectif principal
+  return g.pr !== 'A'
+    ? []
+    : Object.keys(seances).filter((id) => {
+        const w = seances[id];
+        return w.d >= T && w.d > debut && w.d <= g.d && !w.rt && !w.fait && !w.deb;
+      });
+}
 let objectif = null; // { g, mode: finir | temps | texte, t: secondes }
 
 function ouvrirObjectif(id) {
@@ -166,6 +180,8 @@ Object.assign(ACTIONS, {
               ? g.o.trim()
               : '',
         max: +g.max || '',
+        // Le jour où la prépa commence : la mission compte à partir de là
+        ...(objectifEdite ? {} : { cr: aujourdhui() }),
       };
     if (g.k === 'autre') but.sn = nettoyerNom(g.sn);
     else delete but.sn;

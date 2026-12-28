@@ -112,17 +112,6 @@ function animerSerie(i, j, finie) {
   if (live?.repos) anime($('l-r'), [{ transform: 'translateY(90px)' }, {}], 340);
 }
 
-function animerFin(records) {
-  const z = document.querySelector('#live .lfi');
-  if (!z) return;
-  [...z.children].forEach((e, i) =>
-    anime(e, [{ opacity: 0, transform: 'translateY(16px)' }, {}], 340, i * 70),
-  );
-  z.querySelectorAll('.trio .big').forEach((e) => compter(e, 150));
-  z.querySelectorAll('.rec svg').forEach((s, i) => pousser(s, 380 + i * 140));
-  feter(records ? 46 : 22);
-}
-
 // Des blocs Kaizen jaillissent puis retombent
 function feter(n) {
   if (mouvementReduit.matches) return;

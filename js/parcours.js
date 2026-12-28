@@ -619,6 +619,7 @@ function profilDepuis() {
             ? nomObjectif({ k: reponses.k, sn: nettoyerNom(reponses.sn) })
             : 'Cap de ' + reponses.sem + ' semaines'),
         d,
+        cr: aujourdhui(),
         k: reponses.k,
         ...(reponses.k === 'autre' ? { sn: nettoyerNom(reponses.sn) } : {}),
         pr: 'A',

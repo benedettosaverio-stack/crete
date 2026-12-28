@@ -19,6 +19,19 @@ function allureFaite(s, m, km) {
         ? nombreLisible(Math.round((km / m) * 600) / 10) + ' km/h'
         : '';
 }
+// La charge suit la FC si elle est connue, sinon la durée réelle
+function chargeFaite(w, m, hr) {
+  const prevu = w.hp ? 0 : minutesSeance(w);
+  return Math.round(
+    hr && w.s !== 'force'
+      ? chargeActivite({ s: w.s, sn: w.sn, m, hr })
+      : prevu
+        ? (chargePrevue(w) * m) / prevu
+        : w.s === 'force'
+          ? chargeMuscu(m, 0)
+          : m * coefSport(w),
+  );
+}
 const nombre = (v, a, b) => (v == null || v === '' || !(+v >= a && +v <= b) ? 0 : +v);
 // Traduit le récit en séance du calendrier. enCours : séances déjà proposées dans la même réponse.
 function preparerNote(c, enCours = {}) {
@@ -68,19 +81,10 @@ function preparerNote(c, enCours = {}) {
   if (!importee) {
     const av = w.fait || {},
       km = nombre(c.km, 0.05, 1000) || av.km,
-      hr = Math.round(nombre(c.fc_moyenne, 40, 230)) || av.hr,
-      // La charge suit la FC si elle est connue, sinon la durée réelle
-      t =
-        hr && s !== 'force'
-          ? chargeActivite({ s, sn: w.sn, m, hr })
-          : prevu
-            ? (chargePrevue(w) * m) / prevu
-            : s === 'force'
-              ? chargeMuscu(m, 0)
-              : m * coefSport(w);
+      hr = Math.round(nombre(c.fc_moyenne, 40, 230)) || av.hr;
     w.fait = {
       m,
-      t: Math.round(t),
+      t: chargeFaite(w, m, hr),
       ...(km ? { km: Math.round(km * 100) / 100 } : {}),
       ...(hr ? { hr } : {}),
     };

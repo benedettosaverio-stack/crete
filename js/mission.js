@@ -11,7 +11,10 @@ function etatMission() {
     Z = saison(),
     but = Z[0]?.but;
   if (!but) return null;
-  const avant = config.goals.filter((g) => g.d < T).reduce((m, g) => (g.d > m ? g.d : m), ''),
+  // La mission part de la création de l'objectif, ou du lendemain de l'objectif précédent
+  const avant = config.goals
+      .filter((g) => g.d < T)
+      .reduce((m, g) => (g.d > m ? g.d : m), but.cr ? ajouterJours(but.cr, -1) : ''),
     L = Object.entries(parJour())
       .filter(([d]) => d > avant && d <= but.d)
       .flatMap(([d, j]) => j.w.filter((w) => w.s !== 'repos').map((w) => ({ ...w, d, ok: !!realise(w) })))
@@ -169,7 +172,23 @@ function dessinerVol(S, dt) {
   const M = S.M,
     but = M.faites / M.total;
   let encore = false;
-  if (S.t < but) {
+  const V = S.suivi;
+  if (V) {
+    // Dans le rapport, la caméra s'approche et suit la fusée sur un seul bloc
+    V.x = Math.min(1, V.x + dt / 3400);
+    const doux = (x) => x * x * (3 - 2 * x),
+      f = doux(borner(V.x / 0.55, 0, 1)),
+      t = V.de + (V.but - V.de) * doux(borner((V.x - 0.4) / 0.5, 0, 1)),
+      p = pointVol(t);
+    S.K = [p[0] * f, (p[1] + 14) * f, p[2] * f];
+    S.zoom = 1 + 1.25 * f;
+    if (V.x >= 0.9 && !V.pose) {
+      V.pose = true;
+      poserRoute(S, M, V.but);
+    }
+    S.t = t;
+    encore = V.x < 1;
+  } else if (S.t < but) {
     // Avance bloc par bloc, en freinant à l'arrivée
     const av = Math.floor(S.t * M.total);
     S.t = CALME.matches ? but : Math.min(but, S.t + dt * Math.max(0.00004, (but - S.t) * 0.0016));
@@ -223,6 +242,7 @@ function dessinerVol(S, dt) {
   return encore;
 }
 function toucherVol(S, x, y) {
+  if (S.suivi) return;
   let m = null;
   for (const { p, w } of S.points) {
     if (!w) continue;
@@ -253,7 +273,7 @@ function ficheVol(M) {
           kt && [sur(km(faites), kt), 'km à pied'],
         ])
       : ''
-  }${ligne('En ce moment', `${M.phase}${M.semaines > 1 ? `, ${M.semaines}\u00a0semaines` : ', dernière semaine'}`)}${M.suivante ? ligne('Prochain bloc', `${echapper(M.suivante.t)}, ${M.suivante.d === aujourdhui() ? "aujourd'hui" : nommerJour(M.suivante.d).toLowerCase()}`) : ''}`;
+  }${ligne('En ce moment', `${M.phase}${M.semaines > 1 ? `, ${M.semaines}\u00a0semaines` : ', dernière semaine'}`)}${M.suivante ? ligne('Prochain bloc', `${echapper(M.suivante.t)}, ${M.suivante.d === aujourdhui() ? "aujourd'hui" : ecartJours(aujourdhui(), M.suivante.d) < 7 ? nommerJour(M.suivante.d).toLowerCase() : 'le ' + dateLisible(M.suivante.d, { day: 'numeric', month: 'long' })}`) : ''}`;
 }
 function blocMission() {
   const M = etatMission();
@@ -262,10 +282,8 @@ function blocMission() {
     j = ecartJours(aujourdhui(), g.d);
   return `<section class="cdbl cvol"><button class="volt" data-a="but" data-x="${echapper(g.id)}" aria-label="Modifier l'objectif ${echapper(g.n)}"><span><b>${echapper(g.n)}</b><small>${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long' })}${g.o ? '. But\u00a0: ' + echapper(g.o).replace(/ /g, '\u00a0') : ''}</small></span><strong>${j ? 'J-' + j : 'Jour J'}</strong></button><div id="vol"></div><div class="dblf" id="volf" aria-live="polite">${ficheVol(M)}</div></section>`;
 }
-function monterVol() {
-  const h = $('vol'),
-    M = h && etatMission();
-  if (!M) return;
+// La scène, créée une seule fois ; null sans carte graphique
+function creerVol(M) {
   try {
     if (!mvol) {
       mvol = creerScene3d({
@@ -285,8 +303,18 @@ function monterVol() {
     mvol = null;
     signalerBug(e.message, e.stack);
   }
+  return mvol;
+}
+function monterVol() {
+  const h = $('vol'),
+    // Le rapport tient la scène tant qu'il est ouvert
+    M = h && !rapportOuvert() && etatMission();
+  if (!M) return;
   // Sans carte graphique, la carte garde ses chiffres
-  if (!mvol) return h.remove();
+  if (!creerVol(M)) return h.remove();
+  mvol.suivi = null;
+  mvol.K = [0, 0, 0];
+  mvol.zoom = 1;
   h.replaceWith(mvol.el);
   // On repart d'où la fusée était à la dernière visite
   const vu = memoireLocale.g('vol'),

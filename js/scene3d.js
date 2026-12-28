@@ -1,17 +1,17 @@
 // Petites scènes en blocs 3D : des cubes par paquets, que l'on tourne du doigt. WebGL, sans bibliothèque.
 const VS_SCENE = `#version 300 es
 in vec3 a;in vec3 n;in vec2 t;in vec4 p;in vec4 c;
-uniform mat3 R;uniform vec3 O;uniform float ang,asp,ech;
+uniform mat3 R;uniform vec3 O,K;uniform float ang,asp,ech,zoom;
 out vec4 C;out vec3 N;out vec2 T;
 void main(){
-  vec3 w=R*(p.xyz+a*p.w*ech)+O,m=R*n;
+  vec3 w=R*(p.xyz+a*p.w*ech)+O-K,m=R*n;
   float k=cos(ang),s=sin(ang),b=.13,cb=cos(b),sb=sin(b);
   vec3 v=vec3(w.x*k+w.z*s,w.y,-w.x*s+w.z*k);
   N=vec3(m.x*k+m.z*s,m.y,-m.x*s+m.z*k);
   v=vec3(v.x,v.y*cb-v.z*sb,v.y*sb+v.z*cb);
   N=vec3(N.x,N.y*cb-N.z*sb,N.y*sb+N.z*cb);
   float z=430.-v.z;
-  gl_Position=vec4(v.x*4.2/asp,v.y*4.2,(z-200.)/460.*z*2.-z,z);
+  gl_Position=vec4(v.x*4.2*zoom/asp,v.y*4.2*zoom,(z-200.)/460.*z*2.-z,z);
   C=c;T=t;
 }`,
   FS_SCENE = `#version 300 es
@@ -33,7 +33,7 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
   const cv = el.firstChild,
     gl = cv.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return null;
-  const S = { el, cv, ang: 0, v: 0, tour: 0, L: 0, H: 0, vu: false, paquets: {} };
+  const S = { el, cv, ang: 0, v: 0, tour: 0, L: 0, H: 0, vu: false, paquets: {}, K: [0, 0, 0], zoom: 1 };
   let u,
     P,
     image = 0,
@@ -104,7 +104,9 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
       8,
       0,
     );
-    u = Object.fromEntries(['R', 'O', 'ang', 'asp', 'ech'].map((k) => [k, gl.getUniformLocation(P, k)]));
+    u = Object.fromEntries(
+      ['R', 'O', 'K', 'ang', 'asp', 'ech', 'zoom'].map((k) => [k, gl.getUniformLocation(P, k)]),
+    );
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     for (const k in S.paquets) S.paquets[k].b = null;
@@ -137,15 +139,20 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, q.n);
   };
   // Même projection que la carte graphique, pour le doigt et les étiquettes
-  S.projeter = ([x, y, z]) => {
-    const C = Math.cos(S.ang),
+  S.projeter = (q) => {
+    const [x, y, z] = q.map((v, i) => v - S.K[i]),
+      C = Math.cos(S.ang),
       s = Math.sin(S.ang),
       X = x * C + z * s,
       Z = -x * s + z * C,
       cb = Math.cos(0.13),
       sb = Math.sin(0.13),
       p = 430 - (y * sb + Z * cb);
-    return [S.L / 2 + ((X * 4.2) / p) * (S.H / 2), S.H / 2 - (((y * cb - Z * sb) * 4.2) / p) * (S.H / 2), p];
+    return [
+      S.L / 2 + ((X * 4.2 * S.zoom) / p) * (S.H / 2),
+      S.H / 2 - (((y * cb - Z * sb) * 4.2 * S.zoom) / p) * (S.H / 2),
+      p,
+    ];
   };
   const imager = (t) => {
     image = 0;
@@ -178,6 +185,8 @@ function creerScene3d({ classe, nom, dessiner, toucher }) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(u.ang, S.ang);
     gl.uniform1f(u.asp, S.L / S.H);
+    gl.uniform3fv(u.K, S.K);
+    gl.uniform1f(u.zoom, S.zoom);
     if (dessiner(S, dt)) encore = true;
     if (encore) image = requestAnimationFrame(imager);
   };

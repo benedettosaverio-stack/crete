@@ -151,11 +151,12 @@ const ACTIONS = {
     appliquerSeances([[id, w]], 'Copiée au ' + dateLisible(w.d));
   },
   fait: () => {
+    const id = ouverte;
     modifierSeance(ouverte, (w) => {
       delete w.deb;
       w.fait = { m: Math.round(minutesSeance(w)), t: Math.round(chargePrevue(w)) };
     });
-    feter(16);
+    ouvrirRapport(id);
   },
   pasfait: () =>
     modifierSeance(ouverte, (w) => {
@@ -207,18 +208,30 @@ const ACTIONS = {
     afficher();
   },
   but: (id) => ouvrirObjectif(id),
+  // Ses séances à venir partent avec lui si on veut, pour repartir de zéro avec une autre prépa
   butsup: () => {
+    const g = config.goals.find((g) => g.id === objectifEdite),
+      n = seancesDeLaPrepa(g).length;
+    if (!n) return ACTIONS.butsup2('');
+    dialogue.innerHTML = `<div class="dl"><h2>Supprimer ${echapper(g.n)} ?</h2><p>${n > 1 ? `${n} séances sont prévues` : 'Une séance est prévue'} d'ici là. Ce que tu as déjà fait et tes routines restent dans tous les cas.</p><div class="act choix_"><button class="go" data-a="butsup2" data-x="1">Supprimer avec ${n > 1 ? `les ${n} séances` : 'la séance'}</button><button data-a="butsup2" data-x="">Garder ${n > 1 ? 'les séances' : 'la séance'}</button><button class="nu" data-a="fermer">Annuler</button></div></div>`;
+  },
+  butsup2: (tout) => {
     const i = objectifEdite,
-      g = config.goals.find((g) => g.id === i);
+      g = config.goals.find((g) => g.id === i),
+      L = tout ? seancesDeLaPrepa(g).map((id) => [id, seances[id]]) : [];
     dialogue.close();
+    prepa = null;
+    semaineChoisie = 0;
     majConfig((c) => {
       c.goals = c.goals.filter((g) => g.id !== i);
     });
-    bulle('Objectif supprimé', () =>
+    if (L.length) appliquerSeances(L.map(([id]) => [id, null]));
+    bulle(L.length ? 'Prépa supprimée' : 'Objectif supprimé', () => {
       majConfig((c) => {
         c.goals.push(g);
-      }),
-    );
+      });
+      if (L.length) appliquerSeances(L);
+    });
   },
   reecrire: () => {
     reecriture = !reecriture;
@@ -262,14 +275,18 @@ const ACTIONS = {
     } else {
       appliquerSeances(p.L);
       // Annuler remet aussi la carte en attente
-      bulle(p.k === 'fait' ? 'Séance notée' : 'Calendrier mis à jour', () => {
-        if (!p.R?.length) p.etat = 'attente';
-        appliquerSeances(avant);
-        enregistrerFil(fil);
-      });
+      const dire = () =>
+        bulle(p.k === 'fait' ? 'Séance notée' : 'Calendrier mis à jour', () => {
+          if (!p.R?.length) p.etat = 'attente';
+          appliquerSeances(avant);
+          enregistrerFil(fil);
+        });
+      // Une séance racontée au coach a droit à son rapport ; l'annulation attend sa fermeture
+      if (p.k === 'fait' && p.L.length === 1) ouvrirRapport(p.L[0][0], dire);
+      else dire();
     }
     enregistrerFil(fil);
-    if (p.k === 'fait') feter(16);
+    if (p.k === 'fait' && p.L.length > 1) feter(16);
   },
   non: (x) => {
     filDe(sujet)[x].p.etat = 'non';
