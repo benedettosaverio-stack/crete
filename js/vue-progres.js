@@ -42,7 +42,7 @@ function blocSemaine(I) {
         y = 146;
       return `<g>${x.f ? colonne(X, y, l, h, 10, 14, 26 + (n - 1) * u) : `<rect x="${X + 1}" y="${y - h}" width="${l}" height="${h}" rx="5" class="vid"/>`}<text x="${X + l / 2}" y="164" text-anchor="middle">${JOURS_COURTS[jourSemaine(x.d)]}</text></g>`;
     }).join('');
-  return `<section><h2>Cette semaine</h2><div class="big gros">${s.fait}<small> sur ${nbSeances(n)}</small></div>
+  return `<section><h2>Cette semaine</h2><div class="big gros">${s.fait || n}<small> ${s.fait ? 'sur ' + nbSeances(n) : n > 1 ? 'séances à faire' : 'séance à faire'}</small></div>
     <svg class="marches" viewBox="0 ${haut} ${Math.max(200, n * pas + 12)} ${170 - haut}" style="max-width:${Math.max(200, n * pas + 12)}px" role="img" aria-label="${s.fait} séance${s.fait > 1 ? 's' : ''} faite${s.fait > 1 ? 's' : ''} sur ${n}">${marches}</svg>
     <p class="mut">${[s.fm && dureeLisible(s.fm) + ' faites', reste && dureeLisible(reste) + ' à venir'].filter(Boolean).join(', ') || 'Semaine terminée'}</p></section>`;
 }

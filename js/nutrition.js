@@ -53,8 +53,10 @@ function jaugeBlocs(part) {
     )
     .join('')}</svg>`;
 }
-const barreMacro = (nom, v, but, c) =>
-  `<div><span>${nom}</span><b>${Math.round(v)}<small> / ${but} g</small></b><i style="--c:${c}"><u style="width:${Math.min(100, (v / Math.max(1, but)) * 100)}%"></u></i></div>`;
+const barreMacro = (nom, v, but, c) => {
+  const n = v > 0 ? borner(Math.round((v / Math.max(1, but)) * 8), 1, 8) : 0;
+  return `<div><span>${nom}</span><b>${v >= 0.5 ? `${Math.round(v)}<small> / ${but} g</small>` : `${but}<small> g</small>`}</b><i style="--c:${c}">${[...Array(8)].map((_, i) => `<u class="${i < n ? 'ok' : ''}"></u>`).join('')}</i></div>`;
+};
 function ligneAliment(a, attrs, droite = '') {
   const v = verifierAllergies(a);
   return `<div class="na"><button ${attrs}><span><b>${v?.niveau === 'oui' ? '<em class="ale">Allergène</em> ' : ''}${echapper(a.n)}</b><small>${[a.br && echapper(a.br), a.q ? `${nombreLisible(a.q)} ${a.u || 'g'}` : '', a.ia ? 'estimé' : ''].filter(Boolean).join(' · ')}</small></span><strong>${a.q ? kcalLisible(pour(a, 'k')) : a.k}<small> kcal${a.q ? '' : `<br>/100 ${a.u || 'g'}`}</small></strong></button>${droite}</div>`;
@@ -89,7 +91,7 @@ function vueNutrition() {
     max = Math.max(1, ...S.map((x) => Math.max(x.k, x.o))),
     notes = S.filter((x) => x.k && x.d < T);
   return `<div class="nj"><button data-a="njour" data-x="${ajouterJours(jourNut, -1)}" aria-label="Jour précédent">${signe('gauche')}</button><h2>${titre}</h2><button data-a="njour" data-x="${ajouterJours(jourNut, 1)}" aria-label="Jour suivant">${signe('droite')}</button></div>
-  <section class="nh"><div><span class="big">${kcalLisible(Math.abs(reste))}</span><span>${reste >= 0 ? 'kcal restantes' : "kcal au-dessus de l'objectif"}</span></div>${jaugeBlocs(t.k / O.k)}<p>${kcalLisible(t.k)} notées sur ${kcalLisible(O.k)}${O.plus ? `, dont ${kcalLisible(O.plus)} pour ton sport` : ''}</p>
+  <section class="nh"><div class="rond_" role="img" aria-label="${kcalLisible(Math.abs(reste))} ${reste >= 0 ? 'kcal restantes' : "kcal au-dessus de l'objectif"}">${anneauPart(t.k / O.k)}<b>${kcalLisible(Math.abs(reste))}</b><span>${reste >= 0 ? 'kcal restantes' : 'kcal au-dessus'}</span></div><p>${t.k ? `${kcalLisible(t.k)} notées sur ${kcalLisible(O.k)}` : `Objectif du jour`}${O.plus ? `, dont ${kcalLisible(O.plus)} pour ton sport` : ''}</p>
   <div class="mac">${barreMacro('Protéines', t.p, O.p, 'var(--run)')}${barreMacro('Glucides', t.g, O.g, 'var(--force)')}${barreMacro('Lipides', t.l, O.l, 'var(--acc)')}</div></section>
   <div class="mode">${boutonsAjout()}</div>
   ${Object.keys(REPAS).map(carteRepas).join('')}

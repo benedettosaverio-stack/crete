@@ -1,0 +1,211 @@
+/* Le ciel de l'appli : une nuit, une grille fine, un halo. Le même partout, du bandeau aux fenêtres. */
+:root {
+  --bg: light-dark(#faf7ff, #120828);
+  --soft: light-dark(#5b2be010, #ffffff12);
+  --line: light-dark(#e4dbf3, #ffffff1f);
+  --mut: light-dark(#65567d, #c3b4dc);
+  --sky1: light-dark(#f1e9ff, #1b0e3a);
+  --sky2: light-dark(#fff3ec, #3a1a63);
+  --grille: light-dark(#5b2be00d, #ffffff08);
+  --halo: light-dark(#b98bff40, #6d2bd63d);
+  --feu: linear-gradient(100deg, #5b2be0, #c22fd0 72%, #ff3d7f);
+}
+[data-ciel='frais'] {
+  --sky1: light-dark(#f1e9ff, #1b0e3a);
+  --sky2: light-dark(#f8f1ff, #3a2373);
+  --halo: light-dark(#8b9bff40, #3b4be647);
+}
+[data-ciel='fatigue'] {
+  --sky1: light-dark(#f1e9ff, #1b0e3a);
+  --halo: light-dark(#ff8bb340, #c22f7a38);
+}
+body {
+  background: none;
+}
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(100% 46% at 50% 40%, var(--halo), transparent 74%),
+    linear-gradient(var(--grille) 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, var(--grille) 1px, transparent 1px) 50% 0 / 34px 100%,
+    linear-gradient(var(--sky1), var(--bg) 46%);
+}
+#haut.pose {
+  box-shadow: 0 1px 0 var(--line);
+}
+#ciel {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+button.go,
+button.go.gros,
+.act .go,
+.lh .go,
+.edt footer.act .go,
+#live .act .go {
+  background: var(--feu);
+  color: #fff;
+}
+nav .on {
+  background: var(--feu);
+}
+nav > div {
+  background: light-dark(#ffffffe0, #22123fe0);
+}
+.bande {
+  background: var(--sky1);
+}
+.tt.dtete {
+  background: linear-gradient(var(--sky1) 84%, transparent);
+}
+dialog {
+  --bg: light-dark(#fff, #1b0e3a);
+  --soft: light-dark(#5b2be010, #ffffff14);
+  --line: light-dark(#e4dbf3, #ffffff24);
+  background:
+    linear-gradient(var(--grille) 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, var(--grille) 1px, transparent 1px) 50% 0 / 34px 100%,
+    var(--bg);
+}
+/* Dans la nuit, les scènes 3D n'ont plus besoin de cadre */
+@media (prefers-color-scheme: dark) {
+  .cdbl {
+    background: none;
+  }
+}
+[data-theme='dark'] .cdbl {
+  background: none;
+}
+[data-theme='dark'] .cdbl :is(h2, .volt, .dblf),
+.cdbl .volt {
+  padding-inline: 0;
+}
+@media (prefers-color-scheme: light) {
+  .cdbl .volt {
+    padding-inline: 20px;
+  }
+}
+/* --- l'anneau --- */
+.ann .off {
+  fill: light-dark(#5b2be01c, #ffffff1a);
+}
+.rond_ {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: min(76vw, 330px);
+  min-height: 0;
+  aspect-ratio: 1;
+  margin: 8px auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: center;
+}
+.rond_ b {
+  display: block;
+  font: 800 clamp(38px, 12vw, 54px)/1 var(--titre);
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+.rond_ b.long {
+  font-size: clamp(32px, 10vw, 44px);
+}
+.rond_ span {
+  display: block;
+  margin-top: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.rond_ > .i {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+}
+.rond_.calme .ann {
+  opacity: 0.32;
+}
+.rond_ .ann rect {
+  transform-box: view-box;
+}
+/* --- accueil --- */
+#tete {
+  text-align: center;
+}
+#tete :is(h1, p) {
+  max-width: none;
+  margin-inline: auto;
+}
+#tete h1 {
+  margin-top: 6px;
+  font-size: clamp(25px, 7.4vw, 40px);
+}
+#tete #sous {
+  color: var(--mut);
+}
+#tete .bilan {
+  color: var(--mut);
+}
+#tete .bilan b {
+  color: var(--ink);
+}
+.sj,
+#route {
+  margin-inline: auto;
+}
+#tete .go {
+  width: 100%;
+  max-width: 420px;
+  margin: 18px auto 4px;
+}
+#tete .sj {
+  margin-top: 26px;
+}
+#route:not(:empty) {
+  background: var(--soft);
+  text-align: left;
+}
+/* --- nutrition --- */
+.nh {
+  margin-top: 4px;
+  padding: 0 0 4px;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.nh > div:first-child {
+  display: grid;
+  gap: 0;
+}
+.nh p {
+  margin-top: 10px;
+  color: var(--mut);
+}
+.mac i {
+  display: flex;
+  gap: 3px;
+  height: auto;
+  background: none;
+}
+.mac u {
+  flex: 1;
+  height: 9px;
+  border-radius: 2.5px;
+  background: light-dark(#5b2be01c, #ffffff1f);
+}
+.mac .ok {
+  background: var(--c);
+}
+.mac span {
+  color: var(--mut);
+}

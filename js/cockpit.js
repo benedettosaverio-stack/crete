@@ -1,5 +1,4 @@
 // Cockpit : la séance de muscu en plein écran, une seule chose à la fois. La liste complète reste à une touche.
-const CRANS = 60;
 const enCockpit = () => !!live && live.vue !== 'liste';
 // La série à faire maintenant : l'exercice ouvert d'abord, sinon le premier qui n'est pas fini
 function serieEnCours() {

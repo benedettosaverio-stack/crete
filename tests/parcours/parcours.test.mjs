@@ -445,7 +445,8 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
     recalculer(); allerA('jour');
   })()`);
   assert.equal(await p.textContent('#titre'), 'Pull');
-  assert.match(await p.textContent('#sous'), /1\sh\s05/);
+  assert.match(await p.textContent('#heros'), /1\sh\s05/);
+  assert.equal(await p.locator('#heros .ann rect').count(), 60);
   assert.equal(await p.locator('.sj button').count(), 7);
   assert.equal(await p.locator('.sm_').count(), 4);
   await p.locator('.sm_').nth(1).click();
