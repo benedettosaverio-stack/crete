@@ -66,6 +66,7 @@ function barreDuBas() {
   }
 }
 function allerA(v) {
+  fermerDiscussion();
   vue = v;
   reecriture = false;
   try {
@@ -73,7 +74,6 @@ function allerA(v) {
   } catch {}
   afficher();
   scrollTo(0, 0);
-  if (v === 'coach' && discussion.length) allerEnBas();
 }
 function deplacerSeance(d) {
   const id = ouverte,
@@ -243,19 +243,8 @@ const ACTIONS = {
   },
   dire: (x) => envoyerAuCoach(x),
   taire: () => arretCoach?.abort(),
-  vider: () => {
-    const v = discussion;
-    discussion = [];
-    afficher();
-    ecrire([['chat/main', { l: [] }]]).catch(() => {});
-    bulle('Discussion effacée', () => {
-      discussion = v;
-      afficher();
-      ecrire([['chat/main', { l: JSON.parse(JSON.stringify(v.slice(-30))) }]]).catch(() => {});
-    });
-  },
   oui: (x) => {
-    const p = discussion[x].p;
+    const p = filDe(sujet)[x].p;
     p.etat = 'oui';
     if (p.R?.length)
       majConfig((c) => {
@@ -268,7 +257,7 @@ const ACTIONS = {
     enregistrerFil();
   },
   non: (x) => {
-    discussion[x].p.etat = 'non';
+    filDe(sujet)[x].p.etat = 'non';
     afficher();
     enregistrerFil();
   },
@@ -321,8 +310,6 @@ const ACTIONS = {
     if (edition === e && dialogue.open) dessinerEditeur();
   },
 };
-const enregistrerFil = () =>
-  ecrire([['chat/main', { l: JSON.parse(JSON.stringify(discussion.slice(-30))) }]]).catch(() => {});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b) {
@@ -449,7 +436,8 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.id === 'saisie') {
     const t = saisie.trim();
-    if (t && !coachOccupe) {
+    if (t && coachOccupe) bulle(`Ton coach finit de répondre dans ${SUJETS[coachOccupe].n}`);
+    else if (t) {
       saisie = '';
       $('msg').value = '';
       envoyerAuCoach(t);

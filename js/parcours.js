@@ -845,7 +845,7 @@ Object.assign(ACTIONS, {
     scrollTo(0, 0);
   },
   effacer: () => {
-    dialogue.innerHTML = `<div class="dl"><h2>Supprimer ton compte ?</h2><p>Ton profil, tes objectifs, tes ${Object.keys(seances).length - occurrences.size} séances, tes ressentis et ta discussion avec le coach seront effacés avec ton accès. C'est définitif.</p><div class="act"><button data-a="fermer">Garder mon compte</button><button class="go" data-a="effacer2">Tout supprimer</button></div></div>`;
+    dialogue.innerHTML = `<div class="dl"><h2>Supprimer ton compte ?</h2><p>Ton profil, tes objectifs, tes ${Object.keys(seances).length - occurrences.size} séances, tes ressentis et tes discussions avec le coach seront effacés avec ton accès. C'est définitif.</p><div class="act"><button data-a="fermer">Garder mon compte</button><button class="go" data-a="effacer2">Tout supprimer</button></div></div>`;
     dialogue.showModal();
   },
   effacer2: async () => {
@@ -853,14 +853,15 @@ Object.assign(ACTIONS, {
     const ops = [
       ...Object.keys(seances).map((i) => ['w/' + i, null]),
       ...Object.keys(activites).map((i) => ['a/' + i, null]),
-      ['chat/main', null],
+      ...Object.keys(SUJETS).map((s) => [cleFil(s), null]),
       ['cfg/main', null],
     ];
     try {
       await ecrire(ops);
       seances = {};
       activites = {};
-      discussion = [];
+      discussions = {};
+      brouillons = {};
       prepa = null;
       mot = '';
       config = structuredClone(CONFIG_DEFAUT);

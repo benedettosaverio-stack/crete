@@ -1078,6 +1078,131 @@ main {
   padding: 10px 0;
   line-height: 1.35;
 }
+/* discussions */
+.pav {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c), #fff 14%), var(--c));
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--c), #1a0838 42%);
+  color: light-dark(#fff, #1a0838);
+}
+.pav .i {
+  width: 26px;
+  height: 26px;
+}
+.discs {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin-top: 18px;
+}
+.discs button {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 16px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--soft);
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+}
+.discs button:active {
+  transform: scale(0.985);
+}
+.discs :is(b, small) {
+  display: block;
+}
+.discs b {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 700 17px/1.3 var(--titre);
+}
+.discs small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.discs time {
+  font:
+    600 13px/1.3 Jakarta,
+    sans-serif;
+  color: var(--mut);
+}
+.tt.dtete {
+  position: sticky;
+  top: calc(68px + var(--haut));
+  z-index: 4;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 0 -20px 14px;
+  padding: 10px 20px 12px;
+  background: linear-gradient(var(--bg) 84%, transparent);
+}
+.dtete h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(17px, 5.4vw, 22px);
+}
+.dtete .pav {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--c), #1a0838 42%);
+}
+.dtete .pav .i {
+  width: 21px;
+  height: 21px;
+}
+.quand {
+  margin: 6px 0 -6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.aide {
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #5b2be0, #7a2bd6);
+  color: #fff;
+}
+.aide b {
+  font: 700 18px/1.35 var(--titre);
+}
+.aide p {
+  margin: 8px 0 0;
+}
+.aide a {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: #ffffff26;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.aide a.go {
+  background: #fff;
+  color: #3a159e;
+}
 /* ton du coach */
 .tons {
   display: grid;

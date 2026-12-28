@@ -134,7 +134,8 @@ function bulle(t, f) {
   clearTimeout(minuteurBulle);
   minuteurBulle = setTimeout(() => (b.hidden = true), f ? 9000 : 4500);
 }
-const allerEnBas = () => requestAnimationFrame(() => $('saisie')?.scrollIntoView({ block: 'end' }));
+const allerEnBas = () => requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight)),
+  enBas = () => document.documentElement.scrollHeight - innerHeight - scrollY < 140;
 
 function profilSeance(w, h = 72) {
   if (!w.e?.length) return '';

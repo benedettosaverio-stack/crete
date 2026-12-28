@@ -458,13 +458,17 @@ async function motDuJour(on) {
   return r.text;
 }
 
-let discussion = [],
-  coachOccupe = false,
+let coachOccupe = '', // sujet auquel le coach est en train de répondre
   arretCoach = null;
 async function envoyerAuCoach(txt) {
-  discussion.push({ r: 'user', t: txt }, { r: 'assistant', t: '' });
-  const m = discussion.at(-1);
-  coachOccupe = true;
+  if (coachOccupe) return bulle(`Ton coach finit de répondre dans ${SUJETS[coachOccupe].n}`);
+  const s = sujet || 'entrainement',
+    F = filDe(s),
+    q = Date.now();
+  sujet = s;
+  F.push({ r: 'user', t: txt, q }, { r: 'assistant', t: '', q });
+  const m = F.at(-1);
+  coachOccupe = s;
   arretCoach = new AbortController();
   afficher();
   allerEnBas();
@@ -614,8 +618,7 @@ async function envoyerAuCoach(txt) {
   try {
     const c = await obtenirIA(),
       T = aujourdhui(),
-      h = discussion
-        .slice(0, -1)
+      h = F.slice(0, -1)
         .filter((x) => x.t)
         .slice(-16)
         .map((x) => ({
@@ -638,15 +641,19 @@ async function envoyerAuCoach(txt) {
           .slice(0, 6)
           .map((s) => s.d + ' ' + s.ph + ' (' + s.t + ') ' + dureeLisible(s.h * 60))
           .join('\n') || 'aucune'
-      }\n\n${FORMAT}\n\nDans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus. Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation.\n\nMESSAGE : ${h[0].content}`,
+      }\n\n${FORMAT}\n\n${contexteSujet(s)}SUJET DE CETTE DISCUSSION : ${SUJETS[s].ia} S'il change de sujet, réponds en une ou deux phrases et rappelle qu'une discussion ${s === 'entrainement' ? 'dédiée existe dans cet onglet' : '« Entraînement » existe pour le plan'}.\nDans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus. Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation.\n\nMESSAGE : ${h[0].content}`,
     };
     const r = await c(h, {
       tools,
       signal: arretCoach.signal,
       onText: (x) => {
         m.t = x.text;
-        const e = document.getElementById('bu-fin');
-        if (e) e.innerHTML = texteCoach(m.t);
+        // La réponse continue même si une autre discussion est ouverte
+        const e = vue === 'coach' && sujet === s && document.getElementById('bu-fin');
+        if (!e) return;
+        const bas = enBas();
+        e.innerHTML = texteCoach(m.t);
+        if (bas) allerEnBas();
       },
     });
     m.t = r.text;
@@ -654,7 +661,10 @@ async function envoyerAuCoach(txt) {
     if (!arretCoach.signal.aborted) m.t = (m.t ? m.t + '\n\n' : '') + messageErreurIA(e);
     else m.t = m.t || 'Arrêté.';
   }
-  coachOccupe = false;
+  coachOccupe = '';
+  const suivre = vue === 'coach' && sujet === s && enBas();
   afficher();
-  ecrire([['chat/main', { l: JSON.parse(JSON.stringify(discussion.slice(-30))) }]]).catch(() => {});
+  if (suivre) allerEnBas();
+  // Effacée entre-temps : on ne la ressuscite pas
+  if (filDe(s) === F) enregistrerFil(s);
 }

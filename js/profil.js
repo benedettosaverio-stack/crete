@@ -226,7 +226,7 @@ Object.assign(ACTIONS, {
         activites,
         repas,
         pesees,
-        discussion,
+        discussions,
         photo,
       };
     const lien = document.createElement('a');

@@ -270,6 +270,7 @@ test('réordonner pendant la séance : les séries validées suivent leur exerci
 
 test('le coach propose, rien ne change sans validation', async () => {
   await p.click('nav [data-x=coach]');
+  await p.click('[data-a=disc][data-x=entrainement]');
   await p.fill('#msg', 'Ajoute la boxe le mardi');
   await p.click('#saisie .env');
   await p.waitForSelector('[data-a=oui]');
@@ -1015,6 +1016,65 @@ test('aucune barre de défilement, mais tout défile', async () => {
   });
   assert.deepEqual(r, { page: 'none', fenetre: 'none', y: 20, haut: 50 });
   await p.setViewportSize({ width: 390, height: 844 });
+});
+
+test('discussions : une par sujet, séparées, ouvertes sur le dernier message', async () => {
+  await p.evaluate("discussions = {}; allerA('coach')");
+  assert.equal(await p.locator('[data-a=disc]').count(), 5);
+  assert.equal(await p.locator('#msg').count(), 0, 'la liste d’abord');
+  // L'ancienne discussion unique reste sous « Entraînement »
+  assert.equal(
+    await p.evaluate("cheminDoc(cleFil('entrainement')).split('/').slice(-2).join('/')"),
+    'x/chat',
+  );
+  await p.click('[data-a=disc][data-x=mental]');
+  await p.fill('#msg', 'Coup de mou');
+  await p.click('#saisie .env');
+  await attendre(() => a.base.get('x/chat-mental')?.l?.length === 2, 'fil enregistré à part');
+  const q = a.demandesIA.findLast((d) => d.messages.some((m) => /Coup de mou/.test(m.content || '')));
+  assert.match(q.messages[0].content, /SUJET DE CETTE DISCUSSION : le mental/);
+  // Un brouillon attend dans sa discussion et ne fuit pas dans une autre
+  await p.fill('#msg', 'Brouillon');
+  await p.click('nav [data-x=coach]');
+  assert.match(await p.innerText('main'), /Mental/);
+  await p.click('[data-a=disc][data-x=nourriture]');
+  assert.equal(await p.inputValue('#msg'), '');
+  assert.doesNotMatch(await p.innerText('main'), /Coup de mou/);
+  await p.click('[data-a=discs]');
+  await p.click('[data-a=disc][data-x=mental]');
+  assert.equal(await p.inputValue('#msg'), 'Brouillon');
+  // Longue discussion : on arrive en bas
+  await p.evaluate(`(() => {
+    discussions.recup = [...Array(24)].map((_, i) => ({ r: i % 2 ? 'assistant' : 'user', t: 'Message ' + i + ' '.repeat(3) + 'mot '.repeat(30), q: Date.now() - (24 - i) * 36e5 }));
+    allerA('coach');
+  })()`);
+  await p.click('[data-a=disc][data-x=recup]');
+  await p.waitForTimeout(500);
+  assert.ok(await p.evaluate('enBas()'), 'ouverte sur la fin');
+  const v = await p.locator('#bu-fin').boundingBox(),
+    c = await p.locator('#saisie > div').boundingBox();
+  assert.ok(v.y + v.height <= c.y + 1, 'le dernier message n’est pas caché par le champ');
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.evaluate("ACTIONS.disc('entrainement')");
+  assert.ok(
+    await p.evaluate(
+      "document.querySelector('.dtete h2').scrollWidth <= document.querySelector('.dtete h2').clientWidth",
+    ),
+    'titre entier en 320',
+  );
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate("ACTIONS.discs(); ACTIONS.disc('recup')");
+  // Les mots graves affichent une aide humaine, sans attendre l'IA
+  assert.ok(
+    await p.evaluate(
+      "appelleALAide(\"j'ai envie de mourir\") && !appelleALAide('vivement en finir avec ce fractionné')",
+    ),
+  );
+  await p.click('[data-a=vider]');
+  await attendre(() => a.base.get('x/chat-recup')?.l?.length === 0, 'effacée');
+  await p.click('#bul button');
+  await attendre(() => a.base.get('x/chat-recup')?.l?.length === 24, 'annulée');
+  await p.evaluate("brouillons = {}; allerA('jour')");
 });
 
 test('ton du coach : quatre styles, transmis à l’IA avec le garde-fou santé', async () => {

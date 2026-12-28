@@ -41,7 +41,13 @@ function animerEcran() {
   const enOb = document.body.dataset.v === 'ob',
     cle = enOb
       ? 'ob' + reponses.i + (prepa?.etat || '')
-      : [vue, vue === 'prepa' && plan, vue === 'reglages' && pageProfil, pret].join(),
+      : [
+          vue,
+          vue === 'coach' && sujet,
+          vue === 'prepa' && plan,
+          vue === 'reglages' && pageProfil,
+          pret,
+        ].join(),
     t = performance.now();
   if (cle !== ecranAnime) {
     ecranAnime = cle;

@@ -15,13 +15,8 @@ function demarrer(h) {
     lirePhoto();
     envoyerBugs();
     lireBugs();
-    try {
-      const s = await db.doc(cheminDoc('chat/main')).get();
-      if (s.exists && !discussion.length) {
-        discussion = structuredClone(s.data().l || []);
-        afficher();
-      }
-    } catch {}
+    await lireDiscussions();
+    if (vue === 'coach') afficher();
   });
   if (h?.ed) ouvrirEditeur(h.ed.w, h.ed.id);
 }

@@ -12,6 +12,7 @@ const auRepos = () =>
   !prepa &&
   !coachOccupe &&
   !saisie.trim() &&
+  !Object.values(brouillons).some((t) => t.trim()) &&
   !attente &&
   $('bul')?.hidden !== false &&
   document.body.dataset.v !== 'ob' &&
