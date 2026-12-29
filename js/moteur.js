@@ -629,6 +629,17 @@ function normaliserSeance(x) {
   return w;
 }
 
+// Une séance qui change de contenu ne garde de l'ancienne que ce qui n'en décrit pas le contenu
+const remplacerSeance = (w, s) => {
+  const { x, mt, ef, e, o, sn, ana, ...reste } = w || {};
+  return { ...reste, ...s };
+};
+// Exercices et footings n'existent qu'en muscu
+const sansRestes = (w) => {
+  if (w.s !== 'force') for (const k of ['x', 'mt', 'ef']) delete w[k];
+  return w;
+};
+
 /* --- sauvegarde --- */
 let fileEcriture = Promise.resolve(),
   attente = 0;
@@ -764,7 +775,7 @@ async function brancher() {
         seances = {};
         for (const x of s.docs) {
           const v = x.data();
-          if (estDate(v.d)) seances[x.id] = { ...v };
+          if (estDate(v.d)) seances[x.id] = sansRestes({ ...v });
         }
         vu(2, s);
       }),

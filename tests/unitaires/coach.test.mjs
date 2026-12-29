@@ -32,3 +32,15 @@ test('une routine de course compte dans la limite', () => {
   );
   assert.equal(e(`limiterSemaines(${JSON.stringify(SEMAINE)}).length`), 2);
 });
+
+test('une muscu remplacée par une course ne garde ni exercices ni footings', () => {
+  const js = charger();
+  const r = js(`(() => {
+    const push = { id: 'a', d: '2027-01-06', h: '18:00', s: 'force', mt: 'push', ef: 10, t: 'Push', m: 60, e: [], o: 'Vieux', x: [{ e: 'bench', n: 3 }] },
+      course = normaliserSeance({ d: '2027-01-06', s: 'run', t: 'Footing 8 km', m: 52, e: [] });
+    return [remplacerSeance(push, course), sansRestes({ ...push, s: 'run' }), sansRestes({ ...push })];
+  })()`);
+  for (const w of r.slice(0, 2)) assert.ok(!('x' in w || 'mt' in w || 'ef' in w));
+  assert.deepEqual([r[0].id, r[0].h, r[0].t, r[0].m], ['a', '18:00', 'Footing 8 km', 52]);
+  assert.equal(r[2].x.length, 1);
+});

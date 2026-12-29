@@ -590,8 +590,11 @@ async function envoyerAuCoach(txt, pour) {
                 d: s.d,
               };
             if (!estDate(s.d)) throw Error('Date manquante');
+            // Sans étapes, la fiche n'aurait ni allure ni cible
+            if (['run', 'bike', 'swim'].includes(s.s) && !s.e.length)
+              throw Error(`Étapes manquantes pour « ${s.t} » : remplis "e"`);
             const id = w ? c.id : nouvelId();
-            L.push([id, { ...(w || {}), ...s, id }]);
+            L.push([id, { ...remplacerSeance(w, s), id }]);
             txt.push(
               (w ? 'Remplacer « ' + w.t + ' » par « ' : 'Ajouter « ') +
                 s.t +
