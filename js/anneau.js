@@ -4,7 +4,7 @@ const CRANS = 60;
 const dessinAnneau = (L, classe = '') =>
   `<svg class="ann ${classe}" viewBox="-110 -110 220 220" aria-hidden="true">${L.map(
     ([c, l = 0.5, off], i) =>
-      `<rect x="-3.600" y="${(-80 - 8 - l * 18).toFixed(1)}" width="7.200" height="${(8 + l * 18).toFixed(1)}" rx="2" transform="rotate(${(i * 360) / CRANS})" ${off ? 'class="off"' : `style="fill:${c}"`}/>`,
+      `<rect x="-2.300" y="${(-80 - 8 - l * 18).toFixed(1)}" width="4.600" height="${(8 + l * 18).toFixed(1)}" rx="2.300" transform="rotate(${(i * 360) / CRANS})" ${off ? 'class="off"' : `style="fill:${c}"`}/>`,
   ).join('')}</svg>`;
 // Une part pleine, aux couleurs du K
 const anneauPart = (part) => {

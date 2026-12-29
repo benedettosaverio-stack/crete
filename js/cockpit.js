@@ -62,7 +62,7 @@ const anneau = () =>
   `<svg class="ann" viewBox="-110 -110 220 220" aria-hidden="true">${[...Array(CRANS)]
     .map(
       (_, i) =>
-        `<rect x="-3.600" y="-104" width="7.200" height="${i % 5 ? 15 : 20}" rx="2" transform="rotate(${(i * 360) / CRANS})" style="--c:${enRgb(teinte(0.1 + (i / CRANS) * 0.9))}"/>`,
+        `<rect x="-2.300" y="-104" width="4.600" height="${i % 5 ? 15 : 20}" rx="2.300" transform="rotate(${(i * 360) / CRANS})" style="--c:${enRgb(teinte(0.1 + (i / CRANS) * 0.9))}"/>`,
     )
     .join('')}</svg>`;
 // Une petite case par série, regroupées par exercice

@@ -460,8 +460,9 @@ test('progrès : aucun verdict de forme sur un compte tout neuf', async () => {
 });
 
 test('avec « Réduire les animations », rien ne bouge', async () => {
-  await attendre(() => p.evaluate('!document.getAnimations().length'), 'fin des animations déjà lancées');
+  // L'anneau de l'assistant bat en continu : lui aussi doit s'arrêter
   await p.emulateMedia({ reducedMotion: 'reduce' });
+  await attendre(() => p.evaluate('!document.getAnimations().length'), 'fin des animations déjà lancées');
   await p.click('nav [data-x=jour]');
   assert.equal(
     await p.evaluate(
@@ -1528,6 +1529,70 @@ test('cadran : ouvrir une semaine et déplacer une séance du doigt', async () =
   await p.evaluate('ACTIONS.cadsort()');
   assert.equal(await p.locator('.cadsm').count(), 0);
   await p.evaluate("appliquerSeances(Object.keys(seances).map((k) => [k, null])); allerA('jour')");
+  await p.waitForTimeout(400);
+  for (const [k, v] of avant) a.base.set(k, v);
+});
+
+test('assistant : il parle, raccourcit, déplace, annule, et passe la main au coach', async () => {
+  const avant = new Map([...a.base].filter(([k]) => k.startsWith('w/')));
+  for (const k of avant.keys()) a.base.delete(k);
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    localStorage.removeItem('crete-brief');
+    seances = {}; activites = {}; config.rout = []; discussions = {};
+    appliquerSeances([
+      ['a1', { d: T, h: '17:15', s: 'run', t: 'Footing facile 45 min', m: 45, e: [{ n: 'Facile', r: 1, m: 45, p: 74, rm: 0, rp: 0 }] }],
+      ['a2', { d: ajouterJours(T, 1), s: 'force', t: 'Jambes', m: 60, e: [], x: [{ e: 'squat', n: 3, lo: 5, hi: 8, rir: 2, rs: 120, c: 1 }] }],
+    ]);
+    allerA('jour');
+  })()`);
+  const choix = (t) => p.locator('#achoix button', { hasText: t }),
+    minutes = () => p.evaluate('Math.round(minutesSeance(seances.a1))');
+  await p.click('#banneau');
+  assert.match(
+    (await p.innerText('#adit')).replace(/\s+/g, ' '),
+    /Footing facile 45 min à 17 h 15\. Demain : muscu jambes/,
+  );
+  await choix('30 min max').click();
+  await choix('Annuler').waitFor();
+  assert.equal(await minutes(), 30);
+  assert.match(await p.innerText('#titre'), /30 min/);
+  await choix('Annuler').click();
+  assert.equal(await minutes(), 45);
+  // Demain est pris : il propose le premier jour libre
+  await choix('À demain').click();
+  await p.locator('#achoix .fort').click();
+  assert.equal(await p.evaluate('ecartJours(aujourdhui(), seances.a1.d)'), 2);
+  await choix('Annuler').click();
+  assert.equal(await p.evaluate('ecartJours(aujourdhui(), seances.a1.d)'), 0);
+  // Une demande libre passe par le coach et attend l'accord
+  await p.fill('#atexte', 'Ajoute ma boxe le mardi');
+  await p.press('#atexte', 'Enter');
+  await choix('Appliquer').waitFor();
+  assert.equal(await p.evaluate('(config.rout || []).length'), 0);
+  assert.match(
+    a.demandesIA
+      .at(-1)
+      .messages.map((m) => m.content)
+      .join(),
+    /lue à voix haute/,
+  );
+  await choix('Appliquer').click();
+  assert.equal(await p.evaluate('config.rout.length'), 1);
+  // La conversation reste dans l'onglet Coach
+  assert.equal(await p.evaluate("vue + filDe('entrainement').length"), 'jour2');
+  // Des mots graves : l'aide humaine s'affiche tout de suite
+  await p.fill('#atexte', "J'ai envie de mourir");
+  await p.press('#atexte', 'Enter');
+  assert.match(await p.innerText('#adit'), /3114/);
+  await choix('Continuer à parler').waitFor();
+  assert.match(await p.innerText('#adit'), /3114/);
+  await p.click('.aferme');
+  await p.waitForSelector('.part', { state: 'detached' });
+  assert.equal(await p.locator('#assistant').count(), 0);
+  await p.evaluate(
+    "majConfig((c) => (c.rout = [])); appliquerSeances(['a1', 'a2'].map((k) => [k, null])); discussions = {}",
+  );
   await p.waitForTimeout(400);
   for (const [k, v] of avant) a.base.set(k, v);
 });

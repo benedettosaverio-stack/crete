@@ -77,6 +77,10 @@ function animerEcran() {
       animerTrajectoire();
     }
     if (vue === 'jour') {
+      // L'anneau s'allume trait après trait
+      document
+        .querySelectorAll('#heros .ann rect')
+        .forEach((e, i) => anime(e, [{ opacity: 0.1 }, {}], 200, d + 60 + i * 9));
       document
         .querySelectorAll('#semaine svg > g, #route svg > g')
         .forEach((g, i) => pousser(g, d + 80 + i * 30));

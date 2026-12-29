@@ -460,18 +460,19 @@ async function motDuJour(on) {
 
 let coachOccupe = '', // sujet auquel le coach est en train de répondre
   arretCoach = null;
-async function envoyerAuCoach(txt) {
+// `pour` : discussion visée quand la demande vient de l'assistant, qui veut une réponse courte
+async function envoyerAuCoach(txt, pour) {
   if (coachOccupe) return bulle(`Ton coach finit de répondre dans ${SUJETS[coachOccupe].n}`);
-  const s = sujet || 'entrainement',
+  const s = pour || sujet || 'entrainement',
     F = filDe(s),
     q = Date.now();
-  sujet = s;
+  if (!pour) sujet = s;
   F.push({ r: 'user', t: txt, q }, { r: 'assistant', t: '', q });
   const m = F.at(-1);
   coachOccupe = s;
   arretCoach = new AbortController();
   afficher();
-  allerEnBas();
+  if (!pour) allerEnBas();
   const tools = [
     {
       name: 'lire_calendrier',
@@ -643,7 +644,7 @@ async function envoyerAuCoach(txt) {
           .slice(0, 6)
           .map((s) => s.d + ' ' + s.ph + ' (' + s.t + ') ' + dureeLisible(s.h * 60))
           .join('\n') || 'aucune'
-      }\n\n${FORMAT}\n\n${contexteSujet(s)}SUJET DE CETTE DISCUSSION : ${SUJETS[s].ia} S'il change de sujet, réponds en une ou deux phrases et rappelle qu'une discussion ${s === 'entrainement' ? 'dédiée existe dans cet onglet' : '« Entraînement » existe pour le plan'}.\nDans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus. Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation. ${CONSIGNE_NOTER}\n\nMESSAGE : ${h[0].content}`,
+      }\n\n${FORMAT}\n\n${contexteSujet(s)}SUJET DE CETTE DISCUSSION : ${SUJETS[s].ia} S'il change de sujet, réponds en une ou deux phrases et rappelle qu'une discussion ${s === 'entrainement' ? 'dédiée existe dans cet onglet' : '« Entraînement » existe pour le plan'}.\n${pour ? 'Ta réponse sera lue à voix haute : 35 mots maximum, une ou deux phrases naturelles, sans liste ni abréviation.' : 'Dans ce chat : réponds en texte simple sans markdown, 120 mots maximum sauf si on te demande plus.'} Pour changer le calendrier, utilise proposer_changements, puis explique brièvement pourquoi. Ne dis jamais qu'un changement est fait : il attend validation. ${CONSIGNE_NOTER}\n\nMESSAGE : ${h[0].content}`,
     };
     const r = await c(h, {
       tools,
@@ -669,4 +670,5 @@ async function envoyerAuCoach(txt) {
   if (suivre) allerEnBas();
   // Effacée entre-temps : on ne la ressuscite pas
   if (filDe(s) === F) enregistrerFil(s);
+  return m;
 }

@@ -90,6 +90,39 @@ const modifierSeance = (id, f, msg) => {
   appliquerSeances([[id, w]], msg);
 };
 
+function appliquerProposition(fil, x) {
+  const p = filDe(fil)[x].p,
+    avant = p.L.map(([id]) => [id, seances[id] || null]);
+  p.etat = 'oui';
+  if (p.R?.length)
+    majConfig((c) => {
+      c.rout = [...(c.rout || []), ...structuredClone(p.R)];
+    });
+  if (!p.L.length) {
+    bulle('Routine ajoutée au calendrier');
+    afficher();
+  } else {
+    appliquerSeances(p.L);
+    // Annuler remet aussi la carte en attente
+    const dire = () =>
+      bulle(p.k === 'fait' ? 'Séance notée' : 'Calendrier mis à jour', () => {
+        if (!p.R?.length) p.etat = 'attente';
+        appliquerSeances(avant);
+        enregistrerFil(fil);
+      });
+    // Une séance racontée au coach a droit à son rapport ; l'annulation attend sa fermeture
+    if (p.k === 'fait' && p.L.length === 1) ouvrirRapport(p.L[0][0], dire);
+    else dire();
+  }
+  enregistrerFil(fil);
+  if (p.k === 'fait' && p.L.length > 1) feter(16);
+}
+function refuserProposition(fil, x) {
+  filDe(fil)[x].p.etat = 'non';
+  afficher();
+  enregistrerFil(fil);
+}
+
 const ACTIONS = {
   vue: (x) => {
     pageProfil = '';
@@ -252,39 +285,8 @@ const ACTIONS = {
   },
   dire: (x) => envoyerAuCoach(x),
   taire: () => arretCoach?.abort(),
-  oui: (x) => {
-    const fil = sujet,
-      p = filDe(fil)[x].p,
-      avant = p.L.map(([id]) => [id, seances[id] || null]);
-    p.etat = 'oui';
-    if (p.R?.length)
-      majConfig((c) => {
-        c.rout = [...(c.rout || []), ...structuredClone(p.R)];
-      });
-    if (!p.L.length) {
-      bulle('Routine ajoutée au calendrier');
-      afficher();
-    } else {
-      appliquerSeances(p.L);
-      // Annuler remet aussi la carte en attente
-      const dire = () =>
-        bulle(p.k === 'fait' ? 'Séance notée' : 'Calendrier mis à jour', () => {
-          if (!p.R?.length) p.etat = 'attente';
-          appliquerSeances(avant);
-          enregistrerFil(fil);
-        });
-      // Une séance racontée au coach a droit à son rapport ; l'annulation attend sa fermeture
-      if (p.k === 'fait' && p.L.length === 1) ouvrirRapport(p.L[0][0], dire);
-      else dire();
-    }
-    enregistrerFil(fil);
-    if (p.k === 'fait' && p.L.length > 1) feter(16);
-  },
-  non: (x) => {
-    filDe(sujet)[x].p.etat = 'non';
-    afficher();
-    enregistrerFil();
-  },
+  oui: (x) => appliquerProposition(sujet, x),
+  non: (x) => refuserProposition(sujet, x),
   eplus: () => {
     edition.w.e.push(etape('Bloc', 1, edition.w.e.length ? 10 : edition.w.m || 10, 75));
     edition.ouvEx = edition.w.e.length - 1;

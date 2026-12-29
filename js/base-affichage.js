@@ -121,7 +121,8 @@ function bulle(t, f) {
   // Une fenêtre ouverte passe devant la page et la bloque : le message doit être dedans
   (d.open ? d : document.body).append(b);
   d.onclose = () => document.body.append(b);
-  b.replaceChildren(document.createTextNode(t));
+  b.innerHTML = petitAnneau();
+  b.append(t);
   if (f) {
     const x = document.createElement('button');
     x.textContent = 'Annuler';
