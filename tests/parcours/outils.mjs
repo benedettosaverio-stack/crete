@@ -20,7 +20,7 @@ const TYPES = {
 };
 const entetes = JSON.parse(readFileSync('vercel.json')).headers.find((h) => h.source === '/(.*)').headers;
 
-export async function ouvrirAppli() {
+export async function ouvrirAppli(plus = {}) {
   const serveur = http.createServer((q, r) => {
     const chemin = normalize(new URL(q.url, 'http://x').pathname);
     try {
@@ -62,6 +62,7 @@ export async function ouvrirAppli() {
   const nav = await moteurs[MOTEUR].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await nav.newContext({
     viewport: { width: 390, height: 844 },
+    ...plus,
     hasTouch: true,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',

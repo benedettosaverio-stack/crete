@@ -113,6 +113,19 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
       continue;
     }
     await p.waitForSelector('.dbl.pret');
+    // Les constantes ne montrent que du réel : un cœur au repos laissé d'office n'apparaît pas
+    const cst = async (rep) => {
+      await p.evaluate(`config.p.rep = ${rep}; pesees = { [aujourdhui()]: 71.4 }; teindreDouble()`);
+      return (await p.locator('.cst').textContent()).replace(/\s/g, ' ');
+    };
+    assert.match(await cst(52), /Cœur au repos52bpmCharge, 7 jours30.*Poids71,4kg/);
+    assert.doesNotMatch(await cst(60), /Cœur/);
+    await p.evaluate('pesees = {}');
+    // Il tourne seul, sauf quand une zone est choisie
+    await p.evaluate('double_.tour = double_.repos = 0; animerDouble()');
+    const angle = () => p.evaluate('double_.ang'),
+      debut = await angle();
+    await attendre(async () => (await angle()) > debut, 'rotation lente');
     // Deux étiquettes voisines du même côté restent lisibles
     const [haut, bas] = await p.evaluate(() => {
       const vrai = double_.etat;
