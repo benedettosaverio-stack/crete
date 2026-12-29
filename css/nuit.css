@@ -82,11 +82,13 @@ dialog {
   background: none;
 }
 [data-theme='dark'] .cdbl :is(h2, .relt, .dblf),
-.cdbl .relt {
+.cdbl .relt,
+.crel h2 {
   padding-inline: 0;
 }
 @media (prefers-color-scheme: light) {
-  .cdbl .relt {
+  .cdbl .relt,
+  .crel h2 {
     padding-inline: 20px;
   }
 }

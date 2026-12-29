@@ -4,15 +4,40 @@ const CRANS_SEMAINE = 10, // blocs par secteur
   RAYON_CADRAN = 82, // rayon du premier bloc
   PAS_CADRAN = 6.2;
 let semTouche = ''; // le lundi de la semaine touchée
+// Premier jour de la prépa : sa première séance prévue. Les routines et l'historique de la montre
+// n'en font pas partie, et après trois semaines sans rien c'est une autre période.
+function debutPrepa(limite, fin) {
+  const T = aujourdhui(),
+    J = Object.entries(parJour())
+      .filter(([d, j]) => d > limite && d <= fin && j.w.some((w) => w.s !== 'repos' && !w.rt))
+      .map(([d]) => d)
+      .sort();
+  let debut = J[0];
+  for (let i = 1; i < J.length && J[i] <= T; i++) if (ecartJours(J[i - 1], J[i]) > 21) debut = J[i];
+  return debut && debut < T ? debut : lundi(T);
+}
+// Sans prépa : tous les entraînements des derniers mois
+function etatLibre() {
+  const T = aujourdhui(),
+    jusqu = ajouterJours(lundi(T), 6),
+    avant = ajouterJours(lundi(T), -25 * 7 - 1);
+  return Object.entries(parJour()).some(
+    ([d, j]) => d > avant && d <= jusqu && (j.a.length || j.w.some(realise)),
+  )
+    ? { libre: true, jusqu, avant, vides: [] }
+    : null;
+}
+const etatCadran = () => etatPrepa() || etatLibre();
 function etatPrepa() {
   const T = aujourdhui(),
     Z = saison(),
     but = Z[0]?.but;
   if (!but) return null;
   // La prépa part de la création de l'objectif, ou du lendemain de l'objectif précédent
-  const avant = config.goals
+  const limite = config.goals
       .filter((g) => g.d < T)
       .reduce((m, g) => (g.d > m ? g.d : m), but.cr ? ajouterJours(but.cr, -1) : ''),
+    avant = [limite, ajouterJours(debutPrepa(limite, but.d), -1)].sort()[1],
     L = Object.entries(parJour())
       .filter(([d]) => d > avant && d <= but.d)
       .flatMap(([d, j]) => j.w.filter((w) => w.s !== 'repos').map((w) => ({ ...w, d, ok: !!realise(w) })))
@@ -26,6 +51,7 @@ function etatPrepa() {
     fin = S.findLast((x) => x.ph === phase);
   return {
     but,
+    jusqu: but.d,
     L,
     avant,
     vides,
@@ -37,17 +63,18 @@ function etatPrepa() {
     suivante: L.find((w) => !w.ok && w.d >= T),
   };
 }
-// La prépa semaine par semaine : charge faite, charge encore prévue
+// Semaine par semaine : charge faite, charge encore prévue.
+// Pendant une prépa, seules ses séances comptent ; sinon, tout ce qui a été fait.
 function semainesPrepa(M) {
   const T = aujourdhui(),
     J = parJour(),
-    dans = (d) => d > M.avant && d <= M.but.d,
+    dans = (d) => d > M.avant && d <= M.jusqu,
     premier = Object.keys(J)
-      .filter((d) => dans(d) && (J[d].a.length || J[d].w.some((w) => w.s !== 'repos')))
+      .filter((d) => dans(d) && ((M.libre && J[d].a.length) || J[d].w.some((w) => w.s !== 'repos')))
       .sort()[0],
     // Au plus un an, pour rester lisible
-    d0 = lundi([premier && premier < T ? premier : T, ajouterJours(M.but.d, -51 * 7)].sort().at(-1)),
-    n = ecartJours(d0, lundi(M.but.d)) / 7 + 1,
+    d0 = lundi([premier && premier < T ? premier : T, ajouterJours(M.jusqu, -51 * 7)].sort().at(-1)),
+    n = ecartJours(d0, lundi(M.jusqu)) / 7 + 1,
     S = [...Array(n)].map((_, i) => {
       const d = ajouterJours(d0, 7 * i),
         jours = [...Array(7)].map((_, k) => ajouterJours(d, k)).filter(dans),
@@ -56,7 +83,7 @@ function semainesPrepa(M) {
             .w.filter((w) => w.s !== 'repos')
             .map((w) => ({ ...w, d: j })),
         ),
-        A = jours.flatMap((j) => journee(j).a.filter((a) => !a.pris)),
+        A = M.libre ? jours.flatMap((j) => journee(j).a.filter((a) => !a.pris)) : [],
         vide = M.vides.find((x) => x.d === d),
         // Une séance manquée ne sera plus faite : elle laisse un creux
         reste = W.filter((w) => !realise(w) && w.d >= T);
@@ -92,7 +119,7 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
     tour = 2 * Math.PI,
     jeu = Math.min(0.03, tour / n / 7),
     T = aujourdhui(),
-    j = ecartJours(T, M.but.d),
+    j = ecartJours(T, M.jusqu),
     c = S.find((x) => x.d === semTouche),
     bout = RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN;
   let mois = '';
@@ -120,7 +147,7 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
     return `<g class="cads ${c === x ? 'on' : ''}" style="--c:${col}" data-a="cadsem" data-x="${x.d}" role="button" tabindex="0" aria-pressed="${c === x}" aria-label="Semaine du ${dateLisible(x.d, { day: 'numeric', month: 'long' })}, ${dureeLisible(Math.round(x.minutes))}"><path class="zone" d="${arcCadran(RAYON_CADRAN + (CRANS_SEMAINE * PAS_CADRAN) / 2, a - jeu, b + jeu)}"/>${arcs}</g>${
       i === ici
         ? `<path class="cadi" d="${arcCadran(bout + 3.5, a, b)}"/>`
-        : i === n - 1
+        : i === n - 1 && !M.libre
           ? `<path class="cadb" d="${arcCadran(bout + 3.5, a, b)}"/>`
           : ''
     }${x.mois || ''}`;
@@ -129,8 +156,10 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
     jour = (d) => dateLisible(d, { day: 'numeric', month: 'short' }),
     [gros, petit] = c
       ? [c.minutes ? dureeLisible(Math.round(c.minutes)) : 'Repos', `${jour(c.d)} au ${jour(fin)}`]
-      : [j ? 'J-' + j : 'Jour J', n > 1 ? `semaine ${ici + 1} sur ${n}` : 'dernière semaine'];
-  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="Ta prépa, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? `data-a="cadsem" data-x="${c.d}"` : ''}><circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text><text text-anchor="middle" y="33" class="pt_">${petit}</text></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
+      : M.libre
+        ? [`${S.reduce((a, x) => a + x.A.length + x.W.filter(realise).length, 0)}`, 'séances']
+        : [j ? 'J-' + j : 'Jour J', n > 1 ? `semaine ${ici + 1} sur ${n}` : 'dernière semaine'];
+  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="${M.libre ? 'Tes entraînements' : 'Ta prépa'}, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? `data-a="cadsem" data-x="${c.d}"` : ''}><circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text><text text-anchor="middle" y="33" class="pt_">${petit}</text></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
 }
 function ficheCadran(M) {
   const ligne = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`,
@@ -153,6 +182,21 @@ function ficheCadran(M) {
     ].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     return `${outilsSemaine(c.d)}${l.map((x) => x[1]).join('') || `<p>${c.vide ? 'Séances pas encore écrites' : 'Aucune séance cette semaine'}</p>`}`;
   }
+  if (M.libre) {
+    const S = semainesPrepa(M).S,
+      W = S.flatMap((x) => x.W.filter(realise)),
+      A = S.flatMap((x) => x.A),
+      total = Math.round(W.reduce((a, w) => a + realise(w).m, 0) + A.reduce((a, x) => a + x.m, 0)),
+      km = Math.round(
+        W.reduce((a, w) => a + (['run', 'force'].includes(w.s) ? kmFaits(w) : 0), 0) +
+          A.reduce((a, x) => a + (x.s === 'run' ? x.km : 0), 0),
+      );
+    return cellules([
+      [total < 60 ? dureeLisible(total) : Math.round(total / 60) + '\u00a0h', 'de sport'],
+      [dureeLisible(Math.round(total / S.length)), 'par semaine'],
+      km && [km, 'km à pied'],
+    ]);
+  }
   const faites = M.L.filter((x) => x.ok),
     minutes = (l) => l.reduce((a, x) => a + (realise(x)?.m || minutesSeance(x)), 0),
     km = (l) => Math.round(l.reduce((a, x) => a + (kmFaits(x) || (x.s === 'run' ? kmEstimes(x) : 0)), 0)),
@@ -170,10 +214,13 @@ function ficheCadran(M) {
   }${ligne('En ce moment', `${M.phase}${M.semaines > 1 ? `, ${M.semaines}\u00a0semaines` : ', dernière semaine'}`)}${M.suivante ? ligne('Prochaine séance', `${echapper(M.suivante.t)}, ${M.suivante.d === aujourdhui() ? "aujourd'hui" : ecartJours(aujourdhui(), M.suivante.d) < 7 ? nommerJour(M.suivante.d).toLowerCase() : 'le ' + dateLisible(M.suivante.d, { day: 'numeric', month: 'long' })}`) : ''}`;
 }
 function blocCadran() {
-  const M = etatPrepa();
+  const M = etatCadran();
   if (!M) return '';
-  const g = M.but;
-  return `<section class="cdbl crel"><button class="relt" data-a="but" data-x="${echapper(g.id)}" aria-label="Modifier l'objectif ${echapper(g.n)}"><span><b>${echapper(g.n)}</b><small>${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long' })}${g.o ? '. But\u00a0:\u00a0' + echapper(g.o).replace(/ /g, '\u00a0') : ''}</small></span>${signe('droite')}</button><div id="cad">${dessinCadran(M)}</div><div class="dblf" id="relf" aria-live="polite">${ficheCadran(M)}</div></section>`;
+  const g = M.but,
+    corps = `<div id="cad">${dessinCadran(M)}</div><div class="dblf" id="relf" aria-live="polite">${ficheCadran(M)}</div></section>`;
+  if (M.libre)
+    return `<section class="cdbl crel"><h2>${semainesPrepa(M).n > 1 ? `Tes ${semainesPrepa(M).n} dernières semaines` : 'Ta semaine'}</h2>${corps}`;
+  return `<section class="cdbl crel"><button class="relt" data-a="but" data-x="${echapper(g.id)}" aria-label="Modifier l'objectif ${echapper(g.n)}"><span><b>${echapper(g.n)}</b><small>${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long' })}${g.o ? '. But\u00a0:\u00a0' + echapper(g.o).replace(/ /g, '\u00a0') : ''}</small></span>${signe('droite')}</button>${corps}`;
 }
 // Le trait balaie le tour, les semaines s'allument sur son passage
 function animerCadran(h = $('cad')) {
@@ -197,7 +244,7 @@ function animerCadran(h = $('cad')) {
 }
 Object.assign(ACTIONS, {
   cadsem: (d) => {
-    const M = etatPrepa();
+    const M = etatCadran();
     semTouche = semTouche === d ? '' : d;
     reecriture = false;
     $('cad').innerHTML = dessinCadran(M);

@@ -1424,7 +1424,26 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
   await p.setViewportSize({ width: 390, height: 844 });
-  // Aucun objectif : pas de cadran, l'écran invite à en ajouter un
+  // L'historique de la montre et une vieille séance n'allongent pas la prépa
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    for (let i = 0; i < 20; i++) {
+      const d = ajouterJours(T, -7 * i - 1), k = d.slice(0, 7);
+      (activites[k] ||= []).push({ id: 'g' + i, d, z: new Date(d + 'T12:00:00').getTime(), s: 'bike', t: 'Sortie ' + i, m: 60, km: 20 });
+    }
+    seances.vieille = { d: ajouterJours(T, -60), s: 'run', t: 'Vieille', m: 40, e: [], fait: { m: 40, t: 30 } };
+    recalculer(); allerA('prepa');
+  })()`);
+  const n = await p.evaluate('semainesPrepa(etatPrepa()).n');
+  assert.ok(n >= 5 && n <= 6, 'la roue ne couvre que la prépa : ' + n);
+  assert.equal(await p.evaluate('semainesPrepa(etatPrepa()).S.reduce((a, x) => a + x.A.length, 0)'), 0);
+  // Sans prépa, elle montre tous les entraînements
+  await p.evaluate("config.goals = []; allerA('prepa')");
+  assert.match(await p.innerText('.crel'), /Tes 2[01] dernières semaines[\s\S]*23\s*séances/);
+  await p.evaluate('ACTIONS.cadsem(lundi(ajouterJours(aujourdhui(), -15)))');
+  assert.match(await p.innerText('#relf'), /Sortie 2/);
+  await p.evaluate("semTouche = ''; seances = {}; activites = {}; recalculer()");
+  // Aucun objectif et rien de fait : pas de cadran, l'écran invite à en ajouter un
   await p.evaluate("config.goals = []; allerA('prepa')");
   assert.equal(await p.locator('.crel').count(), 0);
   assert.match(await p.innerText('main'), /Ajoute une course/);
