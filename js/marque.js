@@ -30,7 +30,6 @@ function colonne(x, y, l, h, p, u, max) {
   }
   return s;
 }
-const LOGO =
-  '<span class="lg" role="img" aria-label="Kaizen"><svg class="k"><use href="#kz"/></svg><svg class="m"><use href="#kmot"/></svg></span>';
+const LOGO = '<img class="lg" src="icone.svg?v=2" alt="Kaizen" width="104" height="104">';
 // Une ombre sous le bandeau dès que la page défile dessous
 addEventListener('scroll', () => $('haut').classList.toggle('pose', scrollY > 4), { passive: true });

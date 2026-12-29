@@ -5,6 +5,7 @@ const PUBLICS = [
   'index.html',
   'confidentialite.html',
   'app.webmanifest',
+  'favicon.svg',
   'icone.svg',
   'icone-180.png',
   'icone-192.png',

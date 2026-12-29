@@ -260,17 +260,11 @@ label > :is(input, select, textarea) {
 .lg {
   display: flex;
   align-items: center;
-  gap: 7px;
   flex: 1;
 }
-.lg .k {
-  width: 38px;
-  height: 38px;
-  flex: none;
-}
-.lg .m {
-  width: 92px;
-  height: 24px;
+.lg svg {
+  width: 112px;
+  height: 35px;
 }
 .ic {
   width: 44px;
@@ -4874,15 +4868,11 @@ body[data-v='ob'] main {
   padding-bottom: 26px;
 }
 .acc .lg {
+  display: block;
+  width: 104px;
+  height: 104px;
+  border-radius: 23%;
   margin-bottom: 30px;
-}
-.acc .lg .k {
-  width: 60px;
-  height: 60px;
-}
-.acc .lg .m {
-  width: 142px;
-  height: 36px;
 }
 .acc h1 {
   font-size: clamp(28px, 7.6vw, 46px);
@@ -5001,7 +4991,7 @@ textarea,
     sans-serif;
 }
 
-/* lancement : le K se pose, puis on passe à travers pour entrer dans l'appli */
+/* lancement : le nom se pose, le point tombe sur le i, puis on entre dans l'appli */
 #lancement {
   position: fixed;
   inset: 0;
@@ -5009,7 +4999,7 @@ textarea,
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #170b2b;
+  background: radial-gradient(circle at 96% -4%, #ff6a45, #d42bb0 24%, #43189c 52%, #140a33 82%);
   animation:
     lancement-fond 0.26s ease-out 0.56s forwards,
     lancement-fin 0s 0.84s forwards;
@@ -5018,11 +5008,20 @@ textarea,
   display: none;
 }
 #lancement svg {
-  width: 112px;
-  height: 112px;
+  width: min(62vw, 300px);
+  overflow: visible;
   animation:
     lancement-pose 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards,
     lancement-entree 0.3s cubic-bezier(0.6, 0, 0.9, 0.5) 0.5s forwards;
+}
+#lancement circle {
+  animation: lancement-point 0.3s cubic-bezier(0.5, 0, 0.8, 0.6) 0.14s backwards;
+}
+@keyframes lancement-point {
+  from {
+    transform: translateY(-34px);
+    opacity: 0;
+  }
 }
 @keyframes lancement-pose {
   from {
@@ -5032,7 +5031,7 @@ textarea,
 }
 @keyframes lancement-entree {
   to {
-    transform: scale(5);
+    transform: scale(1.12);
     opacity: 0;
   }
 }
