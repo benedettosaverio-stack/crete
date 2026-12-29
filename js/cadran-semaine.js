@@ -15,6 +15,7 @@ const seancesCadran = (c, d) => [
       i: iconeSport(w),
       t: w.t,
       m: Math.round(f ? f.m : minutesSeance(w)),
+      v: mesureSeance(w, c.mesure),
       ok: !!f,
       manquee: !f && d < aujourdhui(),
       bouge: !f && !!seances[w.id],
@@ -26,6 +27,7 @@ const seancesCadran = (c, d) => [
     i: a.s,
     t: a.t,
     m: Math.round(a.m),
+    v: mesureActivite(a, c.mesure),
     ok: true,
   })),
 ];
@@ -75,15 +77,20 @@ function centreSemaine(c) {
       ? [v.o.t, v.d ? 'vers ' + nom(v.d) : 'lâche pour annuler']
       : jourVise
         ? [
-            l.length ? dureeLisible(l.reduce((a, o) => a + o.m, 0)) : 'Repos',
+            l.length
+              ? direMesure(
+                  l.reduce((a, o) => a + o.v, 0),
+                  c.mesure,
+                )
+              : 'Repos',
             nom(jourVise) + (l.length > 1 ? `, ${l.length}\u00a0séances` : ''),
           ]
         : [
-            dureeLisible(Math.round(c.minutes)),
+            direMesure(c.mesure === 'h' ? c.minutes : c.fait + c.reste, c.mesure),
             `${dateLisible(c.d, { day: 'numeric', ...(c.d.slice(0, 7) === ajouterJours(c.d, 6).slice(0, 7) ? {} : { month: 'short' }) })} au ${dateLisible(ajouterJours(c.d, 6), { day: 'numeric', month: 'short' })}`,
           ],
     court = gros.length > 14 ? gros.slice(0, 13).trim() + '…' : gros;
-  return `<circle r="76" fill="transparent"/><text class="big_" text-anchor="middle" y="6" style="font-size:${Math.min(34, Math.round(205 / Math.max(5, court.length)))}px">${echapper(court)}</text><text text-anchor="middle" y="30" class="pt_">${petit}</text>`;
+  return `<circle r="76" fill="transparent"/><text class="big_" text-anchor="middle" y="6" style="font-size:${Math.min(34, Math.round(205 / Math.max(5, court.length)))}px">${echapper(court)}</text>${sousCentre(petit, v || (jourVise && !l.length) ? '' : c.mesure, 30)}`;
 }
 function dessinSemaine(c) {
   const zones = [...Array(7)]
@@ -222,7 +229,7 @@ Object.assign(ACTIONS, {
   cadjour: (d) => {
     const M = etatCadran();
     jourVise = jourVise === d ? '' : d;
-    rafraichirSemaine(semaineOuverte(semainesPrepa(M)));
+    rafraichirSemaine(semaineOuverte(semainesPrepa(M, mesureCadran)));
     montrerFicheCadran(M);
   },
 });

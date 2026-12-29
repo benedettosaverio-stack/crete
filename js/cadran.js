@@ -108,6 +108,7 @@ function semainesPrepa(M, mesure = 'charge') {
         };
       return {
         d,
+        mesure,
         W,
         A,
         vide: !!vide,
@@ -133,22 +134,48 @@ const pointCadran = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a
   arcCadran = (r, a, b) =>
     `M${pointCadran(r, a)}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pointCadran(r, b)}`;
 // Au centre : le compte à rebours, ou la semaine choisie
+// Une valeur dans la mesure choisie
+const direMesure = (v, mesure) =>
+    mesure === 'charge'
+      ? String(Math.round(v))
+      : mesure === 'km'
+        ? Math.round(v) + '\u00a0km'
+        : dureeLisible(Math.round(v)),
+  // Un nombre seul ne se comprend pas : la charge porte son nom
+  sousCentre = (petit, mesure, y) =>
+    mesure === 'charge'
+      ? `<text text-anchor="middle" y="${y}" class="pt_">de charge</text><text text-anchor="middle" y="${y + 18}" class="pt_">${petit}</text>`
+      : `<text text-anchor="middle" y="${y}" class="pt_">${petit}</text>`,
+  mesureSeance = (w, mesure) => {
+    const f = realise(w);
+    return mesure === 'charge'
+      ? f
+        ? f.t
+        : chargePrevue(w)
+      : mesure === 'km'
+        ? ['run', 'force'].includes(w.s)
+          ? f
+            ? kmFaits(w)
+            : kmEstimes(w)
+          : 0
+        : f
+          ? f.m
+          : minutesSeance(w);
+  },
+  mesureActivite = (a, mesure) =>
+    mesure === 'charge' ? chargeActivite(a) : mesure === 'km' ? (a.s === 'run' ? a.km || 0 : 0) : a.m;
 function centreCadran(M, { S, n, ici, mesure }, c) {
   const j = ecartJours(aujourdhui(), M.jusqu),
     jour = (d) => dateLisible(d, { day: 'numeric', month: 'short' }),
     [gros, petit] = c
       ? [
-          !c.minutes
-            ? 'Repos'
-            : mesure === 'km'
-              ? Math.round(c.fait + c.reste) + '\u00a0km'
-              : dureeLisible(Math.round(c.minutes)),
+          !c.minutes ? 'Repos' : direMesure(mesure === 'h' ? c.minutes : c.fait + c.reste, mesure),
           `${jour(c.d)} au ${jour(ajouterJours(c.d, 6))}`,
         ]
       : M.libre
         ? [`${S.reduce((a, x) => a + x.A.length + x.W.filter(realise).length, 0)}`, 'séances']
         : [j ? 'J-' + j : 'Jour J', n > 1 ? `semaine ${ici + 1} sur ${n}` : 'dernière semaine'];
-  return `<circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text><text text-anchor="middle" y="33" class="pt_">${petit}</text>`;
+  return `<circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text>${sousCentre(petit, c?.minutes ? mesure : '', 33)}`;
 }
 // gagne : charge de la séance qu'on vient de finir, pour faire pousser ses blocs
 function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
@@ -203,12 +230,12 @@ function ficheCadran(M) {
           const f = realise(w);
           return [
             w.d,
-            `<button class="relw ${f ? 'faite' : ''}" data-a="ouvrir" data-x="${echapper(w.id)}"><span><b>${echapper(w.t)}</b><small>${majuscule(dateLisible(w.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(f ? f.m : minutesSeance(w)))}${f ? '' : w.d < T ? ', manquée' : ''}</small></span>${signe(f ? 'coche' : 'droite')}</button>`,
+            `<button class="relw ${f ? 'faite' : ''}" data-a="ouvrir" data-x="${echapper(w.id)}"><span><b>${echapper(w.t)}</b><small>${majuscule(dateLisible(w.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(f ? f.m : minutesSeance(w)))}${mesureCadran === 'charge' ? `, charge ${Math.round(mesureSeance(w, 'charge'))}` : ''}${f ? '' : w.d < T ? ', manquée' : ''}</small></span>${signe(f ? 'coche' : 'droite')}</button>`,
           ];
         }),
         ...c.A.map((a) => [
           a.d,
-          `<div class="relw faite"><span><b>${echapper(a.t)}</b><small>${majuscule(dateLisible(a.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(a.m))}</small></span>${signe('coche')}</div>`,
+          `<div class="relw faite"><span><b>${echapper(a.t)}</b><small>${majuscule(dateLisible(a.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(a.m))}${mesureCadran === 'charge' ? `, charge ${Math.round(chargeActivite(a))}` : ''}</small></span>${signe('coche')}</div>`,
         ]),
       ]
         .filter((x) => !dedans || !jourVise || x[0] === jourVise)
@@ -331,7 +358,7 @@ function montrerFicheCadran(M) {
       if (u < RAYON_CADRAN - 8 || u > RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN + 24) return;
       g = { cx, cy, x, y, t: performance.now(), mene: false, e: r.width / 340 };
       if (semDedans) {
-        g.c = semaineOuverte(semainesPrepa(etatCadran()));
+        g.c = semaineOuverte(semainesPrepa(etatCadran(), mesureCadran));
         g.j = part(x, y, 7);
       }
     },

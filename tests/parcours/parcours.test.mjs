@@ -611,7 +611,7 @@ test("accueil : la semaine et le chemin jusqu'à l'objectif", async () => {
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.locator('.cads').count(), 4);
   await p.evaluate('ACTIONS.cadsem(saison()[1].d)');
-  assert.match(await p.textContent('#cad .cadc'), /40 min/);
+  assert.match(await p.textContent('#cad .cadc'), /^30\s*de charge/);
   assert.match(await p.innerText('#relf'), /Voir au calendrier\s+Réécrire[\s\S]*40 min/);
   await p.click('.osem [data-a=aller]');
   assert.equal(await p.evaluate('vue'), 'calendrier');
@@ -1447,6 +1447,15 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
   await p.click('[data-a=cadmes][data-x=km]');
   assert.equal(await p.locator('.cadm [aria-pressed=true]').innerText(), 'Km à pied');
   await p.click('[data-a=cadmes][data-x=charge]');
+  // Chaque mesure s'affiche au centre dans son unité
+  const centre = async (k) => {
+    await p.evaluate(`mesureCadran = '${k}'; semTouche = lundi(aujourdhui()); afficher()`);
+    return (await p.locator('#cad .cadc').textContent()).replace(/\s/g, ' ');
+  };
+  assert.match(await centre('charge'), /^\d+de charge/);
+  assert.match(await centre('km'), /^\d+ km/);
+  assert.match(await centre('h'), /^\d+ (h|min)/);
+  await p.evaluate("mesureCadran = 'charge'; semTouche = ''; afficher()");
   await p.setViewportSize({ width: 320, height: 640 });
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
