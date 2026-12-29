@@ -723,3 +723,91 @@ dialog {
 .tpq > span {
   flex: 1;
 }
+
+/* --- dans une semaine du cadran --- */
+#cad {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cadm {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 0 2px;
+}
+.cadm button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff14;
+  box-shadow: none;
+  color: #cbbbe6;
+  font-size: 14px;
+}
+.cadm [aria-pressed='true'] {
+  background: #f6effc;
+  color: #1a0d38;
+}
+.cadsm .cadc {
+  cursor: pointer;
+}
+.cadj {
+  pointer-events: none;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1),
+    opacity 0.2s;
+}
+.cadj.on {
+  transform: translate(var(--x), var(--y));
+}
+.cadj.loin {
+  opacity: 0.42;
+}
+.cadj > path {
+  stroke: #ffffff17;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cadj .ok,
+.cadj .prev {
+  stroke: var(--c);
+}
+.cadj .prev {
+  stroke-opacity: 0.8;
+}
+.cadj .fant,
+.cadj path.manq {
+  stroke: var(--c);
+  stroke-opacity: 0.36;
+}
+.cadj g.manq {
+  opacity: 0.5;
+}
+.cadj .on text,
+.cadj.on text,
+.cad .auj {
+  fill: #fff;
+}
+.cadsm .zone {
+  stroke-width: 84;
+}
+#cadv {
+  pointer-events: none;
+}
+#cadv circle {
+  fill: #2b1759;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.dblf .ouvs {
+  width: 100%;
+  margin-bottom: 14px;
+}
+/* Le contour du navigateur, calculé sur un trait épais, barrait tout l'anneau */
+.cadsm .zone:focus {
+  outline: none;
+}
+.cadsm .zone:focus-visible {
+  stroke: #ffffff14;
+}

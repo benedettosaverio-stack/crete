@@ -3,7 +3,8 @@
 const CRANS_SEMAINE = 10, // blocs par secteur
   RAYON_CADRAN = 82, // rayon du premier bloc
   PAS_CADRAN = 6.2;
-let semTouche = ''; // le lundi de la semaine touchée
+let semTouche = '', // le lundi de la semaine touchée
+  mesureCadran = 'charge'; // ce que montre la longueur : charge, km ou h
 // Premier jour de la prépa : sa première séance prévue. Les routines et l'historique de la montre
 // n'en font pas partie, et après trois semaines sans rien c'est une autre période.
 function debutPrepa(limite, fin) {
@@ -65,7 +66,7 @@ function etatPrepa() {
 }
 // Semaine par semaine : charge faite, charge encore prévue.
 // Pendant une prépa, seules ses séances comptent ; sinon, tout ce qui a été fait.
-function semainesPrepa(M) {
+function semainesPrepa(M, mesure = 'charge') {
   const T = aujourdhui(),
     J = parJour(),
     dans = (d) => d > M.avant && d <= M.jusqu,
@@ -87,16 +88,32 @@ function semainesPrepa(M) {
         vide = M.vides.find((x) => x.d === d),
         // Une séance manquée ne sera plus faite : elle laisse un creux
         reste = W.filter((w) => !realise(w) && w.d >= T);
+      const F = W.filter(realise),
+        somme = (l, f) => l.reduce((a, x) => a + f(x), 0),
+        // Pour chaque mesure : fait, puis encore prévu. Une semaine pas encore écrite suit la durée visée
+        V = {
+          charge: [
+            somme(F, (w) => realise(w).t) + somme(A, chargeActivite),
+            somme(reste, chargePrevue) + (vide ? vide.h * 45 : 0),
+          ],
+          h: [
+            somme(F, (w) => realise(w).m) + somme(A, (a) => a.m),
+            somme(reste, minutesSeance) + (vide ? vide.h * 60 : 0),
+          ],
+          km: [
+            somme(F, (w) => (['run', 'force'].includes(w.s) ? kmFaits(w) : 0)) +
+              somme(A, (a) => (a.s === 'run' ? a.km || 0 : 0)),
+            somme(reste, (w) => (['run', 'force'].includes(w.s) ? kmEstimes(w) : 0)),
+          ],
+        };
       return {
         d,
         W,
         A,
         vide: !!vide,
-        fait:
-          W.filter(realise).reduce((a, w) => a + realise(w).t, 0) +
-          A.reduce((a, x) => a + chargeActivite(x), 0),
-        // Semaine pas encore écrite : d'après la durée visée
-        reste: reste.reduce((a, w) => a + chargePrevue(w), 0) + (vide ? vide.h * 45 : 0),
+        fait: V[mesure][0],
+        reste: V[mesure][1],
+        aPied: V.km[0] + V.km[1] > 1,
         minutes:
           W.reduce((a, w) => a + (realise(w)?.m || (w.d >= T ? minutesSeance(w) : 0)), 0) +
           A.reduce((a, x) => a + x.m, 0) +
@@ -106,6 +123,8 @@ function semainesPrepa(M) {
   return {
     S,
     n,
+    mesure,
+    aPied: S.some((x) => x.aPied),
     ici: S.findIndex((x) => x.d === lundi(T)),
     max: Math.max(1, ...S.map((x) => x.fait + x.reste)),
   };
@@ -114,12 +133,16 @@ const pointCadran = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a
   arcCadran = (r, a, b) =>
     `M${pointCadran(r, a)}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pointCadran(r, b)}`;
 // Au centre : le compte à rebours, ou la semaine choisie
-function centreCadran(M, { S, n, ici }, c) {
+function centreCadran(M, { S, n, ici, mesure }, c) {
   const j = ecartJours(aujourdhui(), M.jusqu),
     jour = (d) => dateLisible(d, { day: 'numeric', month: 'short' }),
     [gros, petit] = c
       ? [
-          c.minutes ? dureeLisible(Math.round(c.minutes)) : 'Repos',
+          !c.minutes
+            ? 'Repos'
+            : mesure === 'km'
+              ? Math.round(c.fait + c.reste) + '\u00a0km'
+              : dureeLisible(Math.round(c.minutes)),
           `${jour(c.d)} au ${jour(ajouterJours(c.d, 6))}`,
         ]
       : M.libre
@@ -166,28 +189,33 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
     }${x.mois || ''}`;
   }).join('');
   const k = c ? S.indexOf(c) : ici;
-  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="${M.libre ? 'Tes entraînements' : 'Ta prépa'}, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? `data-a="cadsem" data-x="${c.d}"` : ''}>${centreCadran(M, P, c)}</g><g class="cadk" style="transform:rotate(${(((k + 0.5) / n) * 360).toFixed(2)}deg)" aria-hidden="true"><circle cy="${-bout - 4}" r="6.500"/></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
+  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="${M.libre ? 'Tes entraînements' : 'Ta prépa'}, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? 'data-a="cadcentre"' : ''}>${centreCadran(M, P, c)}</g><g class="cadk" style="transform:rotate(${(((k + 0.5) / n) * 360).toFixed(2)}deg)" aria-hidden="true"><circle cy="${-bout - 4}" r="6.500"/></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
 }
 function ficheCadran(M) {
   const ligne = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`,
     T = aujourdhui(),
     c = semTouche && semainesPrepa(M).S.find((x) => x.d === semTouche);
-  // La semaine touchée : ses séances, dans l'ordre
+  // La semaine touchée : ses séances, dans l'ordre. Ouverte, on peut n'en garder qu'un jour
   if (c) {
-    const l = [
-      ...c.W.map((w) => {
-        const f = realise(w);
-        return [
-          w.d,
-          `<button class="relw ${f ? 'faite' : ''}" data-a="ouvrir" data-x="${echapper(w.id)}"><span><b>${echapper(w.t)}</b><small>${majuscule(dateLisible(w.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(f ? f.m : minutesSeance(w)))}${f ? '' : w.d < T ? ', manquée' : ''}</small></span>${signe(f ? 'coche' : 'droite')}</button>`,
-        ];
-      }),
-      ...c.A.map((a) => [
-        a.d,
-        `<div class="relw faite"><span><b>${echapper(a.t)}</b><small>${majuscule(dateLisible(a.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(a.m))}</small></span>${signe('coche')}</div>`,
-      ]),
-    ].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    return `${outilsSemaine(c.d)}${l.map((x) => x[1]).join('') || `<p>${c.vide ? 'Séances pas encore écrites' : 'Aucune séance cette semaine'}</p>`}`;
+    const dedans = semDedans === c.d,
+      l = [
+        ...c.W.map((w) => {
+          const f = realise(w);
+          return [
+            w.d,
+            `<button class="relw ${f ? 'faite' : ''}" data-a="ouvrir" data-x="${echapper(w.id)}"><span><b>${echapper(w.t)}</b><small>${majuscule(dateLisible(w.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(f ? f.m : minutesSeance(w)))}${f ? '' : w.d < T ? ', manquée' : ''}</small></span>${signe(f ? 'coche' : 'droite')}</button>`,
+          ];
+        }),
+        ...c.A.map((a) => [
+          a.d,
+          `<div class="relw faite"><span><b>${echapper(a.t)}</b><small>${majuscule(dateLisible(a.d, { weekday: 'long' }))}, ${dureeLisible(Math.round(a.m))}</small></span>${signe('coche')}</div>`,
+        ]),
+      ]
+        .filter((x) => !dedans || !jourVise || x[0] === jourVise)
+        .sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (dedans)
+      return `<div class="osem">${memoireLocale.g('cad-deplace') || !c.W.some((w) => !realise(w) && seances[w.id]) ? '' : '<p>Glisse une séance vers un autre jour</p>'}<div class="actions"><button data-a="cadtout">Retour</button><button data-a="aller" data-x="${c.d}">Calendrier</button></div></div>${l.map((x) => x[1]).join('')}`;
+    return `${l.length ? `<button class="go gros ouvs" data-a="cadentre" data-x="${c.d}">Ouvrir la semaine</button>` : ''}${outilsSemaine(c.d)}${l.map((x) => x[1]).join('') || `<p>${c.vide ? 'Séances pas encore écrites' : 'Aucune séance cette semaine'}</p>`}`;
   }
   if (M.libre) {
     const S = semainesPrepa(M).S,
@@ -224,7 +252,9 @@ function blocCadran() {
   const M = etatCadran();
   if (!M) return '';
   const g = M.but,
-    corps = `<div id="cad">${dessinCadran(M)}</div><div class="dblf" id="relf" aria-live="polite">${ficheCadran(M)}</div></section>`;
+    P = semainesPrepa(M, mesureCadran),
+    c = semaineOuverte(P),
+    corps = `<div id="cad">${c ? dessinSemaine(c) : pilulesCadran(P) + dessinCadran(M, P)}</div><div class="dblf" id="relf" aria-live="polite">${ficheCadran(M)}</div></section>`;
   if (M.libre)
     return `<section class="cdbl crel"><h2>${semainesPrepa(M).n > 1 ? `Tes ${semainesPrepa(M).n} dernières semaines` : 'Ta semaine'}</h2>${corps}`;
   return `<section class="cdbl crel"><button class="relt" data-a="but" data-x="${echapper(g.id)}" aria-label="Modifier l'objectif ${echapper(g.n)}"><span><b>${echapper(g.n)}</b><small>${echapper(nomObjectif(g))}, ${dateLisible(g.d, { day: 'numeric', month: 'long' })}${g.o ? '. But\u00a0:\u00a0' + echapper(g.o).replace(/ /g, '\u00a0') : ''}</small></span>${signe('droite')}</button>${corps}`;
@@ -270,12 +300,8 @@ function viserSemaine(d, M, P) {
   b.style.transform = `rotate(${(avant + ((((but - avant) % 360) + 540) % 360) - 180).toFixed(2)}deg)`;
   centre.innerHTML = centreCadran(M, P, c);
   if (c) {
-    centre.dataset.a = 'cadsem';
-    centre.dataset.x = d;
-  } else {
-    delete centre.dataset.a;
-    delete centre.dataset.x;
-  }
+    centre.dataset.a = 'cadcentre';
+  } else delete centre.dataset.a;
 }
 function montrerFicheCadran(M) {
   $('relf').innerHTML = ficheCadran(M);
@@ -287,10 +313,11 @@ function montrerFicheCadran(M) {
 {
   let g = null,
     fini = 0;
-  const semaineSous = (x, y) => {
+  // La part du tour sous le doigt, sur n parts
+  const part = (x, y, n) => {
       const a = Math.atan2(y - g.cy, x - g.cx) + Math.PI / 2,
         t = 2 * Math.PI;
-      return g.P.S[Math.floor((((a % t) + t) % t) / (t / g.P.n)) % g.P.n].d;
+      return Math.floor((((a % t) + t) % t) / (t / n)) % n;
     },
     poser = (cible, x, y) => {
       const svg = cible.closest?.('#cad .cad');
@@ -302,7 +329,11 @@ function montrerFicheCadran(M) {
         u = Math.hypot(x - cx, y - cy) / (r.width / 340);
       // Le centre et les coins laissent la page défiler
       if (u < RAYON_CADRAN - 8 || u > RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN + 24) return;
-      g = { cx, cy, x, y, t: performance.now(), mene: false };
+      g = { cx, cy, x, y, t: performance.now(), mene: false, e: r.width / 340 };
+      if (semDedans) {
+        g.c = semaineOuverte(semainesPrepa(etatCadran()));
+        g.j = part(x, y, 7);
+      }
     },
     // Vrai quand le geste pilote le cadran
     bouger = (x, y, souris) => {
@@ -317,10 +348,29 @@ function montrerFicheCadran(M) {
         }
         g.mene = true;
         g.M = etatCadran();
-        g.P = semainesPrepa(g.M);
+        g.P = semainesPrepa(g.M, mesureCadran);
         reecriture = false;
+        if (g.c) {
+          const o = attraperSeance(g.c, g.j, Math.atan2(g.y - g.cy, g.x - g.cx));
+          if (o?.bouge) {
+            volCadran = { o, d: ajouterJours(g.c.d, g.j) };
+            jourVise = '';
+          }
+        }
       }
-      const d = semaineSous(x, y);
+      if (g.c) {
+        const X = (x - g.cx) / g.e,
+          Y = (y - g.cy) / g.e,
+          d = Math.hypot(X, Y) > 58 ? ajouterJours(g.c.d, part(x, y, 7)) : '';
+        if (volCadran) porterSeance(g.c, X, Y, d);
+        else if (d && d !== jourVise) {
+          jourVise = d;
+          rafraichirSemaine(g.c);
+          navigator.vibrate?.(4);
+        }
+        return true;
+      }
+      const d = g.P.S[part(x, y, g.P.n)].d;
       if (d !== g.d) {
         g.d = d;
         viserSemaine(d, g.M, g.P);
@@ -328,16 +378,17 @@ function montrerFicheCadran(M) {
       }
       return true;
     },
-    lacher = () => {
+    lacher = (e) => {
       if (g?.mene) {
         fini = performance.now();
+        if (volCadran) lacherSeance(g.c, e?.type !== 'touchcancel' && e?.type !== 'touchstart');
         if ($('relf')) montrerFicheCadran(g.M);
       }
       g = null;
     };
   document.addEventListener(
     'touchstart',
-    (e) => (e.touches.length === 1 ? poser(e.target, e.touches[0].clientX, e.touches[0].clientY) : lacher()),
+    (e) => (e.touches.length === 1 ? poser(e.target, e.touches[0].clientX, e.touches[0].clientY) : lacher(e)),
     { passive: true },
   );
   document.addEventListener(
@@ -365,10 +416,14 @@ function montrerFicheCadran(M) {
   );
 }
 Object.assign(ACTIONS, {
+  // Un premier toucher choisit la semaine, un second l'ouvre
   cadsem: (d) => {
-    const M = etatCadran();
+    const M = etatCadran(),
+      P = semainesPrepa(M, mesureCadran),
+      c = P.S.find((x) => x.d === d);
+    if (semTouche === d && c && c.W.length + c.A.length) return entrerSemaine(d);
     reecriture = false;
-    viserSemaine(semTouche === d ? '' : d, M, semainesPrepa(M));
+    viserSemaine(semTouche === d ? '' : d, M, P);
     montrerFicheCadran(M);
   },
 });

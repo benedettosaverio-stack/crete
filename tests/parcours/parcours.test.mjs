@@ -1390,7 +1390,7 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
     const T = aujourdhui(), L = lundi(T);
     config.goals = [{ id: 'mi', n: 'Semi de test', d: ajouterJours(L, 34), k: 'semi', pr: 'A', o: '1:59:00', max: '' }];
     seances = {}; activites = {};
-    for (let i = 1; i <= 12; i++) seances['v' + i] = { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30 } } : {}) };
+    for (let i = 1; i <= 12; i++) seances['v' + i] = { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30, km: 7 } } : {}) };
     recalculer();
     const M = etatPrepa();
     const P = semainesPrepa(M);
@@ -1442,6 +1442,10 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
   assert.match(await p.innerText('#relf'), /Voir au calendrier|Écrire|Réécrire/);
   await p.click('#cad .cadc');
   assert.equal(await p.evaluate('semTouche'), '');
+  // La mesure change, puis on entre dans la semaine et on déplace une séance
+  await p.click('[data-a=cadmes][data-x=km]');
+  assert.equal(await p.locator('.cadm [aria-pressed=true]').innerText(), 'Km à pied');
+  await p.click('[data-a=cadmes][data-x=charge]');
   await p.setViewportSize({ width: 320, height: 640 });
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
@@ -1470,6 +1474,62 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
   assert.equal(await p.locator('.crel').count(), 0);
   assert.match(await p.innerText('main'), /Ajoute une course/);
   await p.evaluate("allerA('jour')");
+});
+
+test('cadran : ouvrir une semaine et déplacer une séance du doigt', async () => {
+  const avant = new Map([...a.base].filter(([k]) => k.startsWith('w/')));
+  for (const k of avant.keys()) a.base.delete(k);
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    config.goals = [{ id: 'mi', n: 'Semi de test', d: ajouterJours(lundi(T), 34), k: 'semi', pr: 'A', o: '', max: '' }];
+    seances = {}; activites = {};
+    const L = [];
+    for (let i = 1; i <= 12; i++) L.push(['v' + i, { d: ajouterJours(T, i - 3), s: 'run', t: 'Vol ' + i, m: 40, e: [], ...(i < 2 ? { fait: { m: 40, t: 30 } } : {}) }]);
+    appliquerSeances(L); allerA('prepa');
+  })()`);
+  const mesurer = () =>
+    p.evaluate(
+      "(() => { document.querySelector('.cad').scrollIntoView({ block: 'center' }); const r = document.querySelector('.cad').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 340]; })()",
+    );
+  let boite;
+  const au = (tour) => {
+    const x = tour * 2 * Math.PI - Math.PI / 2;
+    return [boite[0] + Math.cos(x) * 112 * boite[2], boite[1] + Math.sin(x) * 112 * boite[2]];
+  };
+  // Une séance faite ne bouge pas
+  assert.equal(
+    await p.evaluate(
+      "(() => { const c = semainesPrepa(etatPrepa()).S.find((x) => x.W.some((w) => w.id === 'v1')); return seancesCadran(c, seances.v1.d)[0].bouge; })()",
+    ),
+    false,
+  );
+  const S = await p.evaluate('lundi(seances.v9.d)');
+  await p.evaluate((d) => (ACTIONS.cadsem(d), ACTIONS.cadsem(d)), S);
+  await p.waitForSelector('.cadsm');
+  boite = await mesurer();
+  const jourDe = (id) => p.evaluate((i) => seances[i].d, id);
+  const de = await p.evaluate('ecartJours(lundi(seances.v9.d), seances.v9.d)'),
+    vers = de < 5 ? de + 2 : de - 2;
+  await p.mouse.move(...au((de + 0.5) / 7));
+  await p.mouse.down();
+  await p.mouse.move(...au((de + 0.7) / 7));
+  await p.mouse.move(...au((vers + 0.5) / 7));
+  assert.match(await p.innerHTML('#cad .cadc'), /vers /);
+  await p.mouse.up();
+  assert.equal(await jourDe('v9'), await p.evaluate(([d, n]) => ajouterJours(d, n), [S, vers]));
+  assert.equal(await p.locator('.cadsm').count(), 1, 'on reste dans la semaine');
+  await p.click('#bul button');
+  assert.equal(await jourDe('v9'), await p.evaluate(([d, n]) => ajouterJours(d, n), [S, de]));
+  // Toucher un jour ne montre que ses séances ; le centre ramène à la semaine puis à la prépa
+  await p.evaluate(([d, n]) => ACTIONS.cadjour(ajouterJours(d, n)), [S, de]);
+  assert.match(await p.innerText('#relf'), /Vol 9/);
+  assert.equal(await p.locator('#relf .relw').count(), 1);
+  await p.evaluate('ACTIONS.cadsort()');
+  await p.evaluate('ACTIONS.cadsort()');
+  assert.equal(await p.locator('.cadsm').count(), 0);
+  await p.evaluate("appliquerSeances(Object.keys(seances).map((k) => [k, null])); allerA('jour')");
+  await p.waitForTimeout(400);
+  for (const [k, v] of avant) a.base.set(k, v);
 });
 
 test('cockpit : une série à la fois, repos en anneau, correction, gainage tenu', async () => {

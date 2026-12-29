@@ -70,7 +70,7 @@ function allerA(v) {
   fermerDiscussion();
   vue = v;
   reecriture = false;
-  semTouche = '';
+  semTouche = semDedans = jourVise = '';
   try {
     history.replaceState(null, '', '#' + v);
   } catch {}
