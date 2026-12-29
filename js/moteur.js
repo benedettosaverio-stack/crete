@@ -182,6 +182,32 @@ const recalculer = () => {
   cacheHisto = null;
   genererOccurrences();
 };
+// Heure de départ en ms ; un fichier importé la porte dans son identifiant
+const debutActivite = (a) => a.z || (a.id?.[0] === 'f' ? +a.id.slice(1) : 0);
+function rattacherMuscu(w, A) {
+  const act = A.filter((a) => !a.pris && a.s === 'force').sort(
+    (x, y) => Math.abs(x.m - (w.m || 45)) - Math.abs(y.m - (w.m || 45)),
+  )[0];
+  if (act) {
+    act.pris = true;
+    w.act = act;
+  }
+  if (!w.ef || !(act || w.fait)) return;
+  const z = act && debutActivite(act),
+    fin = z + (act?.m || 0) * 6e4,
+    L = A.filter((r) => {
+      const d = debutActivite(r);
+      if (r.pris || r.s !== 'run' || r.m > Math.max(w.ef * 1.8, w.ef + 8)) return false;
+      return !z || !d || (d < fin + 90 * 6e4 && d + r.m * 6e4 > z - 90 * 6e4);
+    })
+      .sort((x, y) => debutActivite(x) - debutActivite(y))
+      .slice(0, 2);
+  if (!L.length) return;
+  L.forEach((r) => (r.pris = true));
+  const milieu = z ? z + act.m * 3e4 : 0;
+  w.tapis =
+    L.length > 1 ? { a: L[0], p: L[1] } : milieu && debutActivite(L[0]) > milieu ? { p: L[0] } : { a: L[0] };
+}
 function parJour() {
   if (cacheJours) return cacheJours;
   const J = {},
@@ -194,9 +220,17 @@ function parJour() {
     j.w.sort((a, b) => ((a.h || '99') < (b.h || '99') ? -1 : (a.h || '99') > (b.h || '99') ? 1 : 0));
   for (const a of toutesActivites()) g(a.d).a.push({ ...a });
   for (const j of Object.values(J)) {
+    // La muscu d'abord : elle garde pour elle les petits footings qui l'entourent
+    for (const w of j.w) if (w.s === 'force') rattacherMuscu(w, j.a);
+    const avecTapis = j.w.some((w) => w.s === 'force' && w.ef);
     for (const w of j.w) {
-      const ok = j.a.filter((a) => !a.pris);
-      const a = ok.find((a) => a.s === w.s) || (w.s === 'comp' && ok.sort((x, y) => y.m - x.m)[0]);
+      if (w.act || w.s === 'force') continue;
+      const ok = j.a.filter((a) => !a.pris),
+        prevu = minutesSeance(w),
+        memes = ok
+          .filter((a) => a.s === w.s && !(avecTapis && a.s === 'run' && a.m < prevu * 0.45))
+          .sort((x, y) => Math.abs(x.m - prevu) - Math.abs(y.m - prevu));
+      const a = memes[0] || (w.s === 'comp' && ok.sort((x, y) => y.m - x.m)[0]);
       if (a) {
         a.pris = true;
         w.act = a;
@@ -206,10 +240,21 @@ function parJour() {
   return (cacheJours = J);
 }
 const journee = (d) => parJour()[d] || { w: [], a: [] };
-const kmFaits = (w) => w.act?.km || w.fait?.km || 0;
+// Les footings faits autour d'une muscu : relevés par la montre, sinon notés à la main
+const footingsFaits = (w) => ['a', 'p'].map((k) => w.tapis?.[k] || w.tap?.[k]).filter(Boolean),
+  chargeFooting = (f) => (f.id ? chargeActivite(f) : chargeMuscu(f.m, f.m));
+const kmFaits = (w) =>
+  w.s === 'force'
+    ? Math.round(footingsFaits(w).reduce((a, f) => a + (f.km || 0), 0) * 100) / 100
+    : w.act?.km || w.fait?.km || 0;
 const realise = (w) =>
   w.act
-    ? { m: w.act.m, t: chargeActivite(w.act) }
+    ? w.s === 'force'
+      ? {
+          m: w.act.m + footingsFaits(w).reduce((a, f) => a + f.m, 0),
+          t: chargeActivite(w.act) + footingsFaits(w).reduce((a, f) => a + chargeFooting(f), 0),
+        }
+      : { m: w.act.m, t: chargeActivite(w.act) }
     : w.fait
       ? {
           m: +w.fait.m || minutesSeance(w),

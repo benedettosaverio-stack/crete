@@ -133,6 +133,18 @@ export async function ouvrirAppli() {
       body: JSON.stringify(ok ? { l: [biscuit] } : { code: 'inconnu' }),
     });
   });
+  // La montre : une clé acceptée, puis les activités posées dans `montre.l`
+  const montre = { l: [], demandes: [] };
+  await ctx.route('**/api/garmin', (r) => {
+    const d = r.request().postDataJSON();
+    montre.demandes.push(d);
+    const ok = d.cle ? d.cle === 'cle-de-test-valable' : !montre.refus;
+    return r.fulfill({
+      status: ok ? 200 : 422,
+      contentType: 'application/json',
+      body: JSON.stringify(!ok ? { code: 'cle' } : d.cle ? { coffre: 'COFFRE' } : { l: montre.l }),
+    });
+  });
   const demandesRepas = [];
   await ctx.route('**/api/repas', (r) => {
     demandesRepas.push(r.request().postDataJSON());
@@ -236,6 +248,7 @@ export async function ouvrirAppli() {
     base,
     demandesIA,
     demandesRepas,
+    montre,
     bugs,
     erreurs,
     fermer: async () => (await nav.close(), serveur.close()),

@@ -711,11 +711,19 @@ function terminerSeance() {
   }
   clearTimeout(minuteurSauvegarde);
   const m = borner(Math.round((Date.now() - live.deb) / 60000), 5, 240),
-    footing = (+seances[id].ef || 0) * (seances[id].efv || []).filter(Boolean).length,
+    efv = seances[id].efv || [],
+    footing = (+seances[id].ef || 0) * efv.filter(Boolean).length,
     w = {
       ...seances[id],
       x: f.filter((x) => x.f.length),
       fait: { m, t: Math.round(chargeMuscu(m, footing)) },
+    };
+  // Un footing coché pendant la séance n'est pas redemandé ; sa distance reste à compléter
+  if (footing)
+    w.tap = {
+      ...w.tap,
+      ...(efv[0] ? { a: { m: w.ef, km: 0 } } : {}),
+      ...(efv[1] ? { p: { m: w.ef, km: 0 } } : {}),
     };
   delete w.deb;
   delete w.efv;

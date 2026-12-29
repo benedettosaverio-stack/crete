@@ -39,6 +39,7 @@ export function charger(maintenant = '2027-01-06T10:00:00') {
     'noter',
     'objectif',
     'trajectoire',
+    'garmin',
   ])
     vm.runInContext(readFileSync(new URL(`../../js/${f}.js`, import.meta.url), 'utf8'), ctx, {
       filename: f + '.js',

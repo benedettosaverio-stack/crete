@@ -29,7 +29,7 @@ const PAGES_PROFIL = {
   muscu: ['Muscu', 'force'],
   sante: ['Santé et matériel', 'calme'],
   nutri: ['Nutrition', 'nutrition'],
-  activites: ['Importer mes activités', 'fichier'],
+  activites: ['Ma montre et mes activités', 'coeur'],
   bugs: ['Bugs signalés', 'autre'],
   compte: ['Compte et confidentialité', 'cle'],
 };
@@ -44,9 +44,13 @@ const resumePage = (k) =>
         : 'Aucune séance',
     sante: () => (config.gen.notes ? 'Renseigné' : 'À compléter'),
     activites: () =>
-      toutesActivites().length
-        ? toutesActivites().length + ' importée' + (toutesActivites().length > 1 ? 's' : '')
-        : 'Garmin, Strava, Coros',
+      montre?.c
+        ? garminErreur
+          ? 'Garmin à vérifier'
+          : 'Garmin reliée'
+        : toutesActivites().length
+          ? toutesActivites().length + ' importée' + (toutesActivites().length > 1 ? 's' : '')
+          : 'Garmin, Strava, Coros',
     bugs: () => (BUGS.liste?.length ? BUGS.liste.length + ' à corriger' : 'Aucun'),
     compte: () => CRETE.session?.user.email || '',
   })[k]?.() || '';
@@ -67,8 +71,7 @@ const CONTENU_PAGES = {
   muscu: () => pageMuscu(),
   sante: () => pageSante(),
   nutri: () => pageNutri(),
-  activites: () =>
-    `<p>${toutesActivites().length} importée${toutesActivites().length > 1 ? 's' : ''}. Elles se rattachent toutes seules aux séances du même jour.</p><p class="mut sm" style="max-width:66ch;margin-top:8px">Exporte ta séance depuis Garmin Connect, Strava ou Coros en .tcx ou .gpx, puis choisis le fichier.</p><label class="fich" for="fic" role="button" tabindex="0">Importer des fichiers</label>`,
+  activites: () => pageActivites(),
   bugs: () => pageBugs(),
   compte: () =>
     `<p class="mut" style="overflow-wrap:anywhere">${echapper(CRETE.session?.user.email)}</p><div class="li"><button data-a="chmdp">Changer de mot de passe</button><button data-a="exporter">Télécharger mes données</button><button data-a="confid">Confidentialité</button><button data-a="sortir">Me déconnecter</button><button class="d" data-a="effacer">Supprimer mon compte</button></div>`,

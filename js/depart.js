@@ -15,6 +15,7 @@ function demarrer(h) {
     lirePhoto();
     envoyerBugs();
     lireBugs();
+    lireMontre();
     await lireDiscussions();
     if (vue === 'coach') afficher();
   });

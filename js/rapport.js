@@ -106,6 +106,11 @@ function releve(w) {
       ]);
     }
   }
+  if (w.s === 'force' && kmFaits(w))
+    L.push([
+      `Tapis, ${dureeLisible(footingsFaits(w).reduce((a, f) => a + f.m, 0))}`,
+      nombreLisible(kmFaits(w)) + ' km',
+    ]);
   if (w.s !== 'force') L.push(['Charge', Math.round(f.t)]);
   const R = recordsSeance(w);
   R.slice(0, 3).forEach(([n, v]) => L.push([n, v, 'record']));

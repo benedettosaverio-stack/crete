@@ -313,7 +313,7 @@ Object.assign(ACTIONS, {
   },
   enrout: () => {
     const w = seances[ouverte];
-    const { d, id, fait: _, rpe, com, ana, deb, act, ...c } = structuredClone(w);
+    const { d, id, fait: _, rpe, com, ana, deb, act, tap: _t, tapis: _p, ...c } = structuredClone(w);
     c.x?.forEach((x) => delete x.f);
     ouvrirRoutine(c, { j: [jourSemaine(d)], du: d < aujourdhui() ? aujourdhui() : d }, d);
   },

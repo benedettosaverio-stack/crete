@@ -636,3 +636,65 @@ dialog {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* La montre */
+.mtr .ok_ {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+.mtr svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--ok, #38d996);
+}
+.mtr small,
+.tpq small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.72;
+}
+.pas_ {
+  list-style: none;
+  counter-reset: pas;
+  margin: 18px 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.pas_ li {
+  counter-increment: pas;
+  display: flex;
+  gap: 14px;
+}
+.pas_ li::before {
+  content: counter(pas);
+  font-family: Unbounded, system-ui;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--pink);
+  width: 18px;
+  flex: none;
+}
+.pas_ a {
+  display: block;
+  padding: 10px 0 4px;
+  font-weight: 700;
+  color: inherit;
+}
+.tpq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.tpq > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.tpq > span {
+  flex: 1;
+}

@@ -139,7 +139,7 @@ const ACTIONS = {
   dupliquer: () => {
     const w = structuredClone(seances[ouverte]),
       id = nouvelId();
-    for (const k of ['fait', 'rpe', 'com', 'ana', 'deb']) delete w[k];
+    for (const k of ['fait', 'rpe', 'com', 'ana', 'deb', 'tap']) delete w[k];
     w.x?.forEach((x) => delete x.f);
     delete w.rt;
     delete w.rd;

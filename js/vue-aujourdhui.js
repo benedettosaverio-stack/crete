@@ -183,7 +183,7 @@ function vueAujourdhui() {
     mot = m?.d === T ? m.t : '';
   }
   const enC = Object.entries(seances).find(([, w]) => w.deb && !w.fait && w.x);
-  return `${enC && !(enGrand.length === 1 && enGrand[0].id === enC[0]) ? `<div class="prop" style="margin-bottom:24px"><b>${echapper(enC[1].t)} en cours</b><p class="mut sm">Commencée ${dateLisible(versCle(new Date(enC[1].deb))) === dateLisible(T) ? "aujourd'hui" : 'le ' + dateLisible(versCle(new Date(enC[1].deb)))}</p><div class="act"><button class="go" data-a="lgo" data-x="${echapper(enC[0])}">Reprendre</button></div></div>` : ''}<div class="duo"><section>${
+  return `${enC && !(enGrand.length === 1 && enGrand[0].id === enC[0]) ? `<div class="prop" style="margin-bottom:24px"><b>${echapper(enC[1].t)} en cours</b><p class="mut sm">Commencée ${dateLisible(versCle(new Date(enC[1].deb))) === dateLisible(T) ? "aujourd'hui" : 'le ' + dateLisible(versCle(new Date(enC[1].deb)))}</p><div class="act"><button class="go" data-a="lgo" data-x="${echapper(enC[0])}">Reprendre</button></div></div>` : ''}<div class="duo"><section>${carteTapis()}${
     jour || !suite.length
       ? `<div class="tt"><h2>Aujourd'hui</h2><button data-a="ajout" data-x="${T}">Ajouter</button></div>${jour || '<p class="mut">Rien de prévu. Profite, ou demande une séance au coach.</p>'}`
       : ''

@@ -1296,6 +1296,95 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('montre Garmin : relier, récupérer, compléter le tapis oublié, délier', async () => {
+  // Les séances laissées par les tests d'avant prendraient celles de la montre
+  await p.waitForFunction(() => !attente);
+  for (const k of [...a.base.keys()]) if (/^[wa]\//.test(k)) a.base.delete(k);
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForFunction(() => pret && !Object.keys(activites).length);
+  await p.evaluate(`(() => {
+    const T = aujourdhui();
+    config.goals = []; activites = {};
+    seances = {
+      fo: { d: T, s: 'force', t: 'Push', m: 45, ef: 10, e: [] },
+      ru: { d: ajouterJours(T, -1), s: 'run', t: 'Footing', m: 40, e: [] },
+    };
+    // Enregistrées pour de bon : la synchronisation relit le carnet
+    appliquerSeances(Object.entries(seances));
+    ACTIONS.pg('activites');
+  })()`);
+  await p.fill('#gcle', 'mauvaise-cle-refusee');
+  await p.click('[data-a=grelier]');
+  await p.waitForSelector('main [role=alert]');
+  assert.match(await p.innerText('main [role=alert]'), /refuse cette clé/);
+  assert.equal(a.base.has('x/garmin'), false);
+  const [T, H] = await p.evaluate('[aujourdhui(), ajouterJours(aujourdhui(), -1)]'),
+    z = new Date(T + 'T12:00:00').getTime(),
+    act = (id, d, s, m, km, dec) => ({
+      id,
+      z: z + dec * 6e4,
+      d,
+      s,
+      t: 'A' + id,
+      m,
+      km,
+      hr: 130,
+      mx: 150,
+      np: 0,
+    });
+  a.montre.l = [
+    act('g1', H, 'run', 41, 7, -1440),
+    act('g2', T, 'force', 44, 0, 0),
+    act('g3', T, 'run', 10, 1.6, -15),
+  ];
+  await p.fill('#gcle', 'cle-de-test-valable');
+  await p.click('[data-a=grelier]');
+  await attendre(
+    () => p.evaluate('toutesActivites().length === 3 && !garminOccupe && !attente'),
+    'séances récupérées',
+  );
+  assert.match(await p.innerText('.mtr'), /Garmin reliée[\s\S]*3 séances/);
+  assert.equal(a.base.get('x/garmin').c, 'COFFRE');
+  assert.doesNotMatch(JSON.stringify([...a.base]), /cle-de-test/, 'la clé en clair ne reste nulle part');
+  for (const width of [320, 390]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
+  }
+  // Une nouvelle lecture n'ajoute rien en double
+  await p.evaluate('recupererMontre(true)');
+  assert.equal(await p.evaluate('toutesActivites().length'), 3);
+  assert.equal(await p.evaluate('journee(seances.ru.d).w[0].act.id'), 'g1');
+  // Le tapis d'avant est relevé, celui d'après se complète à la main
+  await p.evaluate("allerA('jour')");
+  assert.match(await p.innerText('.tpq'), /tapis après la muscu/);
+  await p.click('.tpq');
+  assert.equal(await p.locator('#tp-a').count(), 0);
+  await p.fill('#tp-p', '1,7');
+  await p.click('[data-a=tapok]');
+  assert.equal(await p.locator('.tpq').count(), 0);
+  assert.deepEqual(
+    await p.evaluate(
+      '(() => { const w = journee(aujourdhui()).w[0]; return [realise(w).m, kmFaits(w)]; })()',
+    ),
+    [64, 3.3],
+  );
+  // Une clé expirée se voit, sans rien perdre
+  a.montre.refus = true;
+  await p.evaluate('recupererMontre(true)');
+  await p.evaluate("ACTIONS.pg('activites')");
+  assert.match(await p.innerText('main [role=alert]'), /nouvelle/);
+  a.montre.refus = false;
+  await p.click('[data-a=gdelier]');
+  await p.waitForSelector('#gcle');
+  await attendre(() => !a.base.has('x/garmin'), 'clé effacée');
+  assert.equal(await p.evaluate('toutesActivites().length'), 3);
+  await p.evaluate(
+    "ecrire([['w/fo', null], ['w/ru', null], ...Object.keys(activites).map((k) => ['a/' + k, null])])",
+  );
+  await p.evaluate("seances = {}; activites = {}; recalculer(); allerA('jour')");
+});
+
 test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine touchée montre ses séances', async () => {
   const M = await p.evaluate(`(() => {
     const T = aujourdhui(), L = lundi(T);
