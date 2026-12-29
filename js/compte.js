@@ -5,6 +5,9 @@ let ecranCompte = 'accueil',
   mailSaisi = '',
   compteOccupe = false,
   dejaLance = false;
+// Inscriptions fermées : la base n'accepte que les adresses de prive.invitations.
+// Le lien /?invitation=1 montre la création de compte à une personne invitée.
+const INVITE = new URLSearchParams(location.search).has('invitation');
 const messageErreurCompte = (e) => {
   const m = (e?.code || '') + ' ' + (e?.message || '');
   return /invalid_credentials|Invalid login/i.test(m)
@@ -15,8 +18,8 @@ const messageErreurCompte = (e) => {
         ? 'Mot de passe trop faible : 8 caractères minimum, évite les plus courants.'
         : /rate|429|over_email/i.test(m)
           ? "Trop d'essais. Attends quelques minutes."
-          : /not_authorized/i.test(m)
-            ? 'Les inscriptions ne sont pas encore ouvertes à cette adresse.'
+          : /not_authorized|Database error saving|inscriptions/i.test(m)
+            ? 'Les inscriptions sont fermées pour cette adresse.'
             : /already/i.test(m)
               ? 'Cette adresse a déjà un compte. Connecte-toi.'
               : /same_password/i.test(m)
@@ -31,7 +34,7 @@ const champMail = () =>
     `<label style="margin-top:14px">${l}<input id="a-mdp" type="password" autocomplete="${n ? 'new-password' : 'current-password'}" required minlength="${n ? 8 : 1}" maxlength="72"></label>`;
 function vueCompte() {
   if (ecranCompte === 'accueil')
-    return `<div class="ob acc"><div class="obc">${LOGO}<h1>Le plan d'entraînement qui s'adapte à ta vie</h1><p>Course, vélo, natation, muscu ou tout autre sport. Réponds à quelques questions, ton coach IA écrit ta prépa et la réajuste avec toi.</p><div class="act"><button class="go gros" data-a="ecran" data-x="creer">Créer mon compte</button><button class="gros" data-a="ecran" data-x="entrer">J'ai déjà un compte</button></div></div><div class="sc">${dessinerEscalier(1)}</div></div>`;
+    return `<div class="ob acc"><div class="obc">${LOGO}<h1>Le plan d'entraînement qui s'adapte à ta vie</h1><p>Course, vélo, natation, muscu ou tout autre sport. Réponds à quelques questions, ton coach IA écrit ta prépa et la réajuste avec toi.</p><div class="act">${INVITE ? `<button class="go gros" data-a="ecran" data-x="creer">Créer mon compte</button><button class="gros" data-a="ecran" data-x="entrer">J'ai déjà un compte</button>` : '<button class="go gros" data-a="ecran" data-x="entrer">Me connecter</button>'}</div></div><div class="sc">${dessinerEscalier(1)}</div></div>`;
   if (ecranCompte === 'mail')
     return `<div class="ob acc"><div class="obc"><h1>Regarde tes e-mails</h1><p>Un lien est parti vers <b>${echapper(mailSaisi)}</b>. ${echapper(infoCompte)}</p><p class="sm">Rien reçu après quelques minutes ? Vérifie les indésirables.</p><div class="act"><button class="gros" data-a="ecran" data-x="entrer">Aller à la connexion</button></div></div><div class="sc">${dessinerEscalier(0.5)}</div></div>`;
   const T = {

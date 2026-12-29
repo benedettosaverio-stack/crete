@@ -1775,6 +1775,8 @@ test('télécharger ses données puis supprimer son compte', async () => {
   assert.match(f.suggestedFilename(), /^kaizen-mes-donnees/);
   await p.click('[data-a=effacer]');
   await p.click('[data-a=effacer2]');
-  await p.waitForSelector('[data-x=creer]');
+  // Sans invitation, on ne peut que se connecter
+  await p.waitForSelector('[data-x=entrer]');
+  assert.equal(await p.locator('[data-x=creer]').count(), 0);
   assert.equal(a.base.size, 0);
 });

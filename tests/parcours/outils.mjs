@@ -242,7 +242,7 @@ export async function ouvrirAppli() {
   page.setDefaultTimeout(10000);
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && erreurs.push(m.text()));
-  await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/?invitation=1`);
   return {
     page,
     base,

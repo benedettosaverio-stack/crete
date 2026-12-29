@@ -28,3 +28,7 @@ Une routine est une règle. `genererOccurrences` crée ses séances en mémoire,
 ## Bugs
 
 `bugs.js` envoie message, écran, version et navigateur à `signaler_bug` (30 par compte et par jour). Seuls les comptes de `prive.admins` voient la liste, dans leur profil.
+
+## Inscriptions
+
+Fermées depuis le 29 décembre 2026. Un déclencheur sur `auth.users` refuse toute adresse absente de `prive.invitations` (en minuscules). Pour inviter quelqu’un : ajouter son adresse dans cette table, puis lui donner le lien `/?invitation=1`, qui affiche la création de compte.
