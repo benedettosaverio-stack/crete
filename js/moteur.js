@@ -247,13 +247,20 @@ const kmFaits = (w) =>
   w.s === 'force'
     ? Math.round(footingsFaits(w).reduce((a, f) => a + (f.km || 0), 0) * 100) / 100
     : w.act?.km || w.fait?.km || 0;
+// Muscu suivie dans le cockpit ET à la montre : on garde le relevé le plus complet,
+// la montre est souvent lancée en cours de route
+function realiseMuscu(w) {
+  const F = footingsFaits(w),
+    r = {
+      m: w.act.m + F.reduce((a, f) => a + f.m, 0),
+      t: chargeActivite(w.act) + F.reduce((a, f) => a + chargeFooting(f), 0),
+    };
+  return +w.fait?.m > r.m ? { m: +w.fait.m, t: w.fait.t ?? r.t } : r;
+}
 const realise = (w) =>
   w.act
     ? w.s === 'force'
-      ? {
-          m: w.act.m + footingsFaits(w).reduce((a, f) => a + f.m, 0),
-          t: chargeActivite(w.act) + footingsFaits(w).reduce((a, f) => a + chargeFooting(f), 0),
-        }
+      ? realiseMuscu(w)
       : { m: w.act.m, t: chargeActivite(w.act) }
     : w.fait
       ? {

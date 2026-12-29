@@ -98,7 +98,11 @@ test('les petits footings vont à la muscu, la vraie course à la course prévue
     activites = { '2027-01': [A('muscu', 'force', 45, 0, 0)] };
     recalculer();
     const g = journee('2027-01-05').w.find((x) => x.id === 'f');
-    return { ...o, main: [realise(g).m, kmFaits(g), tapisAOublier(g).length] };
+    o.main = [realise(g).m, kmFaits(g), tapisAOublier(g).length];
+    // Montre lancée en cours de séance : la durée du cockpit reste
+    seances.f.fait = { m: 98, t: 61 };
+    recalculer();
+    return { ...o, cockpit: realise(journee('2027-01-05').w.find((x) => x.id === 'f')) };
   })()`);
   assert.deepEqual(r, {
     a: 'avant',
@@ -108,6 +112,7 @@ test('les petits footings vont à la muscu, la vraie course à la course prévue
     c: 'longue',
     attend: [false, false],
     main: [55, 1.6, 0],
+    cockpit: { m: 98, t: 61 },
   });
 });
 test('relire la montre n’ajoute rien, et remplace un fichier importé', () => {
