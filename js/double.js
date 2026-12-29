@@ -346,7 +346,6 @@ function imagerDouble(t) {
   placerEtiquettes(S);
   if (encore) imageDouble = requestAnimationFrame(imagerDouble);
 }
-const CALME = matchMedia('(prefers-reduced-motion: reduce)');
 function teindreDouble() {
   const S = double_;
   S.etat = etatCorps();

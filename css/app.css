@@ -24,15 +24,9 @@
   --nav: calc(60px + var(--sous));
   --titre: Unbounded, 'Red Hat Display', system-ui, sans-serif;
   color-scheme: light dark;
-  --bg: light-dark(#fff, #170b2b);
   --ink: light-dark(#23123f, #f6effc);
-  --mut: light-dark(#695a80, #bbadd2);
-  --line: light-dark(#e8e1f1, #37274f);
-  --soft: light-dark(#f7f3fc, #25163e);
   --acc: light-dark(#5b2be0, #b69bff);
   --btn: light-dark(#5b2be0, #6d3ff0);
-  --sky1: light-dark(#ffd9cc, #2b1450);
-  --sky2: light-dark(#fff3ec, #4a1f63);
   --sun: light-dark(#fff, #ffd9a0);
   /* du bas vers le haut du K : violet, magenta, rose, orange, jaune */
   --aube: linear-gradient(90deg, #5b2be0, #c22fd0, #ff3d7f, #ff7a3c, #ffc23d);
@@ -53,12 +47,7 @@
   --moy: light-dark(#96500a, #ffc061);
   --ko: light-dark(#c01f3f, #ff8598);
 }
-[data-ciel='frais'] {
-  --sky1: light-dark(#d6d3ff, #1c1758);
-  --sky2: light-dark(#f8f1ff, #3a2373);
-}
 [data-ciel='fatigue'] {
-  --sky1: light-dark(#ffc0d3, #3d0f45);
   --sky2: light-dark(#ffe9dd, #6a2150);
 }
 :root[data-theme='light'] {
@@ -76,7 +65,6 @@ body {
   margin: 0;
 }
 body {
-  background: var(--bg);
   color: var(--ink);
   font:
     16px/1.5 Jakarta,
@@ -101,11 +89,6 @@ body {
 /* L'iPhone teinte la barre de l'heure avec ce fond : il suit le voile quand une feuille s'ouvre */
 body:has(#dlg[open]) #haut {
   background-color: #0b0418;
-}
-#haut.pose {
-  box-shadow:
-    0 1px 0 light-dark(#23123f1a, #ffffff1f),
-    0 8px 20px -12px #170b2b66;
 }
 body[data-v='ob']::before {
   content: '';
@@ -165,14 +148,9 @@ button {
   cursor: pointer;
   min-height: 44px;
   border: 0;
-  border-radius: 12px;
   background: var(--soft);
   padding: 8px 16px;
   font-weight: 600;
-}
-button.go {
-  background: var(--btn);
-  color: #fff;
 }
 button.nu {
   background: none;
@@ -195,7 +173,6 @@ textarea {
   font-size: 16px;
   background: var(--bg);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
   padding: 9px 12px;
 }
 /* Safari donne à ces champs sa propre taille, qui déborde de l'écran */
@@ -239,10 +216,6 @@ label > :is(input, select, textarea) {
 
 #ciel {
   position: relative;
-  background: linear-gradient(var(--sky1), var(--sky2) 78%);
-  /* reste coloré quand on tire la page vers le bas */
-  box-shadow: 0 -400px 0 var(--sky1);
-  color: light-dark(#23123f, #f9f2ff);
   overflow: clip;
 }
 #ciel .in {
@@ -273,7 +246,6 @@ label > :is(input, select, textarea) {
   background: light-dark(#ffffff66, #ffffff1f);
   display: grid;
   place-items: center;
-  border-radius: 50%;
 }
 .ic svg,
 nav svg {
@@ -299,7 +271,6 @@ svg.sg {
   padding-top: 6px;
 }
 #tete h1 {
-  font-size: clamp(25px, 6.2vw, 42px);
   max-width: 17ch;
 }
 #tete p {
@@ -326,9 +297,6 @@ svg.sg {
 }
 #tete #date {
   margin-top: 0;
-}
-#tete h1 {
-  margin-top: 4px;
 }
 .sj {
   display: grid;
@@ -377,7 +345,6 @@ svg.sg {
 #route:not(:empty) {
   padding: 14px 16px 13px;
   border-radius: 20px;
-  background: light-dark(#ffffff8c, #0000002e);
 }
 #route svg {
   display: block;
@@ -463,7 +430,6 @@ main {
   width: 100%;
   text-align: left;
   background: var(--soft);
-  border-radius: 18px;
   padding: 18px;
   font-weight: 400;
 }
@@ -499,7 +465,6 @@ main {
 .prof {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
   height: 72px;
   margin: 14px 0 2px;
 }
@@ -600,7 +565,6 @@ main {
   width: 100%;
   min-height: 0;
   text-align: left;
-  border-radius: 9px;
   padding: 6px 8px;
   margin-top: 4px;
   font-size: 13px;
@@ -1642,7 +1606,6 @@ button.ro {
   gap: 12px;
   margin: 0 -20px 14px;
   padding: 10px 20px 12px;
-  background: linear-gradient(var(--bg) 84%, transparent);
 }
 .dtete h2 {
   flex: 1;
@@ -1985,7 +1948,6 @@ button.ro {
   z-index: 4;
   margin: -14px calc(50% - 50vw) 0;
   padding: 14px 12px 6px;
-  background: var(--bg);
   box-shadow: 0 1px 0 var(--line);
   user-select: none;
   -webkit-user-select: none;
@@ -2316,7 +2278,6 @@ button.ro {
 .lig u {
   display: block;
   height: 16px;
-  border-radius: 4px;
   text-decoration: none;
 }
 .lig em {
@@ -2367,7 +2328,6 @@ details > div {
 dialog {
   border: 0;
   padding: 0;
-  background: var(--bg);
   color: var(--ink);
   width: min(680px, 100%);
   max-width: 100%;
@@ -2376,9 +2336,6 @@ dialog {
   overflow: auto;
 }
 dialog {
-  --bg: light-dark(#fff, #22123f);
-  --soft: light-dark(#f4effb, #301e54);
-  --line: light-dark(#e8e1f1, #432f69);
   overscroll-behavior: contain;
 }
 dialog::backdrop {
@@ -2399,9 +2356,6 @@ dialog::backdrop {
 }
 .dl h2 {
   margin: 4px 0 10px;
-}
-.dl .bl {
-  margin-top: 22px;
 }
 .ep {
   display: grid;
@@ -2428,7 +2382,6 @@ dialog::backdrop {
   border-radius: 7px;
 }
 .rpe .on {
-  background: var(--btn);
   color: #fff;
 }
 #bul {
@@ -2437,18 +2390,11 @@ dialog::backdrop {
   margin: auto;
   width: fit-content;
   max-width: calc(100% - 24px);
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: 14px;
-  padding: 6px 8px 6px 18px;
   display: flex;
   gap: 10px;
   align-items: center;
   z-index: 9;
   font-weight: 600;
-}
-#bul:not(:has(button)) {
-  padding: 10px 18px;
 }
 dialog > #bul {
   bottom: calc(124px + env(safe-area-inset-bottom, 0px));
@@ -2485,12 +2431,8 @@ nav > div {
   margin: auto;
   padding: 6px;
   border-radius: 30px;
-  background: light-dark(#ffffffe0, #2c1b4be0);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow:
-    inset 0 0 0 1px light-dark(#23123f14, #ffffff1a),
-    0 10px 28px -8px light-dark(#23123f47, #000000b3);
 }
 nav button {
   display: flex;
@@ -2502,7 +2444,6 @@ nav button {
   padding: 0;
   border-radius: 24px !important;
   background: none;
-  color: var(--mut);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -2524,7 +2465,6 @@ nav button span {
 nav .on {
   flex: none;
   padding: 0 16px 0 14px;
-  background: var(--btn);
   color: #fff;
 }
 nav .on span {
@@ -2546,7 +2486,7 @@ nav .on span {
   --tb: light-dark(#d9cdea, #120722);
   --tf: light-dark(#fff, #2f1d4d);
 }
-:is(.act, .tt, .obf, .sug, .ch, .pus, .dl > .x, .obh) > button:not(.nu),
+:is(.act, .tt, .obf, .ch, .dl > .x, .obh) > button:not(.nu),
 button.x,
 .fich {
   position: relative;
@@ -2561,7 +2501,7 @@ button.x,
     transform 0.08s,
     box-shadow 0.08s;
 }
-:is(.act, .tt, .obf, .sug, .ch, .pus, .dl > .x, .obh) > button:not(.nu):active,
+:is(.act, .tt, .obf, .ch, .dl > .x, .obh) > button:not(.nu):active,
 button.x:active,
 .fich:active {
   transform: translateY(4px);
@@ -2583,11 +2523,11 @@ button.x:active,
   border-radius: 17px;
   font-size: 16px;
 }
-:is(.pus, .act) > .tog {
+.act > .tog {
   border-radius: 11px;
   box-shadow: 0 3px 0 var(--tb);
 }
-:is(.pus, .act) > .tog.on,
+.act > .tog.on,
 .ch > button.on {
   background: light-dark(#efe7ff, #4a2a86) !important;
   color: light-dark(#3d17ad, #fff) !important;
@@ -3043,7 +2983,6 @@ label[hidden] {
   border-radius: 14px;
   font: 600 13px var(--titre);
   letter-spacing: -0.03em;
-  background: linear-gradient(100deg, #5b2be0, #a126d4);
 }
 .lb {
   max-width: 640px;
@@ -3288,7 +3227,6 @@ label[hidden] {
   grid-column: 1/-1;
   display: flex;
   align-items: center;
-  gap: 8px;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -3297,7 +3235,6 @@ label[hidden] {
   flex: 1;
 }
 .xe .poig {
-  width: 34px;
   background: none;
   border: 0;
   box-shadow: none;
@@ -4005,7 +3942,6 @@ body[data-v='coach'] main {
 }
 .prop {
   margin-top: 8px;
-  border-radius: 20px;
   padding: 14px 16px;
   background: var(--soft);
   box-shadow: inset 0 0 0 2px var(--acc);
@@ -4106,7 +4042,6 @@ body[data-v='coach'] main {
 }
 .jauge {
   height: 10px;
-  border-radius: 5px;
   background: var(--line);
   overflow: hidden;
   margin-top: 6px;
@@ -4117,7 +4052,6 @@ body[data-v='coach'] main {
 .jauge i {
   display: block;
   height: 100%;
-  background: var(--acc);
 }
 .jauge i {
   background: var(--aube) !important;
@@ -4313,18 +4247,12 @@ main .grp.reste {
   border-radius: 50%;
 }
 .nh {
-  margin-top: 16px;
-  padding: 18px 16px 16px;
   border-radius: 22px;
-  background: linear-gradient(var(--sky1), var(--sky2));
-  color: light-dark(#23123f, #f9f2ff);
   max-width: 640px;
 }
 .nh > div:first-child {
-  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 2px 10px;
 }
 .nh .big {
   font-size: 42px;
@@ -4357,15 +4285,10 @@ main .grp.reste {
   font-weight: 500;
 }
 .mac i {
-  display: block;
-  height: 7px;
   margin-top: 5px;
-  background: light-dark(#23123f1f, #ffffff26);
 }
 .mac u {
   display: block;
-  height: 100%;
-  background: var(--c);
 }
 .mode {
   display: grid;

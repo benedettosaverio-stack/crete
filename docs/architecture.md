@@ -1,6 +1,6 @@
 # Fonctionnement
 
-Les scripts de `js/` sont chargés dans l'ordre d'`index.html` et partagent leurs noms globaux.
+Les scripts de `js/` sont réunis dans l'ordre d'`index.html` et partagent leurs noms globaux : un nom ne peut servir qu'une fois. Un nouveau script s'ajoute dans `index.html`, rien d'autre. Dans `dist/code`, chaque fichier porte l'empreinte de son contenu : le téléphone le garde un an et ne recharge que ce qui change.
 
 - **Calcul** : `moteur.js` (dates, charge, saison, sauvegarde), `muscu.js`, `routines.js`.
 - **Structure des prépas** : `ossature.js` choisit les jours, les types de séances, les durées et les étapes. `personnaliser` (dans `coach.js`) laisse ensuite l'IA adapter les courses ; `fusionner` écarte ce qui n'est pas sain. Avec d'autres sports que course et muscu, l'IA écrit ces séances autour de la muscu déjà placée.
@@ -10,6 +10,7 @@ Les scripts de `js/` sont chargés dans l'ordre d'`index.html` et partagent leur
 - **Gestes** : `gestes.js`. Un bouton `data-a="nom"` appelle `ACTIONS.nom(data-x)`. Un champ `data-c="nom"` est traité dans l'écouteur `change`.
 - **Liens extérieurs** : `pont.js` (Supabase et IA), `compte.js` (connexion), `bugs.js` (journal des erreurs), `import.js` (.tcx, .gpx).
 
+- **Cadran et assistant** : `cadran.js` (la prépa en semaines), `cadran-semaine.js` (sept jours, déplacer une séance), `assistant.js` (l'anneau : ordres simples sans IA, le reste passe par `envoyerAuCoach`).
 - **Nutrition** : `aliments.js` (calculs, objectif, recherche, allergènes), `scan.js` (code-barres, zxing dans `tiers/`), `nutrition.js` (écrans). `api/aliments.js` interroge Open Food Facts, `api/repas.js` fait estimer un repas par l'IA. `donnees/aliments.json` vient de la table Ciqual 2025 (`outils/ciqual.mjs`).
 
 ## Données

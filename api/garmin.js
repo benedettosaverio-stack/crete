@@ -1,9 +1,8 @@
 // Lit les activités de la montre avec la clé personnelle Garmin de la personne connectée.
 // La clé n'est jamais enregistrée en clair : on la rend chiffrée, liée à son compte, et seul ce serveur sait l'ouvrir.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { compte, entree, non } from './_commun.js';
 
-const SB = process.env.SUPABASE_URL || 'https://eytozctcmvkrdiybruae.supabase.co';
-const PUB = process.env.SUPABASE_KEY || 'sb_publishable_906ZiBXB2PlR2yBEGmxYlw_Z1hT2ehe';
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const PAR_PAGE = 100,
   PAGES_MAX = 5;
@@ -104,25 +103,18 @@ async function activites(cle, depuis, jusqua) {
   return L.map(reduire).filter(Boolean);
 }
 
-const non = (res, status, code) => res.status(status).json({ code });
 const estJour = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '');
 export const config = { maxDuration: 60 };
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return non(res, 405, 'methode');
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return non(res, 401, 'connexion');
+  const auth = entree(req, res);
+  if (!auth) return;
   if (!process.env.COFFRE_SECRET) return non(res, 503, 'indisponible');
   const { cle, coffre, depuis, jusqua } = req.body || {};
   if (cle ? !/^[\x21-\x7e]{12,4000}$/.test(cle) : typeof coffre !== 'string' || coffre.length > 8000)
     return non(res, 400, cle ? 'cle' : 'demande');
   if (!cle && !(estJour(depuis) && estJour(jusqua))) return non(res, 400, 'demande');
-  const u = await fetch(SB + '/auth/v1/user', { headers: { apikey: PUB, Authorization: auth } }).catch(
-    () => null,
-  );
-  if (!u) return non(res, 503, 'indisponible');
-  if (!u.ok) return non(res, 401, 'connexion');
-  const qui = (await u.json()).id;
+  const qui = await compte(auth, res);
+  if (!qui) return;
   try {
     if (cle) {
       await jeton(cle);

@@ -41,11 +41,9 @@ function afficher() {
   if (enOb) {
     if (reponses.i === 0 || reponses.i > questionsVisibles().length)
       document.documentElement.dataset.ciel = 'stable';
-  } else {
-    if (vue === 'forme') {
-      monterDouble();
-      dessinerCourbe();
-    }
+  } else if (vue === 'forme') {
+    monterDouble();
+    dessinerCourbe();
   }
   scrollTo(0, y);
   if (dialogue.open && ouverte && !dialogue.contains(document.activeElement?.closest('textarea,input')))

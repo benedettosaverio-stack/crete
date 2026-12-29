@@ -7,7 +7,11 @@
     "test": "node --test tests/unitaires/*.test.mjs",
     "construire": "node outils/construire.mjs",
     "build": "npm test && npm run construire",
-    "test:parcours": "npm run construire && node --test tests/parcours/*.test.mjs",
+    "test:parcours": "npm run construire && node --test --test-concurrency=4 tests/parcours/*.test.mjs",
     "format": "npx prettier@3 --write js api css tests outils"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "esbuild": "0.28.2"
   }
 }

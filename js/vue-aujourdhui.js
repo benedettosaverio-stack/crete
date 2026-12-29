@@ -20,9 +20,7 @@ function prochaineJournee() {
   return [];
 }
 const nommerJour = (d) =>
-  ecartJours(aujourdhui(), d) === 1
-    ? 'Demain'
-    : dateLisible(d, { weekday: 'long' }).replace(/^./, (x) => x.toUpperCase());
+  ecartJours(aujourdhui(), d) === 1 ? 'Demain' : majuscule(dateLisible(d, { weekday: 'long' }));
 
 // L'anneau de l'accueil : la séance du jour, sinon ce qui vient d'être fait, sinon la prochaine en veilleuse
 function heros(aFaire, suite) {
@@ -49,17 +47,23 @@ function heros(aFaire, suite) {
           : '',
   };
 }
+// La couleur du ciel suit la fatigue, sur toutes les pages
+function humeurCiel(I) {
+  const b = I.formeFiable ? Math.round(courbeCharge().at(-1).b) : 0,
+    z = b > 5 ? 'frais' : b < -20 || I.effort?.niveau === 'trop' ? 'fatigue' : 'stable';
+  return (document.documentElement.dataset.ciel = z);
+}
 function entete() {
   const I = indicateurs(),
-    T = aujourdhui(),
-    b = I.formeFiable ? Math.round(courbeCharge().at(-1).b) : 0,
-    z = b > 5 ? 'frais' : b < -20 || I.effort?.niveau === 'trop' ? 'fatigue' : 'stable',
+    z = humeurCiel(I);
+  // L'en-tête n'existe que sur l'accueil : inutile de le dessiner ailleurs
+  if (vue !== 'jour') return;
+  const T = aujourdhui(),
     aFaire = seancesDuJour(T).filter((w) => !realise(w)),
     vide = !toutesActivites().length && !Object.keys(seances).length,
     suite = prochaineJournee(),
     detail = (l) => l.map((w) => w.t + ', ' + dureeLisible(minutesSeance(w))).join(' puis ');
-  document.documentElement.dataset.ciel = z;
-  $('date').textContent = dateLisible(T).replace(/^./, (x) => x.toUpperCase());
+  $('date').textContent = majuscule(dateLisible(T));
   $('titre').textContent = vide
     ? 'Ta première marche commence ici'
     : aFaire.length > 1

@@ -182,7 +182,6 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
   const { S, n, ici, max } = P,
     tour = 2 * Math.PI,
     jeu = Math.min(0.03, tour / n / 7),
-    T = aujourdhui(),
     c = S.find((x) => x.d === semTouche),
     bout = RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN;
   let mois = '';

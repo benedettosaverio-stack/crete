@@ -46,7 +46,7 @@ function pageDispo() {
   <div class="tuiles">${['run', 'bike', 'swim', 'force', 'autre'].map((s) => `<button data-a="dsp" data-x="${j}|${s}" class="${D.m && D.s.includes(s) ? 'on' : ''}" aria-pressed="${!!D.m && D.s.includes(s)}" style="${styleSport(s)}">${icone(s)}<span>${{ run: 'Course', bike: 'Vélo', swim: 'Nage', force: 'Muscu', autre: 'Autre' }[s]}</span></button>`).join('')}</div>${D.m && !D.s.length ? '<p class="et ko">Choisis au moins un sport pour ce jour.</p>' : ''}</div>
   <div class="grp seul">${ligneSaisie('Autres sports', `<input id="gaut" class="vis" data-c="aut" maxlength="200" placeholder="Foot, yoga…" value="${echapper((g.aut || []).join(', '))}">`)}</div>
   <h3>Volume par semaine</h3><div class="grp">${lignePas('Actuel', 'now', g.now, 0.5, nombreLisible(g.now) + ' h')}${lignePas('Au plus haut', 'max', g.max, 0.5, nombreLisible(g.max) + ' h')}${lignePas('Courses à pied', 'courses', g.courses || 0, 1, g.courses ? String(g.courses) : 'Libre')}</div>
-  <h3>Progression</h3><div class="grp">${ligneChoix('Récupération', 'id="gcyc" data-c="gen" data-k="cyc"', { 2: '1 semaine sur 3', 3: '1 semaine sur 4' }, +g.cyc || 3)}${ligneChoix('Niveau', 'id="gniv" data-c="gen" data-k="niveau"', Object.fromEntries(['débutant', 'intermédiaire', 'confirmé', 'expert'].map((n) => [n, n.replace(/^./, (c) => c.toUpperCase())])), g.niveau)}</div>`;
+  <h3>Progression</h3><div class="grp">${ligneChoix('Récupération', 'id="gcyc" data-c="gen" data-k="cyc"', { 2: '1 semaine sur 3', 3: '1 semaine sur 4' }, +g.cyc || 3)}${ligneChoix('Niveau', 'id="gniv" data-c="gen" data-k="niveau"', Object.fromEntries(['débutant', 'intermédiaire', 'confirmé', 'expert'].map((n) => [n, majuscule(n)])), g.niveau)}</div>`;
 }
 
 function pageMuscu() {

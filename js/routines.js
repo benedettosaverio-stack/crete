@@ -135,11 +135,12 @@ const joursLisibles = (r) => {
       ? 'Tous les jours'
       : l.length === 5 && !l.includes(5) && !l.includes(6)
         ? 'Du lundi au vendredi'
-        : l
-            .map((i) => JOURS_LONGS[i].toLowerCase())
-            .join(', ')
-            .replace(/, ([^,]*)$/, ' et $1')
-            .replace(/^./, (x) => x.toUpperCase());
+        : majuscule(
+            l
+              .map((i) => JOURS_LONGS[i].toLowerCase())
+              .join(', ')
+              .replace(/, ([^,]*)$/, ' et $1'),
+          );
   return t + (r.n > 1 ? ', 1 semaine sur ' + r.n : '');
 };
 const majRoutines = (f, msg, retour) => {
@@ -322,11 +323,11 @@ Object.assign(ACTIONS, {
       r = (a, i, t, s) =>
         `<button data-a="${a}" data-x="${d}">${icone(i)}<span>${t}<small>${s}</small></span></button>`;
     edition = ouverte = null;
-    dialogue.innerHTML = `<div class="dl"><button class="x" data-a="fermer">Fermer</button><h2>Ajouter</h2><p class="mut">${dateLisible(d).replace(/^./, (x) => x.toUpperCase())}</p><div class="li ico">${r('neuve', 'calendrier', 'Une séance', 'Une seule fois, ce jour-là')}${r('rneuve', 'sync', 'Une routine', 'Elle revient chaque semaine')}${r('nbut', 'but', 'Un objectif', 'Une course, un match, un cap')}${r('allimp', 'fichier', 'Une activité faite', 'Importer un fichier .tcx ou .gpx')}</div></div>`;
+    dialogue.innerHTML = `<div class="dl"><button class="x" data-a="fermer">Fermer</button><h2>Ajouter</h2><p class="mut">${majuscule(dateLisible(d))}</p><div class="li ico">${r('neuve', 'calendrier', 'Une séance', 'Une seule fois, ce jour-là')}${r('rneuve', 'sync', 'Une routine', 'Elle revient chaque semaine')}${r('nbut', 'but', 'Un objectif', 'Une course, un match, un cap')}${r('allimp', 'fichier', 'Une activité faite', 'Importer un fichier .tcx ou .gpx')}</div></div>`;
     if (!dialogue.open) dialogue.showModal();
     dialogue.scrollTop = 0;
   },
-  nbut: (x) => ouvrirObjectif(''),
+  nbut: () => ouvrirObjectif(''),
   allimp: () => {
     dialogue.close();
     ACTIONS.pg('activites');

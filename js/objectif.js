@@ -114,7 +114,7 @@ function dessinerObjectif() {
         `<button data-a="obfam" data-x="${k}" class="${k === f ? 'on' : ''}" aria-pressed="${k === f}" style="${styleSport(s)}">${icone(s)}<span>${n}</span></button>`,
     )
     .join('')}</div>
-  ${types.length > 1 ? `<div style="margin-top:12px">${puces(types.map((k) => ['obtype', k, TYPES_OBJECTIF[k].replace('Triathlon ', '').replace(/^./, (x) => x.toUpperCase()), k === g.k]))}</div>` : ''}
+  ${types.length > 1 ? `<div style="margin-top:12px">${puces(types.map((k) => ['obtype', k, majuscule(TYPES_OBJECTIF[k].replace('Triathlon ', '')), k === g.k]))}</div>` : ''}
   ${g.k === 'autre' ? `<label class="champ">Quel sport ?<input data-ob="sn" maxlength="40" placeholder="Football" value="${echapper(g.sn || '')}"></label>` : ''}
   <label class="champ">Nom<input data-ob="n" maxlength="60" placeholder="${echapper(nomObjectif(g))}" value="${echapper(g.n)}"></label>
   <h3>Quand ?</h3><label class="jj"><span id="obd">${carteDate(g.d)}</span>${icone('calendrier')}<input type="date" data-ob="d" value="${g.d}" aria-label="Date de l'objectif"></label>

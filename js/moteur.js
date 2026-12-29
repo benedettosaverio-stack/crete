@@ -40,8 +40,15 @@ const ajouterJours = (s, n) => {
   lundi = (s) => ajouterJours(s, -jourSemaine(s)),
   ecartJours = (a, b) => Math.round((versDate(b) - versDate(a)) / 864e5);
 const estDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(versDate(s)) && versCle(versDate(s)) === s;
-const dateLisible = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) =>
-  versDate(s).toLocaleDateString('fr-FR', o);
+// Préparer un format de date coûte cher : chacun n'est construit qu'une fois
+const FORMATS_DATE = new Map();
+const dateLisible = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => {
+  const cle = Object.entries(o).join();
+  let f = FORMATS_DATE.get(cle);
+  if (!f) FORMATS_DATE.set(cle, (f = new Intl.DateTimeFormat('fr-FR', o)));
+  return f.format(versDate(s));
+};
+const majuscule = (t) => t.replace(/^./, (x) => x.toUpperCase());
 const echapper = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -595,10 +602,7 @@ const MODELES_SEANCES = [
 
 function normaliserSeance(x) {
   const s = SPORTS_BASE[x.s] ? x.s : 'autre',
-    sn =
-      s === 'autre'
-        ? nettoyerNom(x.sn || (SPORTS_BASE[x.s] ? '' : x.s)).replace(/^./, (c) => c.toUpperCase())
-        : '',
+    sn = s === 'autre' ? majuscule(nettoyerNom(x.sn || (SPORTS_BASE[x.s] ? '' : x.s))) : '',
     w = {
       d: x.d,
       s,

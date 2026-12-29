@@ -72,15 +72,6 @@ export async function ouvrirAppli() {
     'access-control-allow-methods': '*',
     'content-type': 'application/json',
   };
-  if (process.env.SUPABASE_JS)
-    await ctx.route('**/npm/@supabase/**', (r) =>
-      r.fulfill({
-        path: process.env.SUPABASE_JS,
-        contentType: 'text/javascript',
-        headers: { 'access-control-allow-origin': '*' },
-      }),
-    );
-
   await ctx.route('**/*.supabase.co/**', (r) => {
     const q = r.request(),
       u = decodeURIComponent(q.url()),
@@ -274,4 +265,35 @@ export async function creerCompte(page, reponses) {
   }
   await page.click('[data-a=obfin]');
   await page.waitForSelector('nav button');
+}
+
+export const choisir = (p, x) => () => p.click(`[data-x^="${x}|"]`);
+export const dansUnAn = () => new Date(Date.now() + 100 * 864e5).toISOString().slice(0, 10);
+export async function attendre(f, quoi) {
+  for (let i = 0; i < 60; i++) {
+    if (await f()) return;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  throw Error('attendu : ' + quoi);
+}
+
+/** Le compte de Léa, footballeuse qui court trois fois par semaine : le point de départ des parcours. */
+export async function compteDeLea({ page: p, base }) {
+  await creerCompte(p, {
+    nom: async () => (await p.fill('#o-nom', 'Léa'), p.fill('#o-an', '1995')),
+    k: async () => (await p.click('[data-x^="k|autre|"]'), p.fill('#o-sn', 'Football')),
+    date: async () => (await p.fill('#o-d', dansUnAn()), p.press('#o-d', 'Tab')),
+    sp: choisir(p, 'sp|run'),
+    niv: choisir(p, 'niv|intermédiaire'),
+    now: () => p.fill('#o-now', '3'),
+    cour: choisir(p, 'cour|3'),
+    chr: choisir(p, 'src|non'),
+    jr: async () => {
+      for (const j of [1, 3, 6]) await p.selectOption('#o-j' + j, '90');
+    },
+  });
+  await attendre(
+    () => base.has('cfg') && [...base.keys()].some((k) => k.startsWith('w/')),
+    'profil et séances enregistrés',
+  );
 }

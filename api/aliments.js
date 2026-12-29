@@ -1,7 +1,7 @@
 // Recherche dans Open Food Facts (licence ODbL) : un code-barres, ou quelques mots.
 // Le détour par le serveur garde la page fermée aux autres sites, et réduit la réponse à l'utile.
-const SB = process.env.SUPABASE_URL || 'https://eytozctcmvkrdiybruae.supabase.co';
-const PUB = process.env.SUPABASE_KEY || 'sb_publishable_906ZiBXB2PlR2yBEGmxYlw_Z1hT2ehe';
+import { compte, entree, non } from './_commun.js';
+
 const AGENT = 'Kaizen/1.0 (https://crete-ochre.vercel.app)';
 const CHAMPS =
   'code,product_name,product_name_fr,brands,quantity,serving_quantity,nutriments,allergens_tags,traces_tags,ingredients_text,ingredients_text_fr';
@@ -56,20 +56,13 @@ export async function interroger({ code, q }) {
   }
 }
 
-const non = (res, status, code) => res.status(status).json({ code });
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') return non(res, 405, 'methode');
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return non(res, 401, 'connexion');
+  const auth = entree(req, res, 'GET');
+  if (!auth) return;
   const code = String(req.query.code || ''),
     q = String(req.query.q || '').trim();
   if (code ? !/^\d{8,14}$/.test(code) : q.length < 2 || q.length > 80) return non(res, 400, 'demande');
-  const moi = await fetch(SB + '/auth/v1/user', { headers: { apikey: PUB, Authorization: auth } }).catch(
-    () => null,
-  );
-  if (!moi) return non(res, 503, 'indisponible');
-  if (!moi.ok) return non(res, 401, 'connexion');
+  if (!(await compte(auth, res))) return;
 
   const { statut, corps } = await interroger({ code, q });
   return res.status(statut).json(corps);

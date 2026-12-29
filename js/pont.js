@@ -122,17 +122,19 @@ const CRETE = { sb, session: null };
   });
 
   const ERR = { connexion: 'connexion', quota: 'quota', credit: 'credit', charge: 'charge' };
+  async function autorisation() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) throw { code: 'connexion' };
+    return 'Bearer ' + data.session.access_token;
+  }
   async function tour(messages, o) {
-    const {
-      data: { session },
-    } = await sb.auth.getSession();
-    if (!session) throw { code: 'connexion' };
+    const jeton = await autorisation();
     let r;
     try {
       r = await fetch('/api/coach', {
         method: 'POST',
         signal: o.signal,
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        headers: { 'Content-Type': 'application/json', Authorization: jeton },
         body: JSON.stringify({
           messages,
           plan: !!o.plan,
@@ -189,16 +191,13 @@ const CRETE = { sb, session: null };
   }
   // Appel simple à nos services (aliments, repas) : sans corps, c'est une lecture
   CRETE.api = async (url, corps) => {
-    const {
-      data: { session },
-    } = await sb.auth.getSession();
-    if (!session) throw { code: 'connexion' };
+    const jeton = await autorisation();
     let r;
     try {
       r = await fetch(url, {
         method: corps ? 'POST' : 'GET',
         headers: {
-          Authorization: 'Bearer ' + session.access_token,
+          Authorization: jeton,
           ...(corps ? { 'Content-Type': 'application/json' } : {}),
         },
         body: corps && JSON.stringify(corps),

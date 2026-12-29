@@ -142,7 +142,7 @@ function pageNutri() {
   return `<div class="grp">${pasa('Jour sans sport', kcalLisible(N.base) + ' kcal', 'npas', 'base|-50', 'base|50')}${pasa('Protéines', N.prot + ' g', 'npas', 'prot|-5', 'prot|5')}</div>
   <h3>Ton but</h3>${pucesNut('but', BUTS_POIDS, N.but)}<p class="mut sm">Kaizen te conseille ${kcalLisible(P.base)} kcal et ${P.prot} g de protéines.${P.base !== N.base || P.prot !== N.prot ? ' <button class="nu sm" data-a="nconseil">Les prendre</button>' : ''}</p>
   <h3>Ajouter les calories du sport</h3>${pucesNut('comp', COMPENSATIONS, N.comp)}
-  <h3>Allergies</h3><div class="mat">${[...Object.keys(ALLERGENES), ...libres].map((x) => `<button data-a="nal" data-x="${echapper(x)}" class="${N.al.includes(x) ? 'on' : ''}" aria-pressed="${N.al.includes(x)}">${echapper(x.replace(/^./, (c) => c.toUpperCase()))}</button>`).join('')}</div>
+  <h3>Allergies</h3><div class="mat">${[...Object.keys(ALLERGENES), ...libres].map((x) => `<button data-a="nal" data-x="${echapper(x)}" class="${N.al.includes(x) ? 'on' : ''}" aria-pressed="${N.al.includes(x)}">${echapper(majuscule(x))}</button>`).join('')}</div>
   <div class="grp seul">${ligneSaisie('Autre', '<input id="nalib" class="vis" data-c="nalib" maxlength="40" placeholder="Noisette, kiwi…">')}</div>
   <p class="mut sm">L'alerte dépend de ce que les bases connaissent. Une photo ou une description ne révèle pas les allergènes cachés : lis toujours l'étiquette.</p>`;
 }

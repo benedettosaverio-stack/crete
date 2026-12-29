@@ -124,8 +124,7 @@ function ouvrirFiche(id) {
   if (nouvelle) dialogue.scrollTop = 0;
   if (deplacement) montrerJourChoisi();
 }
-const jourFiche = (d) =>
-  dateLisible(d, { weekday: 'short', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase());
+const jourFiche = (d) => majuscule(dateLisible(d, { weekday: 'short', day: 'numeric', month: 'long' }));
 const cadreFiche = (titre, corps, pied = '') =>
   `<div class="edt fiche"><header><button data-a="fermer" aria-label="Fermer">${signe('x')}</button><h2>${titre}</h2></header><div class="edc">${corps}</div>${pied ? `<footer class="act">${pied}</footer>` : ''}</div>`;
 function ouvrirActivite(id) {

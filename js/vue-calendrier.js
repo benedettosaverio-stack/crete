@@ -30,13 +30,12 @@ function vueCalendrierLarge() {
     }).join('');
     h += js + res;
   }
-  return `<div class="tt mo"><h2>${dateLisible(m + '-01', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">${signe('gauche')}</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">${signe('droite')}</button></div><div class="cal">${h}</div>`;
+  return `<div class="tt mo"><h2>${majuscule(dateLisible(m + '-01', { month: 'long', year: 'numeric' }))}</h2><button data-a="mois" data-x="-1" aria-label="Mois précédent">${signe('gauche')}</button><button data-a="mois" data-x="0">Aujourd'hui</button><button data-a="mois" data-x="1" aria-label="Mois suivant">${signe('droite')}</button></div><div class="cal">${h}</div>`;
 }
 const petitEcran = () => innerWidth <= 800;
 
 /* --- téléphone : une bande de jours toujours visible, le jour choisi dessous --- */
 let moisEntier = false;
-const majuscule = (t) => t.replace(/^./, (x) => x.toUpperCase());
 const debutBande = () => lundi(moisEntier ? mois.slice(0, 7) + '-01' : mois);
 function semainesBande() {
   if (!moisEntier) return 1;

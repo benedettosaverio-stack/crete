@@ -2,13 +2,13 @@
 // Tout passe par `anime`, qui ne fait rien si le téléphone demande moins de mouvement.
 const REBOND = 'cubic-bezier(.3, 1.5, .5, 1)',
   DOUX = 'cubic-bezier(.2, .8, .3, 1)',
-  mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+  CALME = matchMedia('(prefers-reduced-motion: reduce)');
 let ecranAnime = '',
   debutAnime = 0,
   questionAvant = 0;
 
 function anime(el, etapes, duration, delay = 0, easing = DOUX) {
-  if (!el || mouvementReduit.matches || !el.animate) return;
+  if (!el || CALME.matches || !el.animate) return;
   el.animate(etapes, { duration, delay, easing, fill: 'backwards' });
 }
 
@@ -22,7 +22,7 @@ function pousser(el, delay, duration = 520) {
 
 // Les nombres entiers défilent jusqu'à leur valeur
 function compter(el, attente) {
-  if (mouvementReduit.matches || !el || !/^\d{1,4}$/.test(el.textContent)) return;
+  if (CALME.matches || !el || !/^\d{1,4}$/.test(el.textContent)) return;
   const fin = +el.textContent,
     t0 = performance.now() + attente;
   if (fin < 2) return;
@@ -122,7 +122,7 @@ function animerSerie(i, j, finie) {
 
 // Des blocs Kaizen jaillissent puis retombent
 function feter(n) {
-  if (mouvementReduit.matches) return;
+  if (CALME.matches) return;
   const c = document.createElement('div');
   c.className = 'fete';
   c.setAttribute('aria-hidden', 'true');

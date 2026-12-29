@@ -54,9 +54,6 @@ button.go.gros,
 nav .on {
   background: var(--feu);
 }
-nav > div {
-  background: light-dark(#ffffffe0, #22123fe0);
-}
 .bande {
   background: var(--sky1);
 }
