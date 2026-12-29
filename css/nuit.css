@@ -560,7 +560,30 @@ dialog {
 .cads {
   cursor: pointer;
   outline: none;
-  transition: opacity 0.25s;
+  transition:
+    opacity 0.2s,
+    transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+/* La semaine choisie s'avance ; le bouton blanc se fait glisser autour */
+.choix_c .on {
+  transform: scale(1.05);
+}
+.cadk {
+  transition: transform 0.16s ease-out;
+  pointer-events: none;
+}
+.cadk circle {
+  fill: #fff;
+  filter: drop-shadow(0 1px 3px #0008);
+}
+.rpv .cadk {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cads,
+  .cadk {
+    transition: none;
+  }
 }
 .cads path {
   fill: none;

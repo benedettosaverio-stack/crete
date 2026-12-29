@@ -113,13 +113,26 @@ function semainesPrepa(M) {
 const pointCadran = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`,
   arcCadran = (r, a, b) =>
     `M${pointCadran(r, a)}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pointCadran(r, b)}`;
+// Au centre : le compte à rebours, ou la semaine choisie
+function centreCadran(M, { S, n, ici }, c) {
+  const j = ecartJours(aujourdhui(), M.jusqu),
+    jour = (d) => dateLisible(d, { day: 'numeric', month: 'short' }),
+    [gros, petit] = c
+      ? [
+          c.minutes ? dureeLisible(Math.round(c.minutes)) : 'Repos',
+          `${jour(c.d)} au ${jour(ajouterJours(c.d, 6))}`,
+        ]
+      : M.libre
+        ? [`${S.reduce((a, x) => a + x.A.length + x.W.filter(realise).length, 0)}`, 'séances']
+        : [j ? 'J-' + j : 'Jour J', n > 1 ? `semaine ${ici + 1} sur ${n}` : 'dernière semaine'];
+  return `<circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text><text text-anchor="middle" y="33" class="pt_">${petit}</text>`;
+}
 // gagne : charge de la séance qu'on vient de finir, pour faire pousser ses blocs
 function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
   const { S, n, ici, max } = P,
     tour = 2 * Math.PI,
     jeu = Math.min(0.03, tour / n / 7),
     T = aujourdhui(),
-    j = ecartJours(T, M.jusqu),
     c = S.find((x) => x.d === semTouche),
     bout = RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN;
   let mois = '';
@@ -152,14 +165,8 @@ function dessinCadran(M, P = semainesPrepa(M), gagne = 0) {
           : ''
     }${x.mois || ''}`;
   }).join('');
-  const fin = c && ajouterJours(c.d, 6),
-    jour = (d) => dateLisible(d, { day: 'numeric', month: 'short' }),
-    [gros, petit] = c
-      ? [c.minutes ? dureeLisible(Math.round(c.minutes)) : 'Repos', `${jour(c.d)} au ${jour(fin)}`]
-      : M.libre
-        ? [`${S.reduce((a, x) => a + x.A.length + x.W.filter(realise).length, 0)}`, 'séances']
-        : [j ? 'J-' + j : 'Jour J', n > 1 ? `semaine ${ici + 1} sur ${n}` : 'dernière semaine'];
-  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="${M.libre ? 'Tes entraînements' : 'Ta prépa'}, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? `data-a="cadsem" data-x="${c.d}"` : ''}><circle r="${RAYON_CADRAN - 6}" fill="transparent"/><text class="big_" text-anchor="middle" y="8" style="font-size:${gros.length > 6 ? 27 : gros.length > 5 ? 32 : 38}px">${gros}</text><text text-anchor="middle" y="33" class="pt_">${petit}</text></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
+  const k = c ? S.indexOf(c) : ici;
+  return `<svg class="cad ${c ? 'choix_c' : ''}" viewBox="-170 -170 340 340" role="group" aria-label="${M.libre ? 'Tes entraînements' : 'Ta prépa'}, ${n} semaine${n > 1 ? 's' : ''}">${secteurs}<g class="cadc" ${c ? `data-a="cadsem" data-x="${c.d}"` : ''}>${centreCadran(M, P, c)}</g><g class="cadk" style="transform:rotate(${(((k + 0.5) / n) * 360).toFixed(2)}deg)" aria-hidden="true"><circle cy="${-bout - 4}" r="6.500"/></g><g class="cadr" aria-hidden="true"><path d="M0-${RAYON_CADRAN - 4}V-${bout + 6}"/></g></svg>`;
 }
 function ficheCadran(M) {
   const ligne = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`,
@@ -239,18 +246,129 @@ function animerCadran(h = $('cad')) {
     'linear',
   );
   L.forEach((e, i) => anime(e, [{ opacity: 0 }, { opacity: 1 }], 260, (i / L.length) * duree));
-  s.querySelectorAll('.cadi, .cadb, .cad > text').forEach((e) => anime(e, [{ opacity: 0 }, {}], 400, duree));
+  s.querySelectorAll('.cadi, .cadb, .cadk, .cad > text').forEach((e) =>
+    anime(e, [{ opacity: 0 }, {}], 400, duree),
+  );
   anime(s.querySelector('.cadc'), [{ opacity: 0, transform: 'scale(.8)' }, {}], 420, 250, REBOND);
+}
+// Choisit une semaine sans redessiner : le secteur s'avance, le bouton le suit par le plus court chemin
+function viserSemaine(d, M, P) {
+  const svg = $('cad').querySelector('.cad'),
+    c = P.S.find((x) => x.d === d),
+    k = c ? P.S.indexOf(c) : P.ici,
+    b = svg.querySelector('.cadk'),
+    avant = parseFloat(b.style.transform.slice(7)),
+    but = ((k + 0.5) / P.n) * 360,
+    centre = svg.querySelector('.cadc');
+  semTouche = c ? d : '';
+  svg.classList.toggle('choix_c', !!c);
+  svg.querySelectorAll('.cads').forEach((e) => {
+    const oui = !!c && e.dataset.x === d;
+    e.classList.toggle('on', oui);
+    e.setAttribute('aria-pressed', oui);
+  });
+  b.style.transform = `rotate(${(avant + ((((but - avant) % 360) + 540) % 360) - 180).toFixed(2)}deg)`;
+  centre.innerHTML = centreCadran(M, P, c);
+  if (c) {
+    centre.dataset.a = 'cadsem';
+    centre.dataset.x = d;
+  } else {
+    delete centre.dataset.a;
+    delete centre.dataset.x;
+  }
+}
+function montrerFicheCadran(M) {
+  $('relf').innerHTML = ficheCadran(M);
+  $('relf')
+    .querySelectorAll('.relw')
+    .forEach((e, i) => anime(e, [{ opacity: 0, transform: 'translateY(10px)' }, {}], 240, i * 35));
+}
+// Le doigt suit l'anneau comme une molette. Un geste vertical franc fait défiler la page, comme partout.
+{
+  let g = null,
+    fini = 0;
+  const semaineSous = (x, y) => {
+      const a = Math.atan2(y - g.cy, x - g.cx) + Math.PI / 2,
+        t = 2 * Math.PI;
+      return g.P.S[Math.floor((((a % t) + t) % t) / (t / g.P.n)) % g.P.n].d;
+    },
+    poser = (cible, x, y) => {
+      const svg = cible.closest?.('#cad .cad');
+      g = null;
+      if (!svg) return;
+      const r = svg.getBoundingClientRect(),
+        cx = r.left + r.width / 2,
+        cy = r.top + r.height / 2,
+        u = Math.hypot(x - cx, y - cy) / (r.width / 340);
+      // Le centre et les coins laissent la page défiler
+      if (u < RAYON_CADRAN - 8 || u > RAYON_CADRAN + CRANS_SEMAINE * PAS_CADRAN + 24) return;
+      g = { cx, cy, x, y, t: performance.now(), mene: false };
+    },
+    // Vrai quand le geste pilote le cadran
+    bouger = (x, y, souris) => {
+      if (!g) return false;
+      if (!g.mene) {
+        const dx = Math.abs(x - g.x),
+          dy = Math.abs(y - g.y);
+        if (Math.max(dx, dy) < 5) return false;
+        if (!souris && dy > dx && performance.now() - g.t < 140) {
+          g = null;
+          return false;
+        }
+        g.mene = true;
+        g.M = etatCadran();
+        g.P = semainesPrepa(g.M);
+        reecriture = false;
+      }
+      const d = semaineSous(x, y);
+      if (d !== g.d) {
+        g.d = d;
+        viserSemaine(d, g.M, g.P);
+        navigator.vibrate?.(4);
+      }
+      return true;
+    },
+    lacher = () => {
+      if (g?.mene) {
+        fini = performance.now();
+        if ($('relf')) montrerFicheCadran(g.M);
+      }
+      g = null;
+    };
+  document.addEventListener(
+    'touchstart',
+    (e) => (e.touches.length === 1 ? poser(e.target, e.touches[0].clientX, e.touches[0].clientY) : lacher()),
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (g && bouger(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener('touchend', lacher);
+  document.addEventListener('touchcancel', lacher);
+  document.addEventListener('mousedown', (e) => e.button === 0 && poser(e.target, e.clientX, e.clientY));
+  document.addEventListener('mousemove', (e) => g && e.buttons && bouger(e.clientX, e.clientY, true));
+  document.addEventListener('mouseup', lacher);
+  // Le clic qui suit un glissement ne doit pas annuler le choix
+  addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() - fini < 350 && e.target.closest?.('#cad')) {
+        e.stopPropagation();
+        fini = 0;
+      }
+    },
+    true,
+  );
 }
 Object.assign(ACTIONS, {
   cadsem: (d) => {
     const M = etatCadran();
-    semTouche = semTouche === d ? '' : d;
     reecriture = false;
-    $('cad').innerHTML = dessinCadran(M);
-    $('relf').innerHTML = ficheCadran(M);
-    $('relf')
-      .querySelectorAll('.relw')
-      .forEach((e, i) => anime(e, [{ opacity: 0, transform: 'translateY(10px)' }, {}], 240, i * 35));
+    viserSemaine(semTouche === d ? '' : d, M, semainesPrepa(M));
+    montrerFicheCadran(M);
   },
 });

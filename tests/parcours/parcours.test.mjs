@@ -1420,6 +1420,28 @@ test('cadran : un secteur par semaine, vif quand c’est fait, et la semaine tou
   await p.evaluate('dialogue.close()');
   await p.click('#cad .cadc');
   assert.equal(await p.locator('#cad .on').count(), 0);
+  // Glisser autour de l'anneau fait défiler les semaines, et la dernière reste choisie
+  const boite = await p.evaluate(
+    "(() => { document.querySelector('.cad').scrollIntoView({ block: 'center' }); const r = document.querySelector('.cad').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 340]; })()",
+  );
+  const au = (tour) => {
+    const x = tour * 2 * Math.PI - Math.PI / 2;
+    return [boite[0] + Math.cos(x) * 112 * boite[2], boite[1] + Math.sin(x) * 112 * boite[2]];
+  };
+  await p.mouse.move(...au(0.02));
+  await p.mouse.down();
+  const vues = new Set();
+  for (let i = 1; i <= 24; i++) {
+    await p.mouse.move(...au(0.02 + (i / 24) * 0.95));
+    vues.add(await p.evaluate('semTouche'));
+  }
+  await p.mouse.up();
+  assert.equal(vues.size, M.n, 'toutes les semaines passent sous le doigt');
+  assert.equal(await p.evaluate('semTouche'), await p.evaluate('semainesPrepa(etatPrepa()).S.at(-1).d'));
+  assert.equal(await p.locator('#cad .on').count(), 1);
+  assert.match(await p.innerText('#relf'), /Voir au calendrier|Écrire|Réécrire/);
+  await p.click('#cad .cadc');
+  assert.equal(await p.evaluate('semTouche'), '');
   await p.setViewportSize({ width: 320, height: 640 });
   await p.evaluate("allerA('prepa')");
   assert.equal(await p.evaluate('document.documentElement.scrollWidth - innerWidth'), 0);
