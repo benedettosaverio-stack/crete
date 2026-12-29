@@ -1196,6 +1196,9 @@ test('raconter une séance au coach la note, après une touche', async () => {
   await p.evaluate('dialogue.close()');
   const r = await p.evaluate(`(() => {
     const T = aujourdhui(), H = ajouterJours(T, -1), o = {}, essai = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
+    // Les tests d'avant peuvent avoir laissé une course prévue aujourd'hui
+    for (const id in seances) if (seances[id].d === T && seances[id].s === 'run' && !seances[id].fait) delete seances[id];
+    recalculer();
     // La même course une deuxième fois : refusée sans précision
     o.double = essai(() => preparerNote({ sport: 'run', minutes: 45 }));
     o.plus = preparerNote({ sport: 'run', minutes: 20, en_plus: true }).w.fait.m;
@@ -1263,6 +1266,20 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
       continue;
     }
     await p.waitForSelector('.dbl.pret');
+    // Deux étiquettes voisines du même côté restent lisibles
+    const [haut, bas] = await p.evaluate(() => {
+      const vrai = double_.etat;
+      double_.etat = structuredClone(vrai);
+      ['dos', 'triceps', 'biceps'].forEach((k, i) =>
+        Object.assign(double_.etat[k], { h: 0.9 - i / 10, series: 9, der: { t: 'S' + i, j: 1 } }),
+      );
+      legenderDouble();
+      const r = [...document.querySelectorAll('.etq .g')].map((e) => e.getBoundingClientRect());
+      double_.etat = vrai;
+      legenderDouble();
+      return [r[0].bottom, r[1].top];
+    });
+    assert.ok(bas >= haut, `étiquettes à ${width}`);
     await p.evaluate('double_.tour = 0; double_.v = 0; double_.ang = 0; animerDouble()');
     await p.waitForTimeout(200);
     const b = await p.locator('.dbl canvas').boundingBox(),
