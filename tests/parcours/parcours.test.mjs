@@ -1509,8 +1509,13 @@ test('discussions : une par sujet, séparées, ouvertes sur le dernier message',
     'x/chat',
   );
   await p.click('[data-a=disc][data-x=mental]');
+  await p.fill('#msg', 'Coup');
+  // Maj + Entrée passe à la ligne, Entrée envoie
+  await p.press('#msg', 'Shift+Enter');
+  assert.equal(await p.inputValue('#msg'), 'Coup\n');
   await p.fill('#msg', 'Coup de mou');
-  await p.click('#saisie .env');
+  await p.press('#msg', 'Enter');
+  assert.equal(await p.inputValue('#msg'), '');
   await attendre(() => a.base.get('x/chat-mental')?.l?.length === 2, 'fil enregistré à part');
   const q = a.demandesIA.findLast((d) => d.messages.some((m) => /Coup de mou/.test(m.content || '')));
   assert.match(q.messages[0].content, /SUJET DE CETTE DISCUSSION : le mental/);

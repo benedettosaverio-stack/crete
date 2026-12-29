@@ -517,3 +517,10 @@ addEventListener('hashchange', () => {
   const h = location.hash.slice(1);
   if (h !== vue && (ONGLETS[h] || h === 'reglages')) allerA(h);
 });
+
+// Entrée envoie le message au coach ; Maj + Entrée passe à la ligne
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229 || e.target.id !== 'msg') return;
+  e.preventDefault();
+  $('saisie').requestSubmit();
+});
