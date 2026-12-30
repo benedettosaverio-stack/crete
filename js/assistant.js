@@ -181,15 +181,7 @@ function dire(t, tour = tourVoix) {
   const duree = t.split(/\s+/).length * 330 + 900;
   if (voixActive && window.speechSynthesis)
     try {
-      speechSynthesis.cancel();
-      const s = new SpeechSynthesisUtterance(t.replace(/[*_#•]/g, ''));
-      s.lang = 'fr-FR';
-      s.rate = 1.05;
-      const V = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang));
-      s.voice =
-        V.find((v) => /premium|enhanced|am.lior/i.test(v.name)) || V.find((v) => v.lang === 'fr-FR') || null;
-      s.onend = fin;
-      speechSynthesis.speak(s);
+      parler(t, fin);
     } catch {}
   // L'iPhone oublie parfois de dire qu'il a fini
   setTimeout(fin, voixActive ? duree * 1.4 : duree * 0.5);
@@ -285,6 +277,8 @@ async function demanderAssistant(txt, s) {
   )
     return repondre(txt, () => "Moi, c'est Kaï, comme dans Kaizen. Je veille sur ton entraînement.");
   txt = sansNom;
+  if (/^(change[rz]?|choisi[rs]?|modifie[rz]?|règle[rz]?) (de |ta |la |sa )?voix\W*$/i.test(txt))
+    return ACTIONS.avoix();
   // Il obéit quand on l'envoie se coucher
   const dodo = /^(va |retourne )?(te )?(dormir|coucher|au lit|dors|dodo)\W*$/i.test(txt);
   if (
@@ -418,7 +412,7 @@ function ouvrirAssistant() {
   const b = departAnneau(),
     e = document.createElement('div');
   e.id = 'assistant';
-  e.innerHTML = `<div class="avoile" data-a="afermer"></div><section role="dialog" aria-label="Kaï"><button class="arond" data-a="aparler" aria-label="Parler"><canvas width="450" height="450"></canvas></button><button class="ason" data-a="avoix" aria-label="Voix" aria-pressed="${voixActive}">${iconeVoix()}</button><button class="aferme" data-a="afermer" aria-label="Fermer">${signe('x')}</button><div id="adit" aria-live="polite"></div><div id="achoix"></div><form id="ademande"><input id="atexte" aria-label="Demande" placeholder="Demande à Kaï" autocomplete="off" enterkeyhint="send" maxlength="600">${microPossible() ? `<button type="button" id="amicro" data-a="aparler" aria-label="Dicter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ''}</form></section>`;
+  e.innerHTML = `<div class="avoile" data-a="afermer"></div><section role="dialog" aria-label="Kaï"><button class="arond" data-a="aparler" aria-label="Parler"><canvas width="450" height="450"></canvas></button><button class="ason" data-a="avoix" aria-label="La voix de Kaï">${iconeVoix()}</button><button class="aferme" data-a="afermer" aria-label="Fermer">${signe('x')}</button><div id="adit" aria-live="polite"></div><div id="achoix"></div><form id="ademande"><input id="atexte" aria-label="Demande" placeholder="Demande à Kaï" autocomplete="off" enterkeyhint="send" maxlength="600">${microPossible() ? `<button type="button" id="amicro" data-a="aparler" aria-label="Dicter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ''}</form></section>`;
   document.body.append(e);
   document.body.classList.add('assiste');
   if (vue === 'jour') scrollTo({ top: 0, behavior: 'smooth' });
@@ -548,17 +542,6 @@ Object.assign(ACTIONS, {
   assistant: ouvrirAssistant,
   afermer: fermerAssistant,
   aparler: () => ecouter(),
-  avoix: () => {
-    voixActive = !voixActive;
-    memoireLocale.s('voix', voixActive);
-    if (!voixActive)
-      try {
-        speechSynthesis.cancel();
-      } catch {}
-    const b = document.querySelector('.ason');
-    b.innerHTML = iconeVoix();
-    b.setAttribute('aria-pressed', voixActive);
-  },
 });
 $('banneau').innerHTML = petitAnneau();
 $('banneau').classList.toggle('neuf', memoireLocale.g('brief') !== aujourdhui());

@@ -156,6 +156,33 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('voix de Kaï : choisir, entendre un essai, garder le choix, couper le son', async () => {
+  await p.evaluate(`(() => {
+    window.dits = [];
+    const V = [['Thomas', 'fr-FR'], ['Amélie', 'fr-CA'], ['Rocko (français (France))', 'fr-FR'], ['Alex', 'en-US']].map(([name, lang]) => ({ name, lang, voiceURI: 'v.' + name }));
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    speechSynthesis.getVoices = () => V;
+    speechSynthesis.speak = (s) => dits.push([s.voice?.name, s.pitch, s.rate]);
+    ouvrirAssistant();
+  })()`);
+  await p.click('.ason');
+  assert.deepEqual(await p.locator('.voixl b').allInnerTexts(), ['Rocko', 'Thomas', 'Amélie', 'Muet']);
+  await p.click('.voixl button:has-text("Amélie")');
+  await p.click('[data-a=voixh][data-x=creature]');
+  assert.deepEqual(await p.evaluate('dits.at(-1)'), ['Amélie', 1.6, 1.05]);
+  await p.click('[data-a=fermer]');
+  await p.evaluate("dire('Bonjour')");
+  assert.deepEqual(await p.evaluate('dits.at(-1)'), ['Amélie', 1.6, 1.05]);
+  await p.click('.ason');
+  await p.click('.voixl button:has-text("Muet")');
+  const n = await p.evaluate('dits.length');
+  await p.click('[data-a=fermer]');
+  await p.evaluate("dire('Bonjour')");
+  assert.equal(await p.evaluate('dits.length'), n);
+  await p.click('.aferme');
+  await p.waitForSelector('.part', { state: 'detached' });
+});
+
 test('mot du coach : jamais une séance inventée, et il suit le calendrier', async () => {
   await p.waitForFunction(() => !attente);
   for (const k of [...a.base.keys()]) if (/^[wa]\//.test(k)) a.base.delete(k);
