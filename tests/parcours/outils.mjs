@@ -137,6 +137,21 @@ export async function ouvrirAppli(plus = {}) {
       body: JSON.stringify(!ok ? { code: 'cle' } : d.cle ? { coffre: 'COFFRE' } : { l: montre.l }),
     });
   });
+  // Intervals.icu : garde les séances reçues, comme le vrai calendrier
+  const icu = { E: new Map([[7, { d: '2099-01-01', t: 'Vieux plan' }]]), n: 100, demandes: [] };
+  await ctx.route('**/api/intervals', (r) => {
+    const d = r.request().postDataJSON(),
+      rendre = (o, status = 200) =>
+        r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+    icu.demandes.push(d);
+    if (d.cle)
+      return d.cle === 'cle-icu-valable' ? rendre({ coffre: 'COFFRE2' }) : rendre({ code: 'cle' }, 422);
+    if (d.depuis) return rendre({ l: [...icu.E].map(([id, e]) => ({ id, k: '', ...e })) });
+    const ids = {};
+    for (const { k, id, x } of d.placer || []) icu.E.set((ids[k] = id || ++icu.n), { ...x, k });
+    for (const id of d.retirer || []) icu.E.delete(id);
+    return rendre({ ids, retires: d.retirer || [] });
+  });
   const demandesRepas = [];
   await ctx.route('**/api/repas', (r) => {
     demandesRepas.push(r.request().postDataJSON());
@@ -241,6 +256,7 @@ export async function ouvrirAppli(plus = {}) {
     demandesIA,
     demandesRepas,
     montre,
+    icu,
     bugs,
     erreurs,
     fermer: async () => (await nav.close(), serveur.close()),

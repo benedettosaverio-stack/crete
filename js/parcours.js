@@ -862,10 +862,11 @@ Object.assign(ACTIONS, {
       ...Object.keys(SUJETS).map((s) => [cleFil(s), null]),
       ['cfg/main', null],
       ['x/garmin', null],
+      ['x/icu', null],
     ];
     try {
       await ecrire(ops);
-      montre = null;
+      montre = lienIcu = null;
       seances = {};
       activites = {};
       discussions = {};

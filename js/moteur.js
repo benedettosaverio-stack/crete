@@ -184,10 +184,13 @@ const toutesActivites = () => Object.values(activites).flat();
 
 /* --- rapprochement prévu / réalisé --- */
 let cacheJours = null;
+// Appelé quand les séances ont pu changer ; intervals.js y branche l'envoi vers la montre
+let apresCalcul = () => {};
 const recalculer = () => {
   cacheJours = null;
   cacheHisto = null;
   genererOccurrences();
+  apresCalcul();
 };
 // Heure de départ en ms ; un fichier importé la porte dans son identifiant
 const debutActivite = (a) => a.z || (a.id?.[0] === 'f' ? +a.id.slice(1) : 0);

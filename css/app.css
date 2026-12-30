@@ -5134,3 +5134,8 @@ dialog[open]::backdrop {
     outline: none;
   }
 }
+.anc {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}

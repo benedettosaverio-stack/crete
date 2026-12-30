@@ -156,6 +156,65 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('Intervals.icu : envoyer le plan, suivre un changement, retirer les anciennes', async () => {
+  await p.waitForFunction(() => !attente);
+  for (const k of [...a.base.keys()]) if (/^[wa]\//.test(k)) a.base.delete(k);
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForFunction(() => pret && !Object.keys(activites).length);
+  await p.evaluate(`(() => {
+    const T = aujourdhui(), run = (d, plus) => ({ d, s: 'run', t: 'Footing', m: 40, e: [{ n: 'Facile', r: 1, m: 40, p: 75, rm: 0, rp: 0 }], ...plus });
+    config.goals = [];
+    seances = {
+      i1: run(ajouterJours(T, 1)),
+      i2: run(ajouterJours(T, 3)),
+      i3: run(ajouterJours(T, -2)),
+      i4: run(T, { fait: { m: 40, t: 30 } }),
+    };
+    appliquerSeances(Object.entries(seances));
+    ACTIONS.pg('activites');
+  })()`);
+  await p.waitForFunction(() => !attente);
+  await p.fill('#icle', 'fausse');
+  await p.click('[data-a=irelier]');
+  await p.waitForSelector('main [role=alert]');
+  await p.fill('#icle', 'cle-icu-valable');
+  await p.click('[data-a=irelier]');
+  await p.waitForSelector('[data-a=ianc]');
+  // Ni la séance passée ni la séance faite ne partent
+  assert.deepEqual(
+    [...a.icu.E.values()]
+      .map((e) => e.k)
+      .filter(Boolean)
+      .sort(),
+    ['i1', 'i2'],
+  );
+  assert.match(await p.innerText('.icu'), /2 séances envoyées/);
+  assert.doesNotMatch(JSON.stringify([...a.base]), /cle-icu/, 'la clé en clair ne reste nulle part');
+  assert.match(await p.innerText('.anc'), /Vieux plan/);
+  await p.click('[data-a=ianc]');
+  await p.waitForSelector('[data-a=ianc]', { state: 'detached' });
+  assert.equal(a.icu.E.has(7), false);
+  // Sans changement, rien ne repart ; déplacer et supprimer suivent tout seuls
+  const n = a.icu.demandes.length;
+  await p.evaluate('envoyerPlan()');
+  assert.equal(a.icu.demandes.length, n);
+  await p.evaluate(
+    "appliquerSeances([['i1', { ...seances.i1, d: ajouterJours(aujourdhui(), 2) }], ['i2', null]])",
+  );
+  await attendre(() => a.icu.demandes.length > n, 'envoi automatique');
+  const d = await p.evaluate('ajouterJours(aujourdhui(), 2)');
+  assert.deepEqual(
+    [...a.icu.E.values()].map((e) => [e.k, e.d]),
+    [['i1', d]],
+  );
+  await p.waitForFunction(() => !icuOccupe && !attente);
+  await p.click('[data-a=idelier]');
+  await attendre(() => !a.base.has('x/icu'), 'clé effacée');
+  await p.evaluate('appliquerSeances(Object.keys(seances).map((k) => [k, null]))');
+  await p.waitForFunction(() => !attente);
+});
+
 test('montre Garmin : relier, récupérer, compléter le tapis oublié, délier', async () => {
   // Les séances laissées par les tests d'avant prendraient celles de la montre
   await p.waitForFunction(() => !attente);
