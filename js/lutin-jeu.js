@@ -88,6 +88,13 @@ function toucherLutin() {
     chatouilles = [];
     return parlerLutin('Arrête, ça chatouille !', [], 2200);
   }
+  // La première fois, il se présente
+  if (!memoireLocale.g('kai')) {
+    memoireLocale.s('kai', true);
+    parlerLutin("Salut, moi c'est Kaï !", [['Parler', ouvrirAssistant]]);
+    bulleLutin.dataset.ouvre = 1;
+    return;
+  }
   const { t, w } = motLutin();
   parlerLutin(t, [
     ...(w ? [['Voir la séance', () => ACTIONS.ouvrir(w.id)]] : []),

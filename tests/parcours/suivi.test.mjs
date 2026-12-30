@@ -203,7 +203,7 @@ test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant
   assert.equal(await p.locator('.lbulle, #assistant').count(), 0);
   await p.click('.lutin');
   await p.locator('.lbulle button', { hasText: 'Parler' }).waitFor();
-  assert.match(await p.innerText('.lbulle p'), /\S/);
+  assert.match(await p.innerText('.lbulle p'), /moi c'est Kaï/);
   await p.waitForTimeout(350);
   const [B, C] = [await p.locator('.lbulle').boundingBox(), await p.locator('.lutin').boundingBox()];
   assert.ok(B.x >= 8 && B.x + B.width <= p.viewportSize().width - 8, 'bulle dans l’écran');
@@ -211,7 +211,15 @@ test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant
   await p.click('.lutin');
   await p.waitForSelector('#assistant');
   assert.equal(await p.locator('.lutin').count(), 0);
-  await p.fill('#atexte', 'Va dormir');
+  for (const [q, r] of [
+    ['Kaï ?', /Oui|écoute|Présent/],
+    ["Comment tu t'appelles ?", /c'est Kaï/],
+  ]) {
+    await p.fill('#atexte', q);
+    await p.press('#atexte', 'Enter');
+    await p.waitForFunction((x) => new RegExp(x).test($('adit').innerText) && !$('adit').className, r.source);
+  }
+  await p.fill('#atexte', 'Kaï, va dormir');
   await p.press('#atexte', 'Enter');
   await p.waitForFunction(() => /Bonne nuit/.test($('adit').innerText));
   await p.click('.aferme');

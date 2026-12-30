@@ -271,6 +271,19 @@ function ordreDemain(id) {
 async function demanderAssistant(txt, s) {
   txt = txt.trim();
   if (!txt) return;
+  // « Kaï, décale ma séance » : la dictée écrit son nom de plusieurs façons
+  const sansNom = txt.replace(
+    /^((hé|hey|eh|ok|dis|salut|bonjour|coucou)[ ,]+)?(ka[iï]|kaï|caille|kaille|kay)(?![\p{L}-])[\s,.!?:]*/iu,
+    '',
+  );
+  if (!sansNom) return repondre(txt, () => auHasard(['Oui ?', "Je t'écoute.", 'Présent !']));
+  if (
+    /^(comment (tu t'appelles|t'appelles[- ]tu)|(c'est quoi|quel est) ton (nom|prénom)|(tu es|t'es) qui|qui es[- ]tu)\W*$/iu.test(
+      sansNom.replace(/’/g, "'"),
+    )
+  )
+    return repondre(txt, () => "Moi, c'est Kaï, comme dans Kaizen. Je veille sur ton entraînement.");
+  txt = sansNom;
   // Il obéit quand on l'envoie se coucher
   const dodo = /^(va |retourne )?(te )?(dormir|coucher|au lit|dors|dodo)\W*$/i.test(txt);
   if (dodo || /^(réveille|reveille)[- ]toi\W*$/i.test(txt)) {
@@ -399,7 +412,7 @@ function ouvrirAssistant() {
   const b = departAnneau(),
     e = document.createElement('div');
   e.id = 'assistant';
-  e.innerHTML = `<div class="avoile" data-a="afermer"></div><section role="dialog" aria-label="Assistant"><button class="arond" data-a="aparler" aria-label="Parler"><canvas width="450" height="450"></canvas></button><button class="ason" data-a="avoix" aria-label="Voix" aria-pressed="${voixActive}">${iconeVoix()}</button><button class="aferme" data-a="afermer" aria-label="Fermer">${signe('x')}</button><div id="adit" aria-live="polite"></div><div id="achoix"></div><form id="ademande"><input id="atexte" aria-label="Demande" placeholder="Demande-moi" autocomplete="off" enterkeyhint="send" maxlength="600">${microPossible() ? `<button type="button" id="amicro" data-a="aparler" aria-label="Dicter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ''}</form></section>`;
+  e.innerHTML = `<div class="avoile" data-a="afermer"></div><section role="dialog" aria-label="Kaï"><button class="arond" data-a="aparler" aria-label="Parler"><canvas width="450" height="450"></canvas></button><button class="ason" data-a="avoix" aria-label="Voix" aria-pressed="${voixActive}">${iconeVoix()}</button><button class="aferme" data-a="afermer" aria-label="Fermer">${signe('x')}</button><div id="adit" aria-live="polite"></div><div id="achoix"></div><form id="ademande"><input id="atexte" aria-label="Demande" placeholder="Demande à Kaï" autocomplete="off" enterkeyhint="send" maxlength="600">${microPossible() ? `<button type="button" id="amicro" data-a="aparler" aria-label="Dicter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ''}</form></section>`;
   document.body.append(e);
   document.body.classList.add('assiste');
   if (vue === 'jour') scrollTo({ top: 0, behavior: 'smooth' });
