@@ -30,6 +30,7 @@ const PAGES_PROFIL = {
   sante: ['Santé et matériel', 'calme'],
   nutri: ['Nutrition', 'nutrition'],
   activites: ['Ma montre et mes activités', 'coeur'],
+  rappels: ['Rappels', 'cloche'],
   bugs: ['Bugs signalés', 'autre'],
   compte: ['Compte et confidentialité', 'cle'],
 };
@@ -51,6 +52,7 @@ const resumePage = (k) =>
         : toutesActivites().length
           ? toutesActivites().length + ' importée' + (toutesActivites().length > 1 ? 's' : '')
           : 'Garmin, Strava, Coros',
+    rappels: () => (config.rap?.on && rappelsIci ? AVANCES[reglageRappels().av] : 'Coupés'),
     bugs: () => (BUGS.liste?.length ? BUGS.liste.length + ' à corriger' : 'Aucun'),
     compte: () => CRETE.session?.user.email || '',
   })[k]?.() || '';
@@ -72,6 +74,7 @@ const CONTENU_PAGES = {
   sante: () => pageSante(),
   nutri: () => pageNutri(),
   activites: () => pageActivites(),
+  rappels: () => pageRappels(),
   bugs: () => pageBugs(),
   compte: () =>
     `<p class="mut" style="overflow-wrap:anywhere">${echapper(CRETE.session?.user.email)}</p><div class="li"><button data-a="chmdp">Changer de mot de passe</button><button data-a="exporter">Télécharger mes données</button><button data-a="confid">Confidentialité</button><button data-a="sortir">Me déconnecter</button><button class="d" data-a="effacer">Supprimer mon compte</button></div>`,
@@ -92,7 +95,7 @@ function vueProfil() {
     .map((x) => x[0]);
   return `<div class="moi_">${avatar('g')}<div><h2>${echapper(P.nom) || 'Ton profil'}</h2><p class="mut">${[P.ville && echapper(P.ville), majuscule(config.gen.niveau)].filter(Boolean).join(' · ')}</p></div></div>${P.bio ? `<p style="margin-top:12px;max-width:60ch;overflow-wrap:anywhere">${echapper(P.bio)}</p>` : ''}<div class="act"><button data-a="pg" data-x="moi">Modifier mon profil</button></div>
  <div class="trio" style="margin-top:22px"><div><div class="big">${l.length}</div><span>séance${l.length > 1 ? 's' : ''} faite${l.length > 1 ? 's' : ''}</span></div><div><div class="big">${Math.round(l.reduce((a, x) => a + x.m, 0) / 60)}</div><span>heures</span></div><div><div class="big">${semainesAffilee(l)}</div><span>semaine${semainesAffilee(l) > 1 ? 's' : ''} d'affilée</span></div></div>${fav.length ? `<p class="mut sm" style="margin-top:10px">Surtout ${echapper(fav.join(', ').toLowerCase())}</p>` : ''}
- <section class="sec"><h2>Mon entraînement</h2><div class="li ico">${['seuils', 'dispo', 'muscu', 'sante'].map(lignePage).join('')}<button data-a="ton">${icone('coach')}<span>Ton du coach<small>${tonActuel().n}</small></span></button><button data-a="avoix">${icone('coach')}<span>La voix de Kaï<small>${voixActive ? HAUTEURS[reglageVoix().h][0] : 'Muet'}</small></span></button><button data-a="refaire">${icone('prepa')}<span>Refaire le questionnaire<small>Repartir sur un nouvel objectif</small></span></button></div></section>
+ <section class="sec"><h2>Mon entraînement</h2><div class="li ico">${['seuils', 'dispo', 'muscu', 'sante', 'rappels'].map(lignePage).join('')}<button data-a="ton">${icone('coach')}<span>Ton du coach<small>${tonActuel().n}</small></span></button><button data-a="avoix">${icone('coach')}<span>La voix de Kaï<small>${voixActive ? HAUTEURS[reglageVoix().h][0] : 'Muet'}</small></span></button><button data-a="refaire">${icone('prepa')}<span>Refaire le questionnaire<small>Repartir sur un nouvel objectif</small></span></button></div></section>
  <section class="sec"><h2>Mes données</h2><div class="li ico">${['activites', 'compte', ...(BUGS.liste ? ['bugs'] : [])].map(lignePage).join('')}</div></section>`;
 }
 Object.assign(ACTIONS, {

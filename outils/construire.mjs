@@ -7,6 +7,7 @@ import { build, transform } from 'esbuild';
 const PUBLICS = [
   'confidentialite.html',
   'app.webmanifest',
+  'sw.js',
   'favicon.svg',
   'icone.svg',
   'icone-180.png',

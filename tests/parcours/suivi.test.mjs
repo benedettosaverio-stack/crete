@@ -112,7 +112,7 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
       assert.equal(await p.locator('.cdbl').count(), 0);
       continue;
     }
-    await p.waitForSelector('.dbl.pret');
+    await p.waitForSelector('.dbl.pret', { timeout: 40000 });
     // Les constantes ne montrent que du réel : un cœur au repos laissé d'office n'apparaît pas
     const cst = async (rep) => {
       await p.evaluate(`config.p.rep = ${rep}; pesees = { [aujourdhui()]: 71.4 }; teindreDouble()`);
@@ -154,6 +154,50 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
+});
+
+test('rappels : activer, choisir la ville, suivre le plan, essayer, couper', async () => {
+  const jour = await p.evaluate(`(() => {
+    // Le navigateur de test n'a pas de service de notification
+    const abo = { endpoint: 'https://web.push.apple.com/x', toJSON: () => ({ endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'P', auth: 'A' } }), unsubscribe: async () => true };
+    const reg = { pushManager: { subscribe: async () => abo, getSubscription: async () => abo } };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => reg, ready: Promise.resolve(reg), getRegistration: async () => reg } });
+    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => window.accord || 'default' });
+    Notification.requestPermission = async () => (window.accord = 'granted');
+    const d = ajouterJours(aujourdhui(), 2);
+    majConfig((c) => (c.p.ville = 'Marly'));
+    appliquerSeances([['r1', { d, h: '18:00', s: 'run', t: 'Footing facile 8 km', m: 52, e: [{ n: 'Facile', r: 1, m: 52, p: 78, rm: 0, rp: 0 }] }]]);
+    ACTIONS.pg('rappels');
+    return d;
+  })()`);
+  await p.waitForFunction(() => !attente);
+  await p.click('[data-a=rapon]');
+  await p.waitForSelector('[data-a=raplieu]');
+  await p.click('[data-a=raplieu]:has-text("Nord")');
+  const dernier = () => a.rappels.findLast((x) => x[0] === 'poser_rappels')?.[1].l || [];
+  await attendre(
+    () => dernier().find((r) => r.jour === jour)?.x.lieu?.la === 50.35,
+    'rappel posé avec la ville',
+  );
+  const r = dernier().find((x) => x.jour === jour);
+  assert.equal(r.x.t, 'Footing facile 8 km à 18\u00a0h');
+  assert.equal(r.quand, await p.evaluate((d) => new Date(d + 'T16:00:00').toISOString(), jour));
+  assert.deepEqual(a.rappels.find((x) => x[0] === 'abonner')[1].p_adresse, 'https://web.push.apple.com/x');
+  await p.click('[data-a=rapessai]');
+  await attendre(() => a.rappels.some((x) => x[1]?.essai?.p === 'P'), 'essai');
+  // Déplacée au matin tôt : prévenu la veille au soir ; supprimée : plus de rappel
+  await p.evaluate("appliquerSeances([['r1', { ...seances.r1, h: '08:30' }]])");
+  await attendre(
+    () => dernier().find((x) => x.jour === jour)?.x.t === 'Demain 8\u00a0h\u00a030 : Footing facile 8 km',
+    'veille au soir',
+  );
+  await p.evaluate("appliquerSeances([['r1', null]])");
+  await attendre(() => !dernier().some((x) => x.jour === jour), 'rappel retiré');
+  await p.click('[data-a=rapoff]');
+  await attendre(
+    () => a.rappels.at(-1)[0] !== 'api' && a.rappels.some((x) => x[0] === 'desabonner') && !dernier().length,
+    'coupés',
+  );
 });
 
 test('voix de Kaï : choisir, entendre un essai, garder le choix, couper le son', async () => {

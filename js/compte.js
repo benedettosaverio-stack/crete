@@ -65,6 +65,7 @@ Object.assign(ACTIONS, {
     afficherCompte();
   },
   sortir: async () => {
+    await quitterRappels();
     await sb.auth.signOut({ scope: 'local' });
     try {
       Object.keys(localStorage)

@@ -15,10 +15,11 @@ export function entree(req, res, methode = 'POST') {
   else return auth;
 }
 
-const demander = (chemin, auth, plus = {}) =>
-  fetch(SB + chemin, { ...plus, headers: { apikey: PUB, Authorization: auth, ...plus.headers } }).catch(
-    () => null,
-  );
+export const demander = (chemin, auth, plus = {}) =>
+  fetch(SB + chemin, {
+    ...plus,
+    headers: { apikey: PUB, ...(auth && { Authorization: auth }), ...plus.headers },
+  }).catch(() => null);
 
 /** Rend l'identifiant du compte connecté, ou rien si la réponse est partie. */
 export async function compte(auth, res) {

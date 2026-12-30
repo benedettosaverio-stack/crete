@@ -59,6 +59,7 @@ export async function ouvrirAppli(plus = {}) {
     user,
   };
 
+  const rappels = [];
   const nav = await moteurs[MOTEUR].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await nav.newContext({
     viewport: { width: 390, height: 844 },
@@ -82,6 +83,8 @@ export async function ouvrirAppli(plus = {}) {
     if (u.includes('/signup')) return rep(200, session);
     if (u.includes('/auth/v1/')) return rep(200, {});
     if (u.includes('/rpc/signaler_bug')) return (bugs.push(q.postDataJSON()), rep(200, null));
+    const rpc = /\/rpc\/(poser_rappels|abonner|desabonner)$/.exec(u)?.[1];
+    if (rpc) return (rappels.push([rpc, q.postDataJSON()]), rep(204));
     if (u.includes('/rpc/lire_bugs')) return rep(200, null);
     if (u.includes('/rpc/supprimer_mon_compte')) return (base.clear(), rep(200, null));
     if (q.method() === 'GET')
@@ -163,6 +166,26 @@ export async function ouvrirAppli(plus = {}) {
     for (const { k, id, x } of d.placer || []) icu.E.set((ids[k] = id || ++icu.n), { ...x, k });
     for (const id of d.retirer || []) icu.E.delete(id);
     return rendre({ ids, retires: d.retirer || [] });
+  });
+  await ctx.route('**/api/rappels', (r) => {
+    const d = r.request().postDataJSON();
+    rappels.push(['api', d]);
+    return r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        d.cle
+          ? { cle: 'BAAA' }
+          : d.lieu
+            ? {
+                l: [
+                  { n: 'Marly', d: 'Moselle', la: 49.06, lo: 6.15 },
+                  { n: 'Marly', d: 'Nord', la: 50.35, lo: 3.54 },
+                ],
+              }
+            : { ok: 1 },
+      ),
+    });
   });
   const demandesVoix = [];
   await ctx.route('**/api/voix', (r) => {
@@ -282,6 +305,7 @@ export async function ouvrirAppli(plus = {}) {
     montre,
     icu,
     demandesVoix,
+    rappels,
     bugs,
     erreurs,
     fermer: async () => (await nav.close(), serveur.close()),
