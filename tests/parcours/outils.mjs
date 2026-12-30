@@ -138,7 +138,14 @@ export async function ouvrirAppli(plus = {}) {
     });
   });
   // Intervals.icu : garde les séances reçues, comme le vrai calendrier
-  const icu = { E: new Map([[7, { d: '2099-01-01', t: 'Vieux plan' }]]), n: 100, demandes: [] };
+  const icu = {
+    E: new Map([
+      [7, { d: new Date(Date.now() + 864e5).toISOString().slice(0, 10), t: 'Vieux plan' }],
+      [8, { d: '2099-01-01', t: 'Prépa suivante' }],
+    ]),
+    n: 100,
+    demandes: [],
+  };
   await ctx.route('**/api/intervals', (r) => {
     const d = r.request().postDataJSON(),
       rendre = (o, status = 200) =>
@@ -146,7 +153,12 @@ export async function ouvrirAppli(plus = {}) {
     icu.demandes.push(d);
     if (d.cle)
       return d.cle === 'cle-icu-valable' ? rendre({ coffre: 'COFFRE2' }) : rendre({ code: 'cle' }, 422);
-    if (d.depuis) return rendre({ l: [...icu.E].map(([id, e]) => ({ id, k: '', ...e })) });
+    if (d.depuis)
+      return rendre({
+        l: [...icu.E]
+          .filter(([, e]) => e.d >= d.depuis && e.d <= d.jusqua)
+          .map(([id, e]) => ({ id, k: '', ...e })),
+      });
     const ids = {};
     for (const { k, id, x } of d.placer || []) icu.E.set((ids[k] = id || ++icu.n), { ...x, k });
     for (const id of d.retirer || []) icu.E.delete(id);

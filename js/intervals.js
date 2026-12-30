@@ -167,13 +167,15 @@ async function lireIcu() {
   } catch {}
   envoyerBientot();
 }
-// Les séances d'une autre appli, d'aujourd'hui à la fin de l'envoi
+// Les séances d'une autre appli, jusqu'à la fin du plan de Kaizen : après, c'est peut-être une autre prépa
 async function chercherAnciennes() {
   const T = aujourdhui(),
+    fin = Object.values(seances).reduce((m, w) => (w.d > m ? w.d : m), T),
+    max = ajouterJours(T, JOURS_ENVOI),
     { l } = await CRETE.api('/api/intervals', {
       coffre: lienIcu.c,
       depuis: T,
-      jusqua: ajouterJours(T, JOURS_ENVOI),
+      jusqua: fin < max ? fin : max,
     }),
     miennes = new Set(Object.values(lienIcu.i || {}).map((v) => v[0]));
   anciennesIcu = l.filter((e) => !e.k && !miennes.has(e.id)).sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -203,7 +205,7 @@ const blocIcu = () => {
     return `<h3 style="margin-top:30px">Tes séances sur la montre</h3><p class="mut">Tes séances prévues partent sur ta montre par Intervals.icu, et suivent tes changements.</p><ol class="pas_"><li><span>Dans les réglages d'Intervals.icu, coche « Upload planned workouts » pour Garmin.<a href="${PAGE_CLE_ICU}" target="_blank" rel="noopener">Ouvrir Intervals.icu</a></span></li><li><span>Tout en bas de cette page, copie ta clé API et colle-la ici. Elle est chiffrée.</span></li></ol><div class="grp">${ligneSaisie('Clé Intervals.icu', '<input id="icle" class="vis" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Coller">')}</div>${erreur}<div class="act"><button class="go gros" data-a="irelier" ${icuOccupe ? 'disabled' : ''}>${icuOccupe ? 'Envoi…' : 'Envoyer mes séances'}</button></div>`;
   return `<h3 style="margin-top:30px">Tes séances sur la montre</h3><div class="grp mtr icu"><div class="ok_">${icone('coche')}<span><b>${n ? `${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''}` : 'Reliée'}</b><small>La montre reçoit les 7 prochains jours</small></span></div></div>${erreur}${
     A.length
-      ? `<p class="mut" style="margin-top:16px">${A.length > 1 ? `${A.length} anciennes séances sont` : 'Une ancienne séance est'} encore sur ta montre ou à venir :</p><ul class="mut anc">${A.slice(
+      ? `<p class="mut" style="margin-top:16px">${A.length > 1 ? `${A.length} anciennes séances sont` : 'Une ancienne séance est'} encore prévue${A.length > 1 ? 's' : ''} d'ici la fin de ton plan :</p><ul class="mut anc">${A.slice(
           0,
           12,
         )

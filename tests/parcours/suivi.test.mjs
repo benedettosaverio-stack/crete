@@ -202,6 +202,7 @@ test('Intervals.icu : envoyer le plan, suivre un changement, retirer les ancienn
   await p.click('[data-a=ianc]');
   await p.waitForSelector('[data-a=ianc]', { state: 'detached' });
   assert.equal(a.icu.E.has(7), false);
+  assert.ok(a.icu.E.delete(8), 'la prépa suivante reste');
   // Sans changement, rien ne repart ; déplacer et supprimer suivent tout seuls
   const n = a.icu.demandes.length;
   await p.evaluate('envoyerPlan()');
