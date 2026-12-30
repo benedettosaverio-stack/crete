@@ -77,12 +77,14 @@ function toucherLutin() {
   const L = lutin;
   if (!L) return;
   const dormait = L.dormait;
-  L.dormait = false;
+  L.dormait = '';
   L.el.classList.remove('cache');
   // Une deuxième touche pendant qu'elle parle ouvre l'assistant
   if (bulleLutin?.dataset.ouvre) return (fermerBulleLutin(), ouvrirAssistant());
   chatouilles = [...chatouilles.filter((t) => Date.now() - t < 4000), Date.now()];
-  coucou();
+  // Prise sur le fait : elle garde sa tête de surprise
+  if (dormait in OCCUPATIONS) return parlerLutin(OCCUPATIONS[dormait][1], [], 3200);
+  if (!dormait) coucou();
   if (dormait) return parlerLutin(auHasard(['Hein ? Je dormais pas.', 'Cinq minutes encore…']), [], 2600);
   if (chatouilles.length > 3) {
     chatouilles = [];
@@ -200,7 +202,7 @@ async function tomber(vx = 0) {
 function brancherLutin(el) {
   el.addEventListener('pointerdown', (e) => {
     if (!lutin || lutin.rentre || priseLutin || e.button) return;
-    lutin.dormait = el.dataset.h === 'dort';
+    lutin.dormait = lutin.occupee || (el.dataset.h === 'dort' ? 'dort' : '');
     clearTimeout(lutin.minuteur);
     const enLAir = figerLutin();
     try {

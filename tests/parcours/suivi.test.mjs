@@ -252,6 +252,21 @@ test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant
   await p.evaluate("allerA('jour')");
   await p.waitForSelector('.lutin');
   await pret();
+  // Seule, elle s'occupe ; un doigt ailleurs sur l'écran la surprend
+  const seule = "lutin.el.classList.remove('cache'), lutin.touche = Date.now() - 12000, vivre()";
+  await p.evaluate(seule);
+  assert.equal(
+    await p.evaluate('lutin.el.dataset.h in OCCUPATIONS && lutin.occupee === lutin.el.dataset.h'),
+    true,
+  );
+  await p.mouse.click(8, 90);
+  assert.equal(await p.evaluate('lutin.el.dataset.h + lutin.occupee + objetLutin().innerHTML'), 'surpris');
+  await p.waitForFunction(() => lutin.el.dataset.h === '');
+  await p.evaluate(seule);
+  const fait = await p.evaluate('OCCUPATIONS[lutin.occupee][1]');
+  await p.locator('.lutin').click({ force: true });
+  assert.equal((await p.innerText('.lbulle p')).replace(/\u00a0/g, ' '), fait);
+  await p.evaluate('fermerBulleLutin()');
   await p.evaluate('lutin.touche = 0, vivre()');
   assert.equal(await p.evaluate('lutin.el.dataset.h'), 'dort');
   // Réveillée en sursaut, puis elle parle de la journée ; une touche de plus ouvre l'assistant

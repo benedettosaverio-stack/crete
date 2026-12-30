@@ -1416,6 +1416,248 @@ nav {
   opacity: 0.28;
   animation: none;
 }
+/* Ses occupations quand on la laisse seule */
+.lutin b {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  display: none;
+  translate: -50% 0;
+  font: 800 19px var(--titre);
+  color: #ff8a3c;
+}
+.lutin[data-h='surpris'] b {
+  display: block;
+  animation: lbulle 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.lutin[data-h='surpris'] .lcils {
+  animation: none;
+  transform: scale(1.35, 1.4);
+}
+.lutin[data-h='surpris'] .lyeux {
+  transition: none;
+}
+.lutin[data-h='pompes'] svg {
+  animation: lpompe 1s infinite ease-in-out;
+}
+.lutin[data-h='pompes'] .lyeux {
+  transform: translate(0, 2px);
+}
+.lbarre path,
+.lvent path {
+  stroke: #8f7fb8;
+  stroke-width: 2;
+}
+.lbarre rect {
+  fill: #ff8a3c;
+}
+.lbarre {
+  animation: lsouleve 1.5s infinite ease-in-out;
+}
+.lutin[data-h='haltere'] .lcorps {
+  animation: lpousse 1.5s infinite ease-in-out;
+}
+.lutin[data-h='haltere'] .lant,
+.lutin[data-h='ballon'] .lant {
+  opacity: 0;
+}
+.lutin[data-h='course'] .lpieds rect {
+  animation: lgigote 0.24s infinite ease-in-out;
+}
+.lutin[data-h='course'] .lpieds rect + rect {
+  animation-delay: -0.12s;
+}
+.lutin[data-h='course'] .lcorps {
+  animation: lrebond 0.24s infinite ease-in-out;
+}
+.lutin .lvent path {
+  stroke-width: 1.6;
+  animation: lvent 0.5s infinite linear;
+}
+.lutin .lgoutte {
+  fill: #58b7ff;
+  animation: lcoule 1.1s infinite ease-in;
+}
+.lsaxo {
+  transform: translate(1px, -5px);
+}
+.lpap g path {
+  scale: 1.35;
+}
+.lutin .lsaxo path {
+  stroke: #ffb52e;
+  stroke-width: 3;
+}
+.lutin .lsaxo .lpav {
+  stroke-width: 4.5;
+}
+.lutin[data-h='saxo'] svg,
+.lutin[data-h='danse'] svg {
+  animation: lswing 1.1s infinite ease-in-out;
+}
+.lutin[data-h='danse'] .lpieds rect {
+  animation: lpas 0.55s infinite ease-in-out;
+}
+.lutin[data-h='danse'] .lpieds rect + rect {
+  animation-delay: -0.27s;
+}
+.lutin .lnote {
+  stroke: var(--acc);
+  stroke-width: 1.4;
+  animation: lnote 1.6s infinite ease-out;
+}
+.lutin circle.lnote {
+  fill: var(--acc);
+}
+.lutin .lnote.n2 {
+  animation-delay: -0.8s;
+}
+.lballon {
+  fill: #fff;
+  stroke: #6d3ff0;
+  stroke-width: 1.6;
+  animation: ljongle 0.8s infinite cubic-bezier(0.2, 0.7, 0.4, 1) alternate;
+}
+.lutin[data-h='ballon'] .lcorps {
+  animation: ltape 0.8s infinite alternate ease-in;
+}
+.lpap {
+  animation: lvole 4s infinite ease-in-out;
+}
+.lutin .lpap path {
+  fill: #ffb52e;
+  stroke: #ff7a3c;
+  stroke-width: 0.8;
+}
+.lpap g {
+  animation: laile 0.22s infinite alternate;
+}
+.lutin[data-h='papillon'] .lyeux {
+  animation: lsuit 4s infinite ease-in-out;
+}
+@keyframes lpompe {
+  0%,
+  100% {
+    transform: translate(-13px, -17px) rotate(76deg);
+  }
+  50% {
+    transform: translate(-13px, -11px) rotate(86deg);
+  }
+}
+@keyframes lsouleve {
+  0%,
+  100% {
+    transform: translateY(8px);
+  }
+  45%,
+  65% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes lpousse {
+  0%,
+  100% {
+    transform: scale(1.08, 0.9);
+  }
+  45%,
+  65% {
+    transform: scale(0.96, 1.05);
+  }
+}
+@keyframes lrebond {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes lvent {
+  from {
+    opacity: 0.9;
+    transform: translateX(5px);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+}
+@keyframes lcoule {
+  to {
+    opacity: 0;
+    transform: translate(3px, 12px);
+  }
+}
+@keyframes lswing {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes lnote {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -15px);
+  }
+}
+@keyframes ljongle {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-15px);
+  }
+}
+@keyframes ltape {
+  from {
+    transform: scale(1.06, 0.92);
+  }
+  30% {
+    transform: none;
+  }
+}
+@keyframes lvole {
+  0%,
+  100% {
+    transform: translate(-19px, -13px);
+  }
+  30% {
+    transform: translate(-3px, -24px);
+  }
+  55% {
+    transform: translate(18px, -14px);
+  }
+  80% {
+    transform: translate(4px, -20px);
+  }
+}
+@keyframes laile {
+  to {
+    transform: scaleX(0.25);
+  }
+}
+@keyframes lsuit {
+  0%,
+  100% {
+    transform: translate(-3px, -1px);
+  }
+  30% {
+    transform: translate(0, -3px);
+  }
+  55% {
+    transform: translate(3px, -1px);
+  }
+  80% {
+    transform: translate(1px, -3px);
+  }
+}
 @keyframes lrespire {
   50% {
     transform: scale(1.03, 0.96);

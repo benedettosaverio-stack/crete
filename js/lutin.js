@@ -16,7 +16,7 @@ function dessinLutin() {
       return `<path d="M0-11v-${i % 2 ? 3.6 : 5}" transform="rotate(${a.toFixed(1)})" style="stroke:${enRgb(teinte(0.1 + u * 0.85))}"/>`;
     })
     .join('');
-  return `<svg viewBox="-23 -27 46 46" aria-hidden="true"><defs><radialGradient id="lpeau" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#a98bff"/><stop offset=".55" stop-color="#6d3ff0"/><stop offset="1" stop-color="#a02bc4"/></radialGradient></defs><g class="lpieds"><rect x="-7.500" y="10" width="6" height="7" rx="3"/><rect x="1.500" y="10" width="6" height="7" rx="3"/></g><g class="lcorps"><g class="lpoils">${poils}</g><g class="lant"><path d="M0-11Q1-17 3.500-19.500"/><circle cx="4" cy="-21" r="2.600"/></g><circle r="12" cy="1" fill="url(#lpeau)"/><g class="lyeux"><g class="lcils"><rect x="-6.200" y="-3.500" width="3.800" height="6.400" rx="1.900"/><rect x="2.400" y="-3.500" width="3.800" height="6.400" rx="1.900"/></g><path class="lrit" d="M-6.700 1.200q2.400-4 4.800 0M1.900 1.200q2.400-4 4.800 0"/><path class="lferme" d="M-6.500 0q2.200 2.400 4.400 0M2.100 0q2.200 2.400 4.400 0"/></g><circle class="ljoue" cx="-7.800" cy="4.600" r="1.700"/><circle class="ljoue" cx="7.800" cy="4.600" r="1.700"/></g></svg><i>z</i>`;
+  return `<svg viewBox="-23 -27 46 46" aria-hidden="true"><defs><radialGradient id="lpeau" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#a98bff"/><stop offset=".55" stop-color="#6d3ff0"/><stop offset="1" stop-color="#a02bc4"/></radialGradient></defs><g class="lpieds"><rect x="-7.500" y="10" width="6" height="7" rx="3"/><rect x="1.500" y="10" width="6" height="7" rx="3"/></g><g class="lcorps"><g class="lpoils">${poils}</g><g class="lant"><path d="M0-11Q1-17 3.500-19.500"/><circle cx="4" cy="-21" r="2.600"/></g><circle r="12" cy="1" fill="url(#lpeau)"/><g class="lyeux"><g class="lcils"><rect x="-6.200" y="-3.500" width="3.800" height="6.400" rx="1.900"/><rect x="2.400" y="-3.500" width="3.800" height="6.400" rx="1.900"/></g><path class="lrit" d="M-6.700 1.200q2.400-4 4.800 0M1.900 1.200q2.400-4 4.800 0"/><path class="lferme" d="M-6.500 0q2.200 2.400 4.400 0M2.100 0q2.200 2.400 4.400 0"/></g><circle class="ljoue" cx="-7.800" cy="4.600" r="1.700"/><circle class="ljoue" cx="7.800" cy="4.600" r="1.700"/></g><g class="lobj"></g></svg><i>z</i><b>!</b>`;
 }
 // Envoyé au lit, il revient le lendemain
 const ilDort = () => memoireLocale.g('dodo') === aujourdhui();
@@ -113,6 +113,7 @@ async function sauter(x, y, ou, socle, depart) {
   if (!L) return;
   if (L.ou === 'page' && L.socle?.isConnected) L.y = L.socle.getBoundingClientRect().top;
   L.anim?.cancel();
+  finirOccupation();
   const x0 = L.x,
     y0 = L.y,
     d = Math.hypot(x - x0, y - y0),
@@ -252,8 +253,10 @@ async function vivre() {
     if (vue === 'coach' || sansCompte() || CALME.matches || ilDort()) return rentrerLutin();
     return prochainGeste(3000);
   }
-  // Personne ne touche l'écran : il s'endort, et plus rien ne tourne
-  if (Date.now() - L.touche > (heureDodo() ? 15000 : 45000)) return humeur('dort');
+  // Personne ne touche l'écran : il s'occupe, puis il s'endort et plus rien ne tourne
+  const seule = Date.now() - L.touche;
+  if (seule > finJeux()) return humeur('dort');
+  if (seule > 9000) return sOccuper();
   const n = Math.random();
   if (L.ou !== 'page' || n < 0.3) {
     const P = perchoirs().filter((c) => c.e !== L.socle),
@@ -270,9 +273,7 @@ function reveiller() {
   const L = lutin;
   if (!L) return;
   L.touche = Date.now();
-  if (L.el.dataset.h !== 'dort') return;
-  humeur('');
-  prochainGeste(1500);
+  if (L.el.dataset.h === 'dort' || L.occupee) surprendre();
 }
 // L'écran a changé sous ses pieds
 function verifierDecor() {
