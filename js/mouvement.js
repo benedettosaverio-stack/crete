@@ -123,6 +123,7 @@ function animerSerie(i, j, finie) {
 // Des blocs Kaizen jaillissent puis retombent
 function feter(n) {
   if (CALME.matches) return;
+  lutinJoie();
   const c = document.createElement('div');
   c.className = 'fete';
   c.setAttribute('aria-hidden', 'true');

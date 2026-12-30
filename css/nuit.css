@@ -1156,3 +1156,171 @@ nav {
     stroke-dashoffset: -66;
   }
 }
+
+/* --- la petite créature --- */
+.lutin {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  touch-action: manipulation;
+  --rx: 0px;
+  --ry: 0px;
+}
+.lutin svg {
+  display: block;
+  width: 46px;
+  height: 46px;
+  overflow: visible;
+  transform-origin: 50% 96%;
+  transition: translate 0.3s;
+  filter: drop-shadow(0 3px 6px #5b2be066);
+}
+.lutin.cache svg {
+  translate: 0 20px;
+}
+/* Il se hisse : les yeux juste au-dessus du bord */
+.lutin.cache svg .lyeux {
+  transform: translate(var(--rx), -6px);
+}
+.lutin path {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.lpieds rect {
+  fill: #ff8f4a;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.lant path {
+  stroke: #a98bff;
+  stroke-width: 1.6;
+}
+.lant circle {
+  fill: #ff8a3c;
+}
+.lant {
+  transform-origin: 0 -11px;
+  animation: lbalance 3.4s infinite ease-in-out;
+}
+.lcorps {
+  transform-origin: 0 13px;
+  animation: lrespire 3.2s infinite ease-in-out;
+}
+.lutin .lyeux {
+  transform: translate(var(--rx), var(--ry));
+  transition: transform 0.35s;
+}
+.lcils {
+  transform-origin: 0 -0.3px;
+  animation: lcligne 4.6s infinite;
+}
+.lcils rect {
+  fill: #fff;
+}
+.lutin .lrit,
+.lutin .lferme {
+  display: none;
+  stroke: #fff;
+  stroke-width: 1.9;
+}
+.ljoue {
+  fill: #ff7ab8;
+  opacity: 0.55;
+}
+.lutin i {
+  position: absolute;
+  right: 0;
+  top: -6px;
+  display: none;
+  font: 700 12px var(--titre);
+  color: var(--acc);
+}
+.lutin[data-h='rit'] .lcils,
+.lutin[data-h='dort'] .lcils {
+  display: none;
+}
+.lutin[data-h='rit'] .lrit,
+.lutin[data-h='dort'] .lferme {
+  display: block;
+}
+.lutin[data-h='marche'] svg {
+  animation: ldandine 0.36s infinite ease-in-out;
+}
+.lutin[data-h='marche'] .lpieds rect {
+  animation: lpas 0.36s infinite ease-in-out;
+}
+.lutin[data-h='marche'] .lpieds rect + rect {
+  animation-delay: -0.18s;
+}
+.lutin[data-h='saute'] .lpieds rect {
+  transform: scaleY(1.35);
+}
+/* Endormi : seul le souffle continue, quelques fois, puis tout s'arrête */
+.lutin[data-h='dort'] .lcorps {
+  animation: lrespire 4.8s 8 ease-in-out;
+}
+.lutin[data-h='dort'] .lant {
+  animation: none;
+  transform: rotate(38deg);
+  transition: transform 1s;
+}
+.lutin[data-h='dort'] i {
+  display: block;
+  opacity: 0;
+  animation: lzz 3.2s 10 ease-out;
+}
+.dehors #banneau path {
+  opacity: 0.28;
+  animation: none;
+}
+@keyframes lrespire {
+  50% {
+    transform: scale(1.03, 0.96);
+  }
+}
+@keyframes lbalance {
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes lcligne {
+  0%,
+  93%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes ldandine {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes lpas {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes lzz {
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(7px, -14px);
+  }
+}

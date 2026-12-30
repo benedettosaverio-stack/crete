@@ -11,6 +11,7 @@ Les scripts de `js/` sont réunis dans l'ordre d'`index.html` et partagent leurs
 - **Liens extérieurs** : `pont.js` (Supabase et IA), `compte.js` (connexion), `bugs.js` (journal des erreurs), `import.js` (.tcx, .gpx).
 
 - **Cadran et assistant** : `cadran.js` (la prépa en semaines), `cadran-semaine.js` (sept jours, déplacer une séance), `assistant.js` (l'anneau : ordres simples sans IA, le reste passe par `envoyerAuCoach`).
+- **Créature** : `lutin.js`, l'assistant hors de son anneau ; `placeLibre` lui interdit les textes et les boutons.
 - **Séances vers la montre** : `intervals.js` compare le plan au dernier envoi (`x/icu`) et n'envoie que les écarts ; `api/intervals.js` parle à Intervals.icu, qui remplit Garmin pour 7 jours.
 - **Nutrition** : `aliments.js` (calculs, objectif, recherche, allergènes), `scan.js` (code-barres, zxing dans `tiers/`), `nutrition.js` (écrans). `api/aliments.js` interroge Open Food Facts, `api/repas.js` fait estimer un repas par l'IA. `donnees/aliments.json` vient de la table Ciqual 2025 (`outils/ciqual.mjs`).
 

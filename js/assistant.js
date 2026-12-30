@@ -271,6 +271,16 @@ function ordreDemain(id) {
 async function demanderAssistant(txt, s) {
   txt = txt.trim();
   if (!txt) return;
+  // Il obéit quand on l'envoie se coucher
+  const dodo = /^(va |retourne )?(te )?(dormir|coucher|au lit|dors|dodo)\W*$/i.test(txt);
+  if (dodo || /^(réveille|reveille)[- ]toi\W*$/i.test(txt)) {
+    const t = entendre(txt);
+    memoireLocale.s('dodo', dodo);
+    return apres(t, () => {
+      dire(dodo ? 'Bonne nuit. Dis-moi « réveille-toi » quand tu veux me revoir.' : 'Me revoilà.');
+      choixDeBase();
+    });
+  }
   if (coachOccupe) {
     taireVoix();
     return dire('Une seconde, je finis de répondre à ta dernière question.');
@@ -386,7 +396,7 @@ const iconeVoix = () =>
   `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${HAUT_PARLEUR}${voixActive ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="m16 10 4.500 4.500M20.500 10 16 14.500"/>'}</svg>`;
 function ouvrirAssistant() {
   if (assistant || !pret || sansCompte()) return;
-  const b = $('banneau').getBoundingClientRect(),
+  const b = departAnneau(),
     e = document.createElement('div');
   e.id = 'assistant';
   e.innerHTML = `<div class="avoile" data-a="afermer"></div><section role="dialog" aria-label="Assistant"><button class="arond" data-a="aparler" aria-label="Parler"><canvas width="450" height="450"></canvas></button><button class="ason" data-a="avoix" aria-label="Voix" aria-pressed="${voixActive}">${iconeVoix()}</button><button class="aferme" data-a="afermer" aria-label="Fermer">${signe('x')}</button><div id="adit" aria-live="polite"></div><div id="achoix"></div><form id="ademande"><input id="atexte" aria-label="Demande" placeholder="Demande-moi" autocomplete="off" enterkeyhint="send" maxlength="600">${microPossible() ? `<button type="button" id="amicro" data-a="aparler" aria-label="Dicter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>` : ''}</form></section>`;
@@ -424,6 +434,7 @@ function fermerAssistant() {
   taireVoix();
   assistant = null;
   document.body.classList.remove('assiste');
+  sortirBientot(900);
   const e = $('assistant'),
     f = e.lastChild;
   e.id = '';
@@ -490,6 +501,27 @@ function dessinerVoix(t) {
   g.addColorStop(1, 'rgba(160,96,255,0)');
   x.fillStyle = g;
   x.fillRect(-R, -R, 2 * R, 2 * R);
+  // Son regard : il cligne, lève les yeux quand il réfléchit, les plisse quand c'est fait
+  const pense = A.etat === 'pense',
+    ecoute_ = A.etat === 'ecoute',
+    ferme = !calme && t % 4300 < 130 ? 0.1 : 1,
+    dx = R * (pense ? 0.05 * Math.sin(t / 500) : 0.03 * Math.sin(t / 1900)),
+    dy = R * (pense ? -0.07 : 0.012 * Math.sin(t / 700)),
+    l = R * (ecoute_ ? 0.12 : 0.105),
+    h = R * (ecoute_ ? 0.27 : 0.22) * ferme;
+  x.fillStyle = x.strokeStyle = '#fff';
+  for (const c of [-1, 1]) {
+    const cx = c * R * 0.15 + dx;
+    x.beginPath();
+    if (A.eclat > 0.12) {
+      x.lineWidth = R * 0.045;
+      x.arc(cx, dy + R * 0.05, R * 0.075, Math.PI * 1.08, Math.PI * 1.92);
+      x.stroke();
+    } else {
+      x.ellipse(cx, dy, l / 2, Math.max(h / 2, R * 0.012), 0, 0, T);
+      x.fill();
+    }
+  }
   if (calme) setTimeout(() => requestAnimationFrame(dessinerVoix), 200);
   else requestAnimationFrame(dessinerVoix);
 }

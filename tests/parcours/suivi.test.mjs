@@ -156,6 +156,54 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant, et va dormir sur ordre', async () => {
+  const pret = () => p.waitForFunction(() => lutin && !['saute', 'marche'].includes(lutin.el.dataset.h));
+  await p.evaluate("allerA('jour'), sortirLutin()");
+  await pret();
+  // Jamais sur un bouton ni sur un texte : sinon elle se cache derrière la barre
+  const gene = () =>
+    p.evaluate(
+      "lutin.ou !== 'page' && !lutin.el.classList.contains('cache') && !placeLibre(lutin.x, lutin.y)",
+    );
+  for (const v of ['calendrier', 'nutrition', 'forme', 'prepa', 'jour']) {
+    await p.evaluate((x) => allerA(x), v);
+    await p.waitForTimeout(700);
+    await pret();
+    await p.waitForTimeout(60);
+    assert.equal(await gene(), false, v);
+    assert.equal(await p.evaluate("lutin.ou === 'page' && !lutin.socle.isConnected"), false, v);
+  }
+  // Dans la discussion, elle rentre dans l'anneau
+  await p.evaluate("allerA('coach')");
+  await p.waitForSelector('.lutin', { state: 'detached' });
+  await p.evaluate("allerA('jour')");
+  await p.waitForSelector('.lutin');
+  await pret();
+  await p.evaluate('lutin.touche = 0, vivre()');
+  assert.equal(await p.evaluate('lutin.el.dataset.h'), 'dort');
+  await p.click('.lutin');
+  await p.waitForSelector('#assistant');
+  assert.equal(await p.locator('.lutin').count(), 0);
+  await p.fill('#atexte', 'Va dormir');
+  await p.press('#atexte', 'Enter');
+  await p.waitForFunction(() => /Bonne nuit/.test($('adit').innerText));
+  await p.click('.aferme');
+  await p.waitForSelector('.part', { state: 'detached' });
+  await p.evaluate('sortirLutin()');
+  assert.equal(await p.locator('.lutin').count(), 0);
+  await p.click('#banneau');
+  await p.fill('#atexte', 'Réveille-toi');
+  await p.press('#atexte', 'Enter');
+  await p.waitForFunction(() => memoireLocale.g('dodo') === false);
+  await p.click('.aferme');
+  await p.waitForSelector('.lutin');
+  // Animations réduites : elle reste dans l'anneau
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.evaluate('vivre()');
+  await p.waitForSelector('.lutin', { state: 'detached' });
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+});
+
 test('Intervals.icu : envoyer le plan, suivre un changement, retirer les anciennes', async () => {
   await p.waitForFunction(() => !attente);
   for (const k of [...a.base.keys()]) if (/^[wa]\//.test(k)) a.base.delete(k);
