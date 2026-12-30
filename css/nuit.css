@@ -1170,7 +1170,11 @@ nav {
   border: 0;
   background: none;
   box-shadow: none;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transform-origin: 50% 30%;
   --rx: 0px;
   --ry: 0px;
 }
@@ -1277,6 +1281,136 @@ nav {
   display: block;
   opacity: 0;
   animation: lzz 3.2s 10 ease-out;
+}
+/* Un peu plus grande sous le doigt qu'à l'œil */
+.lutin::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.lutin[data-h='tenu'] .lpieds rect {
+  animation: lgigote 0.26s infinite ease-in-out;
+}
+.lutin[data-h='tenu'] .lpieds rect + rect {
+  animation-delay: -0.13s;
+}
+.lutin[data-h='tenu'] .lcils rect {
+  transform: scaleY(1.15);
+}
+.lutin[data-h='sonne'] .lyeux {
+  animation: ltourne 0.5s 3 linear;
+}
+.lcoeur {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  pointer-events: none;
+  opacity: 0;
+  animation: lcoeur 1s ease-out;
+}
+.lutin .lcoeur svg {
+  width: 12px;
+  height: 11px;
+  filter: none;
+}
+.lutin .lcoeur path {
+  fill: #ff4f8b;
+}
+.lbulle {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  width: max-content;
+  max-width: min(270px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #1d1040;
+  color: #f6effc;
+  box-shadow:
+    inset 0 0 0 1px #ffffff1f,
+    0 12px 30px -10px #1a0e3bb0;
+  animation: lbulle 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transform-origin: var(--px, 50%) 100%;
+}
+.lbulle.bas {
+  transform-origin: var(--px, 50%) 0;
+}
+.lbulle::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--px, 50%) - 6px);
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: inherit;
+  rotate: 45deg;
+}
+.lbulle.bas::after {
+  bottom: auto;
+  top: -5px;
+}
+.lbulle p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lbulle div {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.lbulle button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff1a;
+  box-shadow: none;
+  color: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+}
+@keyframes lgigote {
+  0%,
+  100% {
+    transform: rotate(-22deg) scaleY(1.25);
+  }
+  50% {
+    transform: rotate(22deg) scaleY(1.25);
+  }
+}
+@keyframes ltourne {
+  0%,
+  100% {
+    transform: translate(2.5px, 0);
+  }
+  25% {
+    transform: translate(0, 2px);
+  }
+  50% {
+    transform: translate(-2.5px, 0);
+  }
+  75% {
+    transform: translate(0, -2px);
+  }
+}
+@keyframes lcoeur {
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(1.3);
+  }
+}
+@keyframes lbulle {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 .dehors #banneau path {
   opacity: 0.28;

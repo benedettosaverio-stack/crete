@@ -181,6 +181,33 @@ test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant
   await pret();
   await p.evaluate('lutin.touche = 0, vivre()');
   assert.equal(await p.evaluate('lutin.el.dataset.h'), 'dort');
+  // Réveillée en sursaut, puis elle parle de la journée ; une touche de plus ouvre l'assistant
+  await p.click('.lutin');
+  assert.match(await p.innerText('.lbulle'), /dormais|minutes/);
+  await p.evaluate('fermerBulleLutin()');
+  // Attrapée et lancée, elle retombe sur un bord
+  const c = await p.locator('.lutin').boundingBox();
+  await p.mouse.move(c.x + 23, c.y + 23);
+  await p.mouse.down();
+  await p.mouse.move(120, 260, { steps: 6 });
+  assert.equal(await p.evaluate('lutin.el.dataset.h'), 'tenu');
+  await p.mouse.move(220, 240, { steps: 4 });
+  await p.mouse.up();
+  await pret();
+  assert.ok(['page', 'nav'].includes(await p.evaluate('lutin.ou')));
+  assert.equal(await p.locator('#assistant').count(), 0);
+  await p.evaluate('fermerBulleLutin(), clearTimeout(lutin.minuteur)');
+  // Un appui long fait un câlin, sans rien ouvrir
+  await p.waitForTimeout(500);
+  await p.locator('.lutin').click({ delay: 700 });
+  assert.equal(await p.locator('.lbulle, #assistant').count(), 0);
+  await p.click('.lutin');
+  await p.locator('.lbulle button', { hasText: 'Parler' }).waitFor();
+  assert.match(await p.innerText('.lbulle p'), /\S/);
+  await p.waitForTimeout(350);
+  const [B, C] = [await p.locator('.lbulle').boundingBox(), await p.locator('.lutin').boundingBox()];
+  assert.ok(B.x >= 8 && B.x + B.width <= p.viewportSize().width - 8, 'bulle dans l’écran');
+  assert.ok(B.y + B.height <= C.y + 2 || B.y >= C.y + 44, 'la bulle ne la recouvre pas');
   await p.click('.lutin');
   await p.waitForSelector('#assistant');
   assert.equal(await p.locator('.lutin').count(), 0);

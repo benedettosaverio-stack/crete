@@ -198,11 +198,11 @@ function sortirLutin() {
   if (!b.width || b.bottom < 0) return;
   el.className = 'lutin';
   el.type = 'button';
-  el.dataset.a = 'assistant';
   // Le bouton de l'en-tête fait déjà la même chose pour les lecteurs d'écran
   el.setAttribute('aria-hidden', 'true');
   el.tabIndex = -1;
   el.innerHTML = dessinLutin();
+  brancherLutin(el);
   document.body.append(el);
   document.body.classList.add('dehors');
   lutin = { el, ou: 'nid', x: b.left + b.width / 2, y: b.bottom, touche: Date.now() };
@@ -231,6 +231,7 @@ async function rentrerLutin() {
 function oublierLutin(L = lutin) {
   if (!L) return;
   clearTimeout(L.minuteur);
+  fermerBulleLutin();
   L.el.remove();
   if (lutin !== L) return;
   lutin = null;
@@ -244,6 +245,7 @@ function prochainGeste(ms = hasard(5000, 12000)) {
 async function vivre() {
   const L = lutin;
   if (!L || L.rentre) return;
+  if (priseLutin || bulleLutin) return prochainGeste(2000);
   if (!lutinPermis()) {
     if (vue === 'coach' || sansCompte() || CALME.matches || memoireLocale.g('dodo')) return rentrerLutin();
     return prochainGeste(3000);
@@ -272,8 +274,9 @@ function reveiller() {
 }
 // L'écran a changé sous ses pieds
 function verifierDecor() {
+  if (bulleLutin && !lutin?.socle?.isConnected && lutin?.ou === 'page') fermerBulleLutin();
   const L = lutin;
-  if (!L || L.rentre || L.el.dataset.h === 'saute') return;
+  if (!L || L.rentre || priseLutin || L.el.dataset.h === 'saute') return;
   if (vue === 'coach' || sansCompte() || refaitQuestionnaire) return rentrerLutin();
   if (L.ou === 'page') {
     const r = L.socle.isConnected && L.socle.getBoundingClientRect();
@@ -329,12 +332,12 @@ addEventListener(
   'scroll',
   () => {
     const L = lutin;
-    if (!L || L.rentre) return;
+    if (!L || L.rentre || priseLutin) return;
     reveiller();
     L.el.classList.toggle('cache', L.ou === 'nav');
     clearTimeout(finDefile);
     finDefile = setTimeout(() => {
-      if (lutin !== L || L.rentre) return;
+      if (lutin !== L || L.rentre || priseLutin) return;
       if (L.ou === 'page' && L.socle?.isConnected) {
         L.y = L.socle.getBoundingClientRect().top;
         if (L.y < 100 || L.y > innerHeight - 90) allerSurLaBarre();
