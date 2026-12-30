@@ -192,6 +192,13 @@ test('Intervals.icu : envoyer le plan, suivre un changement, retirer les ancienn
   assert.match(await p.innerText('.icu'), /2 séances envoyées/);
   assert.doesNotMatch(JSON.stringify([...a.base]), /cle-icu/, 'la clé en clair ne reste nulle part');
   assert.match(await p.innerText('.anc'), /Vieux plan/);
+  // Au retour dans l'appli, le bouton revient de lui-même
+  await p.waitForFunction(() => !attente);
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForFunction(() => pret && lienIcu?.c);
+  await p.evaluate("ACTIONS.pg('activites')");
+  await p.waitForSelector('[data-a=ianc]');
   await p.click('[data-a=ianc]');
   await p.waitForSelector('[data-a=ianc]', { state: 'detached' });
   assert.equal(a.icu.E.has(7), false);
