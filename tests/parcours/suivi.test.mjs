@@ -162,11 +162,32 @@ test('voix de Kaï : choisir, entendre un essai, garder le choix, couper le son'
     const V = [['Thomas', 'fr-FR'], ['Amélie', 'fr-CA'], ['Rocko (français (France))', 'fr-FR'], ['Alex', 'en-US']].map(([name, lang]) => ({ name, lang, voiceURI: 'v.' + name }));
     window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     speechSynthesis.getVoices = () => V;
+    window.joues = [];
+    HTMLMediaElement.prototype.play = async function () { joues.push([this.playbackRate, this.preservesPitch]); };
     speechSynthesis.speak = (s) => dits.push([s.voice?.name, s.pitch, s.rate]);
     ouvrirAssistant();
   })()`);
   await p.click('.ason');
-  assert.deepEqual(await p.locator('.voixl b').allInnerTexts(), ['Rocko', 'Thomas', 'Amélie', 'Muet']);
+  assert.deepEqual(await p.locator('.voixl').last().locator('b').allInnerTexts(), [
+    'Rocko',
+    'Thomas',
+    'Amélie',
+  ]);
+  // Une voix naturelle passe par le serveur, et une phrase déjà dite n'est pas redemandée
+  await p.click('.voixl button:has-text("Laura")');
+  await p.waitForFunction(() => joues.length >= 2);
+  assert.equal(a.demandesVoix.at(-1).v, 'laura');
+  const deja = a.demandesVoix.length;
+  await p.click('[data-a=voixh][data-x=creature]');
+  await p.waitForFunction(() => joues.at(-1)[0] === 1.2 && joues.at(-1)[1] === false);
+  assert.equal(a.demandesVoix.length, deja);
+  await p.evaluate("dire('8 km à 18 h, 5 × 3 min à 4:55/km')");
+  await attendre(() => a.demandesVoix.length > deja, 'phrase dite');
+  assert.equal(
+    a.demandesVoix.at(-1).t,
+    '8 kilomètres à 18 heures, 5 fois 3 minutes à 4 minutes 55 au kilomètre',
+  );
+  await p.click('[data-a=voixh][data-x=normale]');
   await p.click('.voixl button:has-text("Amélie")');
   await p.click('[data-a=voixh][data-x=creature]');
   assert.deepEqual(await p.evaluate('dits.at(-1)'), ['Amélie', 1.6, 1.05]);

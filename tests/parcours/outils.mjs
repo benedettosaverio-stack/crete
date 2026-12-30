@@ -164,6 +164,11 @@ export async function ouvrirAppli(plus = {}) {
     for (const id of d.retirer || []) icu.E.delete(id);
     return rendre({ ids, retires: d.retirer || [] });
   });
+  const demandesVoix = [];
+  await ctx.route('**/api/voix', (r) => {
+    demandesVoix.push(r.request().postDataJSON());
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"audio":"SUQz"}' });
+  });
   const demandesRepas = [];
   await ctx.route('**/api/repas', (r) => {
     demandesRepas.push(r.request().postDataJSON());
@@ -276,6 +281,7 @@ export async function ouvrirAppli(plus = {}) {
     demandesRepas,
     montre,
     icu,
+    demandesVoix,
     bugs,
     erreurs,
     fermer: async () => (await nav.close(), serveur.close()),

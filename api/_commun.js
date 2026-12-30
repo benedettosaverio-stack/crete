@@ -29,8 +29,8 @@ export async function compte(auth, res) {
 }
 
 /** Vérifie la session et compte l'appel à l'IA, en une seule requête. Rend vrai si l'appel est permis. */
-export async function consommer(auth, res) {
-  const r = await demander('/rest/v1/rpc/ia_consommer', auth, {
+export async function consommer(auth, res, compteur = 'ia_consommer') {
+  const r = await demander('/rest/v1/rpc/' + compteur, auth, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '{}',

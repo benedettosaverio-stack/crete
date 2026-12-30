@@ -159,9 +159,7 @@ const motsAnimes = (t, pas) =>
     .join(' ');
 function taireVoix() {
   tourVoix++;
-  try {
-    speechSynthesis.cancel();
-  } catch {}
+  taireSon();
   ecoute?.abort();
   ecoute = null;
 }
@@ -179,12 +177,12 @@ function dire(t, tour = tourVoix) {
     etatAssistant('repos');
   };
   const duree = t.split(/\s+/).length * 330 + 900;
-  if (voixActive && window.speechSynthesis)
+  if (voixActive)
     try {
       parler(t, fin);
     } catch {}
   // L'iPhone oublie parfois de dire qu'il a fini
-  setTimeout(fin, voixActive ? duree * 1.4 : duree * 0.5);
+  setTimeout(fin, voixActive ? duree * 1.4 + (voixIA() ? 3000 : 0) : duree * 0.5);
 }
 // Ce que la personne vient de demander, puis un temps de réflexion
 function entendre(t) {
