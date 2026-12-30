@@ -41,17 +41,15 @@ export async function consommer(auth, res) {
   else return true;
 }
 
+export const jeton = (req) =>
+  process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
 /** Interroge le modèle. Le site n'a aucune clé : Vercel signe chaque appel avec un jeton temporaire (OIDC). */
 export const appelerIA = (req, signal, corps) =>
   fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
     method: 'POST',
     signal,
     headers: {
-      Authorization:
-        'Bearer ' +
-        (process.env.AI_GATEWAY_API_KEY ||
-          req.headers['x-vercel-oidc-token'] ||
-          process.env.VERCEL_OIDC_TOKEN),
+      Authorization: 'Bearer ' + jeton(req),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(corps),
