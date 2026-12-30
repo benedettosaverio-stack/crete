@@ -182,9 +182,10 @@ function vueAujourdhui() {
         .map(carteSeance)
         .join('') + libres.map(carteActivite).join(''),
     suite = enGrand.length > 1 ? [] : prochaineJournee();
-  if (mot === null) {
+  {
     const m = memoireLocale.g('mot');
-    mot = m?.d === T ? m.t : '';
+    // Écrit pour d'autres séances, il ne vaut plus rien
+    mot = m?.d === T && m.c === etatDuMot() ? m.t : '';
   }
   const enC = Object.entries(seances).find(([, w]) => w.deb && !w.fait && w.x);
   return `${enC && !(enGrand.length === 1 && enGrand[0].id === enC[0]) ? `<div class="prop" style="margin-bottom:24px"><b>${echapper(enC[1].t)} en cours</b><p class="mut sm">Commencée ${dateLisible(versCle(new Date(enC[1].deb))) === dateLisible(T) ? "aujourd'hui" : 'le ' + dateLisible(versCle(new Date(enC[1].deb)))}</p><div class="act"><button class="go" data-a="lgo" data-x="${echapper(enC[0])}">Reprendre</button></div></div>` : ''}<div class="duo"><section>${carteTapis()}${

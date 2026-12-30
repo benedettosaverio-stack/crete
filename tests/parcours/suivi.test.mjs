@@ -156,6 +156,31 @@ test('ton double : les zones suivent les séances faites, et se touchent', async
   await p.evaluate("zoneChoisie = ''; allerA('jour')");
 });
 
+test('mot du coach : jamais une séance inventée, et il suit le calendrier', async () => {
+  await p.waitForFunction(() => !attente);
+  for (const k of [...a.base.keys()]) if (/^[wa]\//.test(k)) a.base.delete(k);
+  await p.reload();
+  await p.waitForSelector('nav button');
+  await p.waitForFunction(() => pret && !Object.keys(seances).length);
+  await p.evaluate(`(() => {
+    discussions = { entrainement: [{ r: 'user', t: "J'ai mal au dos", q: Date.now() - 36e5 }] };
+    appliquerSeances([['m1', { d: aujourdhui(), h: '18:00', s: 'run', t: 'Footing facile 8 km', m: 52, e: [{ n: 'Facile', r: 1, m: 52, p: 78, rm: 0, rp: 0 }] }]]);
+    allerA('jour');
+  })()`);
+  await p.waitForFunction(() => !attente);
+  await p.click('[data-a=mot]');
+  await p.waitForFunction(() => /footing facile/.test($('mot').innerText));
+  const q = a.demandesIA.at(-1).messages.at(-1).content;
+  assert.match(q, /AUJOURD'HUI AU CALENDRIER : .*Footing facile 8 km/);
+  assert.match(q, /DEMAIN AU CALENDRIER : RIEN/);
+  assert.match(q, /J'ai mal au dos/);
+  // La séance change : l'ancien mot disparaît
+  await p.evaluate("appliquerSeances([['m1', null]])");
+  assert.match(await p.innerText('#mot'), /Ton coach lit/);
+  await p.evaluate('discussions = {}, enregistrerFil("entrainement")');
+  await p.waitForFunction(() => !attente);
+});
+
 test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant, et va dormir sur ordre', async () => {
   const pret = () => p.waitForFunction(() => lutin && !['saute', 'marche'].includes(lutin.el.dataset.h));
   await p.evaluate("allerA('jour'), sortirLutin()");
@@ -227,9 +252,9 @@ test('créature : elle sort, suit les écrans sans gêner, appelle l’assistant
   await p.evaluate('sortirLutin()');
   assert.equal(await p.locator('.lutin').count(), 0);
   await p.click('#banneau');
-  await p.fill('#atexte', 'Réveille-toi');
+  await p.fill('#atexte', "je te vois plus t'es où");
   await p.press('#atexte', 'Enter');
-  await p.waitForFunction(() => memoireLocale.g('dodo') === false);
+  await p.waitForFunction(() => !ilDort());
   await p.click('.aferme');
   await p.waitForSelector('.lutin');
   // Animations réduites : elle reste dans l'anneau

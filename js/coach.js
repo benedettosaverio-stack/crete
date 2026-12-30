@@ -112,6 +112,8 @@ function resumeProfil() {
     I = indicateurs(),
     T = aujourdhui();
   return `AUJOURD'HUI : ${dateLisible(T)} ${T}
+AUJOURD'HUI AU CALENDRIER : ${lignesDuJour(T)}
+DEMAIN AU CALENDRIER : ${lignesDuJour(ajouterJours(T, 1))}
 ATHLÈTE : ${P.nom || 'sans nom'}, niveau ${config.gen.niveau}${P.poids ? ', ' + P.poids + ' kg' : ''}. Seuil course ${allure(P.pace)}/km à ${P.ltR} bpm, FTP ${P.ftp} W, seuil vélo ${P.ltB} bpm, CSS natation ${allure(P.css)}/100 m, FC max ${P.max}, repos ${P.rep}.${config.defaut ? ' (valeurs par défaut non confirmées)' : ''}
 ZONES FC course : Z2 ${plageFC('run', 2)}, Z3 ${plageFC('run', 3)}, Z4 ${plageFC('run', 4)}. Vélo : Z2 ${plageFC('bike', 2)}, Z4 ${plageFC('bike', 4)}.
 ${config.nut ? resumeNutrition() + '\n' : ''}${resumePoids()}${resumeKaizen()}${resumeBocal()}CHARGE : ${I.formeFiable ? `condition ${Math.round(c.c)}, fatigue ${Math.round(c.f)}, fraîcheur ${Math.round(c.b)}` : "historique trop court pour juger la forme, n'en tire aucune conclusion"}${I.effort ? `, 7 derniers jours à ${Math.round(I.effort.ratio * 100)} % de sa semaine habituelle` : ''}. Séances tenues sur 28 jours : ${I.tenues} sur ${I.prevues}.
@@ -448,13 +450,53 @@ async function analyser(w, on) {
   );
   return r.text;
 }
+// Ce que le calendrier dit vraiment d'aujourd'hui et de demain : l'IA le reçoit tel quel, sans rien à deviner
+const lignesDuJour = (d) => seancesDuJour(d).map(resumeSeance).join(' ; ') || 'RIEN de prévu, repos';
+const etatDuMot = () => [0, 1].map((i) => lignesDuJour(ajouterJours(aujourdhui(), i))).join('\n');
+const MOTS_SPORT = {
+  force: /\b(muscu\w*|push|pull|squats?|haut du corps|séance jambes)\b/i,
+  bike: /\bvélo\b/i,
+  swim: /\b(natation|nager?|piscine)\b/i,
+  run: /\b(footing|seuil|fractionné\w*|sortie longue|course à pied)\b/i,
+};
+// Une séance annoncée pour aujourd'hui ou demain qui n'est pas au calendrier : le texte est faux
+function motFaux(t) {
+  for (const p of t.split(/(?<=[.!?])\s+|\n/)) {
+    const i = /\bdemain\b/i.test(p) ? 1 : /aujourd.hui|ce (matin|midi|soir)|cet après/i.test(p) ? 0 : -1;
+    if (i < 0 || /\b(pas|plus|aucune?|sans|ni|hier|remplace)\b/i.test(p)) continue;
+    const l = seancesDuJour(ajouterJours(aujourdhui(), i)),
+      prevus = new Set(l.flatMap((w) => (w.s === 'force' && w.ef ? ['force', 'run'] : [w.s])));
+    if (l.some((w) => ['autre', 'comp'].includes(w.s))) continue;
+    // Le « seuil » se fait aussi à vélo et en natation
+    if (prevus.has('bike') || prevus.has('swim')) prevus.add('run');
+    for (const s in MOTS_SPORT) if (MOTS_SPORT[s].test(p) && !prevus.has(s)) return p;
+  }
+  return '';
+}
+// Ses messages des trois derniers jours : une douleur dite dans une discussion compte aussi ici
+const paroles = () =>
+  Object.values(discussions)
+    .flat()
+    .filter((m) => m.r === 'user' && m.q > Date.now() - 3 * 864e5)
+    .sort((a, b) => a.q - b.q)
+    .slice(-12)
+    .map((m) => `${dateLisible(versCle(new Date(m.q)))} : ${m.t.slice(0, 300)}`)
+    .join('\n');
 async function motDuJour(on) {
   const T = aujourdhui(),
-    c = await obtenirIA();
-  const r = await c(
-    `${REGLES}\n\n${resumeProfil()}\n\n10 DERNIERS JOURS ET 5 SUIVANTS :\n${resumeCarnet(ajouterJours(T, -10), ajouterJours(T, 5))}\n\nDonne le mot du coach pour aujourd'hui : 60 mots maximum, texte simple sans markdown. Dis quoi faire aujourd'hui (ou demain si la séance du jour est faite), à quoi faire attention, et pourquoi.`,
-    { onText: (x) => on(x.text) },
-  );
+    c = await obtenirIA(),
+    dit = paroles(),
+    demande = `${REGLES}\n\n${resumeProfil()}\n\n10 DERNIERS JOURS ET 5 SUIVANTS :\n${resumeCarnet(ajouterJours(T, -10), ajouterJours(T, 5))}\n\n${dit ? `CE QU'IL A ÉCRIT RÉCEMMENT :\n${dit}\n\n` : ''}Donne le mot du coach pour aujourd'hui : 60 mots maximum, texte simple sans markdown. Dis quoi faire aujourd'hui (ou demain si la séance du jour est faite), à quoi faire attention, et pourquoi. Ne cite que des séances écrites au calendrier, à leur vraie date : ne déduis jamais une séance de la rotation de muscu. S'il parle d'une douleur, elle passe avant la séance.`;
+  let r = await c(demande, { onText: (x) => on(x.text) });
+  const faux = motFaux(r.text);
+  if (faux) {
+    on('Ton coach relit ton calendrier…');
+    r = await c(
+      `${demande}\n\nTa réponse précédente disait « ${faux} » : c'est FAUX, ce n'est pas au calendrier. Recommence en respectant AUJOURD'HUI AU CALENDRIER et DEMAIN AU CALENDRIER.`,
+    );
+    // Toujours faux : mieux vaut le calendrier seul qu'un conseil inventé
+    if (motFaux(r.text)) return briefing(true);
+  }
   return r.text;
 }
 

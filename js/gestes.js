@@ -221,7 +221,7 @@ const ACTIONS = {
       mot = await motDuJour((t) => {
         if ($('mot')) $('mot').textContent = t;
       });
-      memoireLocale.s('mot', { d: aujourdhui(), t: mot });
+      memoireLocale.s('mot', { d: aujourdhui(), t: mot, c: etatDuMot() });
       afficher();
     } catch (e) {
       if ($('mot')) $('mot').textContent = messageErreurIA(e);

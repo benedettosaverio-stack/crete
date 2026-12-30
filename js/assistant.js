@@ -53,16 +53,16 @@ const nomDuJour = (d) => nommerJour(d).toLowerCase(),
         return /\d ?(min|h)\b/.test(t) ? t : `${t}, ${dureeLisible(minutesSeance(w))}`;
       })
       .join(', puis ');
-function briefing() {
+function briefing(sansSalut) {
   const T = aujourdhui(),
     salut = `${new Date().getHours() < 17 ? 'Bonjour' : 'Bonsoir'} ${config.p.nom || ''}`.trim() + '.';
-  if (memoireLocale.g('brief') === T) return `${salut} Je t'écoute.`;
+  if (!sansSalut && memoireLocale.g('brief') === T) return `${salut} Je t'écoute.`;
   const l = seancesDuJour(T),
     reste = l.filter((w) => !realise(w)),
     suite = prochaineJournee(),
     h = reste[0]?.h ? ` à ${reste[0].h.replace(':', ' h ')}` : '';
   return [
-    salut,
+    sansSalut ? '' : salut,
     reste.length
       ? `Aujourd'hui : ${enMots(reste)}${reste.length === 1 ? h : ''}.`
       : l.length
@@ -276,6 +276,7 @@ async function demanderAssistant(txt, s) {
     /^((hé|hey|eh|ok|dis|salut|bonjour|coucou)[ ,]+)?(ka[iï]|kaï|caille|kaille|kay)(?![\p{L}-])[\s,.!?:]*/iu,
     '',
   );
+  if (!sansNom) memoireLocale.s('dodo', false);
   if (!sansNom) return repondre(txt, () => auHasard(['Oui ?', "Je t'écoute.", 'Présent !']));
   if (
     /^(comment (tu t'appelles|t'appelles[- ]tu)|(c'est quoi|quel est) ton (nom|prénom)|(tu es|t'es) qui|qui es[- ]tu)\W*$/iu.test(
@@ -286,11 +287,16 @@ async function demanderAssistant(txt, s) {
   txt = sansNom;
   // Il obéit quand on l'envoie se coucher
   const dodo = /^(va |retourne )?(te )?(dormir|coucher|au lit|dors|dodo)\W*$/i.test(txt);
-  if (dodo || /^(réveille|reveille)[- ]toi\W*$/i.test(txt)) {
+  if (
+    dodo ||
+    /^(debout|reviens|sors de là|r[ée]veilles?([- ]toi)?|(tu es|t'es|t es) o[uù]|o[uù] (es[- ]tu|t'es|tu es)|je (te|t'|ne te) vois (plus|pas).*)\W*$/i.test(
+      txt.replace(/’/g, "'"),
+    )
+  ) {
     const t = entendre(txt);
-    memoireLocale.s('dodo', dodo);
+    memoireLocale.s('dodo', dodo && aujourdhui());
     return apres(t, () => {
-      dire(dodo ? 'Bonne nuit. Dis-moi « réveille-toi » quand tu veux me revoir.' : 'Me revoilà.');
+      dire(dodo ? "Bonne nuit. Je reviens demain, ou dès que tu m'appelles." : 'Me revoilà.');
       choixDeBase();
     });
   }

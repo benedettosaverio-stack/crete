@@ -233,6 +233,13 @@ export async function ouvrirAppli(plus = {}) {
           },
         ],
       });
+    else if (/Donne le mot du coach/.test(der.content))
+      // D'abord une séance inventée, puis la bonne quand l'appli le reprend
+      body = flux({
+        content: /Ta réponse précédente/.test(der.content)
+          ? 'Ce soir, ton footing facile. Écoute ton dos.'
+          : "Aujourd'hui, muscu jambes comme prévu.",
+      });
     else if (der.role === 'tool') body = flux({ content: 'Voilà.' });
     else {
       // Course et muscu : l'IA reçoit l'ossature et rend des consignes personnalisées

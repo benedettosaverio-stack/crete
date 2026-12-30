@@ -18,6 +18,8 @@ function dessinLutin() {
     .join('');
   return `<svg viewBox="-23 -27 46 46" aria-hidden="true"><defs><radialGradient id="lpeau" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#a98bff"/><stop offset=".55" stop-color="#6d3ff0"/><stop offset="1" stop-color="#a02bc4"/></radialGradient></defs><g class="lpieds"><rect x="-7.500" y="10" width="6" height="7" rx="3"/><rect x="1.500" y="10" width="6" height="7" rx="3"/></g><g class="lcorps"><g class="lpoils">${poils}</g><g class="lant"><path d="M0-11Q1-17 3.500-19.500"/><circle cx="4" cy="-21" r="2.600"/></g><circle r="12" cy="1" fill="url(#lpeau)"/><g class="lyeux"><g class="lcils"><rect x="-6.200" y="-3.500" width="3.800" height="6.400" rx="1.900"/><rect x="2.400" y="-3.500" width="3.800" height="6.400" rx="1.900"/></g><path class="lrit" d="M-6.700 1.200q2.400-4 4.800 0M1.900 1.200q2.400-4 4.800 0"/><path class="lferme" d="M-6.500 0q2.200 2.400 4.400 0M2.100 0q2.200 2.400 4.400 0"/></g><circle class="ljoue" cx="-7.800" cy="4.600" r="1.700"/><circle class="ljoue" cx="7.800" cy="4.600" r="1.700"/></g></svg><i>z</i>`;
 }
+// Envoyé au lit, il revient le lendemain
+const ilDort = () => memoireLocale.g('dodo') === aujourdhui();
 const lutinPermis = () =>
   pret &&
   db &&
@@ -30,7 +32,7 @@ const lutinPermis = () =>
   !sansCompte() &&
   !refaitQuestionnaire &&
   !document.activeElement?.matches?.('input, textarea, select') &&
-  !memoireLocale.g('dodo');
+  !ilDort();
 
 /* --- où se poser --- */
 // Rien d'écrit ni de touchable sous lui : il ne gêne jamais la lecture
@@ -247,7 +249,7 @@ async function vivre() {
   if (!L || L.rentre) return;
   if (priseLutin || bulleLutin) return prochainGeste(2000);
   if (!lutinPermis()) {
-    if (vue === 'coach' || sansCompte() || CALME.matches || memoireLocale.g('dodo')) return rentrerLutin();
+    if (vue === 'coach' || sansCompte() || CALME.matches || ilDort()) return rentrerLutin();
     return prochainGeste(3000);
   }
   // Personne ne touche l'écran : il s'endort, et plus rien ne tourne
