@@ -48,7 +48,8 @@ button.go.gros,
 .lh .go,
 .edt footer.act .go,
 #live .act .go {
-  background: var(--feu);
+  /* Jusque sous la bordure, sinon le dégradé recommence sur les côtés */
+  background: var(--feu) border-box;
   color: #fff;
 }
 nav .on {

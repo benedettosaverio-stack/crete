@@ -4550,17 +4550,17 @@ body[data-v='nutrition'] main .nt h3 {
   font-size: 13px;
   color: var(--mut);
 }
-.val .kc {
+.val .vkc {
   grid-column: 1 / -1;
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
-.val .kc b {
+.val .vkc b {
   font: 700 32px var(--titre);
   letter-spacing: -0.04em;
 }
-.val .kc span {
+.val .vkc span {
   font-size: 16px;
 }
 .alerte {

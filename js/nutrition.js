@@ -363,7 +363,7 @@ const VALEURS = [
 const valeursPour = (a) =>
   VALEURS.map(([k, l]) =>
     k === 'k'
-      ? `<div class="kc"><b>${kcalLisible(pour(a, k))}</b><span>kcal</span></div>`
+      ? `<div class="vkc"><b>${kcalLisible(pour(a, k))}</b><span>kcal</span></div>`
       : `<div><b>${nombreLisible(Math.round(pour(a, k) * 10) / 10)} g</b><span>${l}</span></div>`,
   ).join('');
 function ecranDetail({ a, i, m }) {

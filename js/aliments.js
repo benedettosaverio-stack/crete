@@ -183,6 +183,28 @@ const PORTIONS = [
     ],
   ],
   [
+    /^pains? (au chocolat|aux raisins|au lait)/,
+    [
+      ['1 pièce', 60],
+      ['2 pièces', 120],
+    ],
+  ],
+  [
+    /^pains?.*(burger|hot ?dog|bun)/,
+    [
+      ['1 pain', 55],
+      ['2 pains', 110],
+    ],
+  ],
+  [
+    /^pains?.*(mie|toast|complet|cereales|seigle|campagne|tranche)/,
+    [
+      ['1 tranche', 30],
+      ['2 tranches', 60],
+      ['4 tranches', 120],
+    ],
+  ],
+  [
     /^pain|^baguette/,
     [
       ['1 tranche', 30],

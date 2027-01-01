@@ -309,6 +309,11 @@ test('nutrition : objectif, recherche, quantité, modification, annulation', asy
   await p.click('.rep_ [data-a=nplus][data-x=midi]');
   await p.fill('#nq', 'banane');
   await p.click('#nl [data-a=nchoix] >> nth=0');
+  // Les calories ne prennent le fond d'aucune autre carte
+  assert.match(
+    await p.evaluate("getComputedStyle(document.querySelector('.val > div')).backgroundColor"),
+    /, 0\)$/,
+  );
   await p.click('[data-a=nport][data-x="120"]');
   await p.click('[data-a=nq][data-x="10"]');
   await p.click('[data-a=ngarder]');
