@@ -91,7 +91,7 @@ function vueNutrition() {
     max = Math.max(1, ...S.map((x) => Math.max(x.k, x.o))),
     notes = S.filter((x) => x.k && x.d < T);
   return `<div class="nj"><button data-a="njour" data-x="${ajouterJours(jourNut, -1)}" aria-label="Jour précédent">${signe('gauche')}</button><h2>${titre}</h2><button data-a="njour" data-x="${ajouterJours(jourNut, 1)}" aria-label="Jour suivant">${signe('droite')}</button></div>
-  <section class="nh"><div class="rond_" role="img" aria-label="${kcalLisible(Math.abs(reste))} ${reste >= 0 ? 'kcal restantes' : "kcal au-dessus de l'objectif"}">${anneauPart(t.k / O.k)}<b>${kcalLisible(Math.abs(reste))}</b><span>${reste >= 0 ? 'kcal restantes' : 'kcal au-dessus'}</span></div><p>${t.k ? `${kcalLisible(t.k)} notées sur ${kcalLisible(O.k)}` : `Objectif du jour`}${O.plus ? `, dont ${kcalLisible(O.plus)} pour ton sport` : ''}</p>
+  <section class="nh"><button class="rond_" data-a="nobj" aria-label="Changer l'objectif, ${kcalLisible(Math.abs(reste))} ${reste >= 0 ? 'kcal restantes' : "kcal au-dessus de l'objectif"}">${anneauPart(t.k / O.k)}<b>${kcalLisible(Math.abs(reste))}</b><span>${reste >= 0 ? 'kcal restantes' : 'kcal au-dessus'}</span></button><button class="nobj" data-a="nobj">${t.k ? `${kcalLisible(t.k)} notées sur ${kcalLisible(O.k)}` : `Objectif du jour`}${O.plus ? `, dont ${kcalLisible(O.plus)} pour ton sport` : ''}${icone('crayon')}</button>
   <div class="mac">${barreMacro('Protéines', t.p, O.p, 'var(--run)')}${barreMacro('Glucides', t.g, O.g, 'var(--force)')}${barreMacro('Lipides', t.l, O.l, 'var(--acc)')}</div></section>
   <div class="mode">${boutonsAjout()}</div>
   ${Object.keys(REPAS).map(carteRepas).join('')}
@@ -114,6 +114,70 @@ function carteNutrition() {
 }
 
 /* --- objectif --- */
+// Un chiffre à soi, tapé ou ajusté ; l'effet se lit en direct
+let viseNut = null; // { k, comp }
+function effetObjectif() {
+  const N = config.nut,
+    min = plancherKcal(N.sx),
+    e = Math.round((viseNut.k - besoinRepos(config.p, N.sx)) / 10) * 10;
+  if (!viseNut.k) return 'Tape ton objectif.';
+  if (viseNut.k < min)
+    return `Kaizen ne descend pas sous ${kcalLisible(min)} kcal. Plus bas, c'est à voir avec un médecin ou un diététicien.`;
+  if (viseNut.k > 6000) return 'Le maximum est de 6 000 kcal.';
+  if (Math.abs(e) < 100) return 'À peu près ce que tu dépenses un jour sans sport.';
+  const t = `Environ ${kcalLisible(Math.abs(e))} kcal de ${e < 0 ? 'moins' : 'plus'} que ta dépense un jour sans sport.`;
+  return e < -750 ? t + ' Ça fait beaucoup en pleine prépa : récupération et énergie vont en souffrir.' : t;
+}
+const objectifValide = () => viseNut.k >= plancherKcal(config.nut.sx) && viseNut.k <= 6000;
+function dessinerCalories() {
+  const N = config.nut,
+    P = Object.keys(BUTS_POIDS)
+      .filter((b) => b !== 'perdre' || pertePossible(config.p))
+      .map((b) => [b, proposerObjectif(config.p, N.sx, b).base]),
+    sport = objectifDuJour(jourNut).sport;
+  dialogue.innerHTML = cadreAjout(
+    'Ton objectif',
+    `<div class="okc"><button data-a="nobjpas" data-x="-50" aria-label="50 kcal de moins">${signe('moins')}</button><label><input id="okcal" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Calories un jour sans sport" value="${viseNut.k || ''}"><span>kcal un jour sans sport</span></label><button data-a="nobjpas" data-x="50" aria-label="50 kcal de plus">${signe('plus')}</button></div><p id="oeffet" class="mut" role="status">${effetObjectif()}</p>
+    <h3>Conseillé pour toi</h3><div class="tons">${P.map(([b, k]) => `<button data-a="nobjpris" data-x="${b}|${k}" class="${viseNut.k === k ? 'on' : ''}" aria-pressed="${viseNut.k === k}"><b>${kcalLisible(k)}</b><small>${BUTS_POIDS[b]}</small></button>`).join('')}</div>
+    <h3>Ajouter les calories du sport</h3>${puces(Object.entries(COMPENSATIONS).map(([v, l]) => ['nobjcomp', v, l, +v === viseNut.comp]))}${viseNut.comp && sport ? `<p class="mut" style="margin-top:10px">Ce jour-là : ${kcalLisible(viseNut.k + Math.round((sport * viseNut.comp) / 1000) * 10)} kcal avec ton sport.</p>` : ''}`,
+    `<button class="go" data-a="nobjok" ${objectifValide() ? '' : 'disabled'}>Enregistrer</button>`,
+  );
+  if (!dialogue.open) dialogue.showModal();
+  $('okcal').oninput = (e) => {
+    viseNut.k = +e.target.value.replace(/\D/g, '');
+    $('oeffet').textContent = effetObjectif();
+    dialogue.querySelector('[data-a=nobjok]').disabled = !objectifValide();
+  };
+}
+Object.assign(ACTIONS, {
+  nobj: () => {
+    viseNut = { k: config.nut.base, comp: +config.nut.comp || 0 };
+    dessinerCalories();
+  },
+  nobjpas: (d) => {
+    viseNut.k = borner(viseNut.k + +d, plancherKcal(config.nut.sx), 6000);
+    dessinerCalories();
+  },
+  nobjpris: (x) => {
+    const [b, k] = x.split('|');
+    Object.assign(viseNut, { but: b, k: +k });
+    dessinerCalories();
+  },
+  nobjcomp: (v) => {
+    viseNut.comp = +v;
+    dessinerCalories();
+  },
+  nobjok: () => {
+    if (!objectifValide()) return;
+    const avant = { ...config.nut },
+      { k, comp, but } = viseNut;
+    dialogue.close();
+    majConfig((c) => Object.assign(c.nut, { base: k, comp, ...(but && { but }) }));
+    bulle(`Objectif : ${kcalLisible(k)} kcal`, () =>
+      majConfig((c) => Object.assign(c.nut, { base: avant.base, comp: avant.comp, but: avant.but })),
+    );
+  },
+});
 const ligneCorps = (k, l, u) =>
   ligneSaisie(
     l,
@@ -139,7 +203,7 @@ function pageNutri() {
   if (!N) return vueDebutNutrition();
   const P = proposerObjectif(config.p, N.sx, N.but),
     libres = N.al.filter((x) => !ALLERGENES[x]);
-  return `<div class="grp">${pasa('Jour sans sport', kcalLisible(N.base) + ' kcal', 'npas', 'base|-50', 'base|50')}${pasa('Protéines', N.prot + ' g', 'npas', 'prot|-5', 'prot|5')}</div>
+  return `<div class="grp"><button class="st obl" data-a="nobj"><span>Jour sans sport</span><b>${kcalLisible(N.base)} kcal</b>${signe('droite')}</button>${pasa('Protéines', N.prot + ' g', 'npas', 'prot|-5', 'prot|5')}</div>
   <h3>Ton but</h3>${pucesNut('but', BUTS_POIDS, N.but)}<p class="mut sm">Kaizen te conseille ${kcalLisible(P.base)} kcal et ${P.prot} g de protéines.${P.base !== N.base || P.prot !== N.prot ? ' <button class="nu sm" data-a="nconseil">Les prendre</button>' : ''}</p>
   <h3>Ajouter les calories du sport</h3>${pucesNut('comp', COMPENSATIONS, N.comp)}
   <h3>Allergies</h3><div class="mat">${[...Object.keys(ALLERGENES), ...libres].map((x) => `<button data-a="nal" data-x="${echapper(x)}" class="${N.al.includes(x) ? 'on' : ''}" aria-pressed="${N.al.includes(x)}">${echapper(majuscule(x))}</button>`).join('')}</div>

@@ -192,7 +192,7 @@ test('rappels : activer, choisir la ville, suivre le plan, essayer, couper', asy
     'veille au soir',
   );
   await p.evaluate("appliquerSeances([['r1', null]])");
-  await attendre(() => !dernier().some((x) => x.jour === jour), 'rappel retiré');
+  await attendre(() => !dernier().some((x) => x.x.id === 'r1'), 'rappel retiré');
   await p.click('[data-a=rapoff]');
   await attendre(
     () => a.rappels.at(-1)[0] !== 'api' && a.rappels.some((x) => x[0] === 'desabonner') && !dernier().length,

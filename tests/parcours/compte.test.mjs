@@ -122,7 +122,7 @@ test('la muscu se remplit pour la durée choisie', async () => {
   const id = [...a.base.values()].find((w) => w.mt === 'pull' && w.ef === 10).id;
   await p.evaluate(`ouvrirFiche('${id}')`);
   assert.equal(await p.locator('dialog .ep', { hasText: 'Footing facile' }).count(), 2);
-  await p.click('[data-a=lgo]');
+  await p.click('dialog [data-a=lgo]');
   await p.click('[data-a=ckliste]');
   await p.click('[data-a=lef][data-x="0"]');
   assert.equal(await p.locator('.lef.f').count(), 1);

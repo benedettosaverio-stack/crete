@@ -291,6 +291,21 @@ test('nutrition : objectif, recherche, quantité, modification, annulation', asy
   await p.click('[data-a=nreg][data-x="but|garder"]');
   await p.click('[data-a=ncreer]');
   await attendre(() => a.base.get('cfg').nut?.base > 1500, 'objectif enregistré');
+  // Choisir son propre chiffre : trop bas il est refusé, sinon il compte aussitôt
+  await p.click('.rond_[data-a=nobj]');
+  await p.fill('#okcal', '900');
+  assert.match(await p.innerText('#oeffet'), /1\s?500 kcal/);
+  assert.equal(await p.locator('[data-a=nobjok]').isDisabled(), true);
+  await p.fill('#okcal', '2340');
+  await p.click('[data-a=nobjcomp][data-x="0"]');
+  assert.equal(await p.inputValue('#okcal'), '2340');
+  await p.click('[data-a=nobjok]');
+  await attendre(
+    () => a.base.get('cfg').nut.base === 2340 && a.base.get('cfg').nut.comp === 0,
+    'objectif choisi',
+  );
+  assert.match(await p.innerText('.rond_[data-a=nobj]'), /2\s?340/);
+  await p.evaluate('majConfig((c) => (c.nut.comp = 100))');
   await p.click('.rep_ [data-a=nplus][data-x=midi]');
   await p.fill('#nq', 'banane');
   await p.click('#nl [data-a=nchoix] >> nth=0');
