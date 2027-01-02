@@ -87,7 +87,7 @@ function releve(w) {
       L.push([avant ? `Soulevé, contre ${tonnes(tonnage(avant))} la dernière fois` : 'Soulevé', tonnes(kg)]);
   } else {
     const km = kmFaits(w),
-      al = w.act?.al || allureFaite(w.s, f.m, km),
+      al = (!w.fait?.main && w.act?.al) || allureFaite(w.s, f.m, km),
       hr = w.act?.hr || w.fait?.hr;
     if (al) L.push([w.s === 'bike' ? 'Vitesse' : 'Allure', echapper(al)]);
     // Une moyenne ne se compare à une cible que si l'effort est le même du début à la fin
@@ -135,7 +135,7 @@ function pageReleve(w) {
     k = kmEstimes(w);
   return `<div class="rond_">${anneauSeances([w])}${icone(iconeSport(w))}<b class="${d.length > 6 ? 'long' : ''}">${d}</b></div>
   <h2>${records ? (records > 1 ? records + ' records battus' : 'Record battu') : echapper(w.t)}</h2>
-  ${modifiable ? `<div class="rpc">${champRapport('m', 'Durée', f.m, 'min')}${['run', 'bike', 'swim', 'comp'].includes(w.s) ? champRapport('km', 'Distance', w.fait.km, 'km', k >= 1 ? '≈ ' + Math.round(k) : '') : ''}${champRapport('hr', 'FC moy.', w.fait.hr, 'bpm')}</div>` : ''}
+  ${w.fait?.fin && !w.act ? `<p class="rpo">Séance arrêtée à ton dernier geste, à ${heureDite(new Date(w.fait.fin).toTimeString().slice(0, 5))}.</p>` : ''}<div class="rpc ${modifiable ? '' : 'seul'}">${champRapport('m', 'Durée', Math.round(f.m), 'min')}${modifiable ? `${['run', 'bike', 'swim', 'comp'].includes(w.s) ? champRapport('km', 'Distance', w.fait.km, 'km', k >= 1 ? '≈ ' + Math.round(k) : '') : ''}${champRapport('hr', 'FC moy.', w.fait.hr, 'bpm')}` : ''}</div>
   <div class="rpl">${L.map(([a, b, g]) => `<div class="${g || ''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="rpe_"><p><span>Facile</span><b>C'était dur ?</b><span>Maximal</span></p><div>${[...Array(10)].map((_, i) => `<button data-a="rpnote" data-x="${i + 1}" class="${i < (w.rpe || 0) ? 'on' : ''}" style="--c:${enRgb(teinte(0.1 + i / 10))}" aria-pressed="${w.rpe === i + 1}" aria-label="Effort ${i + 1} sur 10">${i + 1}</button>`).join('')}</div></div>`;
 }
@@ -232,6 +232,30 @@ function ouvrirRapport(id, apres) {
   if (!d.open) d.showModal();
   dessinerRapport(true);
 }
+// La durée tapée remplace celle du chrono ou de la montre ; vidée, l'ancienne revient
+function corrigerDuree(w, m) {
+  const r = seanceRapport();
+  delete w.ana;
+  if (!m) {
+    if (!w.fait?.main) return;
+    if (w.fait.m0) w.fait = { ...w.fait.m0 };
+    else delete w.fait;
+    return;
+  }
+  if (m === Math.round(realise(r).m)) return;
+  const m0 = w.fait?.main ? w.fait.m0 : w.fait,
+    { fin, ...garde } = w.fait || {},
+    pied = footingsFaits(r).reduce((a, x) => a + x.m, 0);
+  w.fait = { ...garde, m, main: 1 };
+  if (m0) w.fait.m0 = m0;
+  w.fait.t = Math.round(
+    w.s === 'force'
+      ? chargeMuscu(m, pied)
+      : r.act
+        ? (chargeActivite(r.act) * m) / r.act.m
+        : chargeFaite(w, m, w.fait.hr),
+  );
+}
 const corrigerRapport = (f) => {
   const w = structuredClone(seances[rapport.id]);
   f(w);
@@ -240,6 +264,12 @@ const corrigerRapport = (f) => {
 };
 Object.assign(ACTIONS, {
   rapport: () => ouvrirRapport(ouverte),
+  duree: () => {
+    ouvrirRapport(ouverte);
+    const c = $('rp-m');
+    c?.focus();
+    c?.select();
+  },
   rpferme: fermerRapport,
   rpsuite: () => {
     rapport.page = 1;
@@ -258,9 +288,9 @@ document.addEventListener('change', (e) => {
     v = nombre(brut.replace(',', '.'), bas, haut);
   // Une valeur impossible est refusée, une case vidée efface la mesure
   if (brut && !v) return dessinerRapport();
+  if (k === 'm') return corrigerRapport((w) => corrigerDuree(w, Math.round(v)));
   corrigerRapport((w) => {
-    if (k === 'm') w.fait.m = Math.round(v) || w.fait.m;
-    else if (v) w.fait[k] = k === 'hr' ? Math.round(v) : Math.round(v * 100) / 100;
+    if (v) w.fait[k] = k === 'hr' ? Math.round(v) : Math.round(v * 100) / 100;
     else delete w.fait[k];
     w.fait.t = chargeFaite(w, w.fait.m, w.fait.hr);
     // L'ancienne analyse ne parle plus de ces chiffres

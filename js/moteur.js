@@ -265,19 +265,28 @@ function realiseMuscu(w) {
       m: w.act.m + F.reduce((a, f) => a + f.m, 0),
       t: chargeActivite(w.act) + F.reduce((a, f) => a + chargeFooting(f), 0),
     };
+  // La montre a tout vu d'affilée, footings compris : son relevé est complet,
+  // et un chrono de Kaizen plus long a seulement été oublié
+  const { a, p } = w.tapis || {},
+    fin = (x) => debutActivite(x) + x.m * 6e4;
+  if (a && p && debutActivite(w.act) - fin(a) < 15 * 6e4 && debutActivite(p) - fin(w.act) < 15 * 6e4)
+    return r;
   return +w.fait?.m > r.m ? { m: +w.fait.m, t: w.fait.t ?? r.t } : r;
 }
+// Une durée corrigée à la main passe avant tout le reste
 const realise = (w) =>
-  w.act
-    ? w.s === 'force'
-      ? realiseMuscu(w)
-      : { m: w.act.m, t: chargeActivite(w.act) }
-    : w.fait
-      ? {
-          m: +w.fait.m || minutesSeance(w),
-          t: w.fait.t ?? chargePrevue({ ...w, e: null, ef: 0, m: +w.fait.m || minutesSeance(w) }),
-        }
-      : null;
+  w.fait?.main
+    ? { m: w.fait.m, t: w.fait.t }
+    : w.act
+      ? w.s === 'force'
+        ? realiseMuscu(w)
+        : { m: w.act.m, t: chargeActivite(w.act) }
+      : w.fait
+        ? {
+            m: +w.fait.m || minutesSeance(w),
+            t: w.fait.t ?? chargePrevue({ ...w, e: null, ef: 0, m: +w.fait.m || minutesSeance(w) }),
+          }
+        : null;
 function etatSeance(w) {
   if (w.s === 'repos') return ['pr', 'Repos'];
   const f = realise(w);

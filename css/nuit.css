@@ -1776,3 +1776,12 @@ button.rond_ {
 .obl b {
   margin-left: auto;
 }
+.rpc.seul {
+  grid-auto-columns: minmax(150px, 46%);
+  justify-content: center;
+}
+.rpo {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 15px;
+}

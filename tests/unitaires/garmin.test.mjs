@@ -93,6 +93,16 @@ test('les petits footings vont à la muscu, la vraie course à la course prévue
     activites = { '2027-01': [A('avant', 'run', 10, 1.5, -12)] };
     recalculer();
     o.attend = journee('2027-01-05').w.map((x) => !!realise(x));
+    // Chrono de Kaizen oublié, alors que la montre a tout suivi : la montre a raison
+    seances.f.fait = { m: 110, t: 68 };
+    activites = { '2027-01': [A('avant', 'run', 10, 1.5, -12), A('muscu', 'force', 45, 0, 0), A('apres', 'run', 10, 1.7, 48)] };
+    recalculer();
+    o.oubli = realise(journee('2027-01-05').w.find((x) => x.id === 'f')).m;
+    // Une durée corrigée à la main passe avant la montre
+    seances.f.fait = { m: 70, t: 42, main: 1 };
+    recalculer();
+    o.corrige = realise(journee('2027-01-05').w.find((x) => x.id === 'f'));
+    delete seances.f.fait;
     // Tapis oublié sur la montre, noté à la main
     seances.f.tap = { a: { m: 10, km: 1.6 }, p: 0 };
     activites = { '2027-01': [A('muscu', 'force', 45, 0, 0)] };
@@ -108,6 +118,8 @@ test('les petits footings vont à la muscu, la vraie course à la course prévue
     a: 'avant',
     p: 'apres',
     m: 65,
+    oubli: 65,
+    corrige: { m: 70, t: 42 },
     km: 3.2,
     c: 'longue',
     attend: [false, false],

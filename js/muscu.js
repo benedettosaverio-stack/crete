@@ -568,11 +568,12 @@ const nettoie = (x) => {
   return o;
 };
 let minuteurSauvegarde;
-function sauverSeance(vite) {
+function sauverSeance(vite, pause) {
   clearTimeout(minuteurSauvegarde);
   const id = live.id,
     x = live.x.map(nettoie);
-  seances[id] = { ...seances[id], x };
+  // L'heure du dernier geste : c'est là que la séance s'arrête si on oublie de la terminer
+  seances[id] = { ...seances[id], x, ...(pause ? {} : { vu: Date.now() }) };
   recalculer();
   const go = () => {
     if (seances[id]) ecrire([['w/' + id, seances[id]]]).catch(() => {});
@@ -710,13 +711,17 @@ function terminerSeance() {
     return;
   }
   clearTimeout(minuteurSauvegarde);
-  const m = borner(Math.round((Date.now() - live.deb) / 60000), 5, 240),
-    efv = seances[id].efv || [],
+  const efv = seances[id].efv || [],
+    vu = seances[id].vu,
+    // Le footing de fin peut avoir été couru sans être coché
+    marge = 15 + (seances[id].ef && !efv[1] ? +seances[id].ef : 0),
+    oubli = vu > live.deb && Date.now() - vu > marge * 6e4,
+    m = borner(Math.round(((oubli ? vu : Date.now()) - live.deb) / 6e4), 5, 240),
     footing = (+seances[id].ef || 0) * efv.filter(Boolean).length,
     w = {
       ...seances[id],
       x: f.filter((x) => x.f.length),
-      fait: { m, t: Math.round(chargeMuscu(m, footing)) },
+      fait: { m, t: Math.round(chargeMuscu(m, footing)), ...(oubli ? { fin: vu } : {}) },
     };
   // Un footing coché pendant la séance n'est pas redemandé ; sa distance reste à compléter
   if (footing)
@@ -727,6 +732,7 @@ function terminerSeance() {
     };
   delete w.deb;
   delete w.efv;
+  delete w.vu;
   seances[id] = w;
   recalculer();
   ecrire([['w/' + id, w]]).catch(() => {});
@@ -851,11 +857,12 @@ Object.assign(ACTIONS, {
   },
   lquit: () => {
     const n = live.x.some((x) => x.v.some((s) => s.ok));
-    sauverSeance();
+    sauverSeance(false, true);
     if (!n) {
       clearTimeout(minuteurSauvegarde);
       const w = { ...seances[live.id] };
       delete w.deb;
+      delete w.vu;
       seances[live.id] = w;
       ecrire([['w/' + live.id, w]]).catch(() => {});
     }
@@ -866,7 +873,7 @@ Object.assign(ACTIONS, {
   lef: (k) => {
     const v = [...(seances[live.id].efv || [0, 0])];
     v[k] = v[k] ? 0 : 1;
-    seances[live.id] = { ...seances[live.id], efv: v };
+    seances[live.id] = { ...seances[live.id], efv: v, vu: Date.now() };
     ecrire([['w/' + live.id, seances[live.id]]]).catch(() => {});
     dessinerSeance();
   },

@@ -65,7 +65,27 @@ test('séance de muscu guidée : une série validée survit à une fermeture bru
   await p.click('[data-a=lgo]');
   await p.click('[data-a=ckliste]');
   assert.equal(await p.locator('.ls.ok').count(), 1);
+  // Lancée il y a deux heures, dernier geste il y a une heure : elle s'arrête à ce dernier geste
+  await p.evaluate(
+    'live.deb = Date.now() - 120 * 6e4, seances[live.id] = { ...seances[live.id], deb: live.deb, vu: Date.now() - 60 * 6e4, efv: [1, 1] }',
+  );
   await p.click('[data-a=lfin]');
+  assert.match(await p.innerText('.rpo'), /dernier geste/);
+  assert.equal(await p.inputValue('#rp-m'), '60');
+  const id = await p.evaluate('rapport.id'),
+    fait = () => a.base.get('w/' + id).fait;
+  await p.click('#rap .rph [data-a=rpferme]');
+  // Corriger la durée depuis la fiche, puis vider la case pour revenir en arrière
+  await p.evaluate(`ouvrirFiche('${id}')`);
+  await p.click('[data-a=duree]');
+  await p.fill('#rp-m', '48');
+  await p.press('#rp-m', 'Tab');
+  await attendre(() => fait().m === 48 && fait().main === 1, 'durée corrigée');
+  assert.equal(await p.locator('.rpo').count(), 0);
+  assert.match(await p.innerText('#rap .rond_'), /48/);
+  await p.fill('#rp-m', '');
+  await p.press('#rp-m', 'Tab');
+  await attendre(() => fait().m === 60 && !fait().main, 'durée d’origine');
   await p.click('#rap .rph [data-a=rpferme]');
 });
 
